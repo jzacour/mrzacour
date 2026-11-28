@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test page · mrzacour.com</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <h1>Test page</h1>
+    <p>This second page was pushed to GitHub and deployed automatically by Cloudflare.</p>
+    <p>
+      <button id="btn" type="button">Click me</button>
+      <span id="count">0</span> clicks
+    </p>
+    <p><a href="/">&larr; Back home</a></p>
+  </main>
+  <script>
+    let n = 0;
+    document.getElementById("btn").addEventListener("click", () => {
+      document.getElementById("count").textContent = ++n;
+    });
+  </script>
+</body>
+</html>
