@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slope Worksheet Creator</title>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a teacher's workbench: quiet, exact, fast
+   IDEA: a print shop proof table: the paper proof large on the left, the job ticket on the right
+   PICTURE: the live letter-size worksheet pages themselves
+   COLOUR and TYPE: grey proofing table, white paper, ink black, one chalkboard green accent; Atkinson Hyperlegible
+   LAYOUT: preview fills the left, 340px options column on the right; stacks below 900px */
+:root{color-scheme:light;--table:#d9dbd6;--panel:#f6f6f3;--ink:#141414;--soft:#5a5a5a;--line:#c9cac5;--acc:#1f6b4f;--accSoft:#e3efe9}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--table);color:var(--ink);font:15px/1.45 "Atkinson Hyperlegible",Arial,sans-serif;overflow:hidden}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 330px;height:100vh}
+#preview{overflow:auto;padding:16px;position:relative}
+#scaler{transform-origin:top left;width:816px}
+#pages{width:816px}
+aside{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:18px 18px 28px;display:flex;flex-direction:column;gap:16px}
+aside h1{font-size:20px;margin:0;line-height:1.15}
+aside .back{display:inline-block;font-size:13px;color:var(--acc);text-decoration:none;margin-bottom:6px}
+aside .back:hover{text-decoration:underline}
+aside .sub{margin:2px 0 0;color:var(--soft);font-size:13px}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+legend,.lbl{font-weight:700;font-size:13px;margin-bottom:4px;padding:0}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.seg label{display:flex;align-items:center;justify-content:center;min-height:40px;cursor:pointer;font-size:14px;border-left:1px solid var(--line);text-align:center;padding:0 4px}
+.seg label:first-child{border-left:0}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg input:checked+span{font-weight:700}
+.seg label:has(input:checked){background:var(--acc);color:#fff}
+.seg label:has(input:focus-visible){outline:2px solid var(--acc);outline-offset:-3px}
+.checks{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:20px;background:#fff;cursor:pointer;font-size:14px}
+.chip:has(input:checked){background:var(--accSoft);border-color:var(--acc)}
+.chip input{accent-color:var(--acc);width:16px;height:16px;margin:0}
+.row2{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+select,input[type=text],input[type=number]{font:inherit;font-size:16px;min-height:42px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);width:100%}
+select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.levels{margin:4px 0 0;padding:0;list-style:none;font-size:12.5px;color:var(--soft);display:flex;flex-direction:column;gap:2px}
+.levels li{padding:3px 8px;border-radius:6px}
+.levels li.on{background:var(--accSoft);color:var(--ink)}
+.levels b{color:var(--ink)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tog{display:flex;align-items:center;gap:8px;font-size:14px;min-height:36px;cursor:pointer}
+.tog input{accent-color:var(--acc);width:18px;height:18px;margin:0}
+button{font:inherit;font-size:15px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;padding:0 14px}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button:disabled{opacity:.55;cursor:progress}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:sticky;bottom:-28px;background:var(--panel);padding:10px 0 4px;border-top:1px solid var(--line)}
+.actions .wide{grid-column:1/-1}
+#status{font-size:13px;color:var(--soft);min-height:18px;grid-column:1/-1;margin:0}
+.dim{opacity:.45;pointer-events:none}
+
+/* ---------- paper ---------- */
+.page{width:816px;height:1056px;background:#fff;margin:0 0 16px;box-shadow:0 2px 10px rgba(0,0,0,.18);padding:40px 52px;color:#111;font-family:"Atkinson Hyperlegible",Arial,sans-serif;font-size:16px;line-height:1.45;overflow:hidden}
+.page .body{height:100%;overflow:hidden;display:flex;flex-direction:column}
+.blk{flex:none}
+.page .body>.q,.page .body>.ex{flex:1 0 auto;display:flex;flex-direction:column}
+.page .body>.q:last-child{border-bottom:0}
+.q>.space{flex:1 0 auto}
+.hdr{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:2px solid #111;padding-bottom:6px;margin-bottom:8px}
+.hdr .course{font-size:13px;color:#555;margin:0 0 3px}
+.hdr .ttl{font-size:23px;font-weight:700;line-height:1.1;margin:0}
+.hdr .nm{font-size:15px;white-space:nowrap}
+.hdr .nm span{display:inline-block;width:2.3in;border-bottom:1px solid #111}
+.clue{display:flex;gap:16px;align-items:center;border:1.5px solid #111;border-radius:8px;padding:5px 12px;margin-bottom:2px;font-size:13px;line-height:1.3}
+.clue ol{margin:0;padding-left:22px}
+.clue .sb{flex:1}
+.clue b.h{display:block;margin-bottom:2px}
+.fbox{font-size:19px;display:flex;align-items:center;gap:8px;border:1.5px solid #111;border-radius:6px;padding:6px 14px;flex:none;background:#fff}
+.ex{border:1.5px dashed #777;border-radius:8px;padding:4px 12px 6px;margin:4px 0}
+.ex .tag{font-size:12px;font-weight:700;text-transform:none;color:#333;margin:0 0 2px}
+.q{padding:5px 0;border-bottom:1px solid #bbb}
+.qt{font-size:15.5px;margin:0;line-height:1.3}
+.qt>b.n{margin-right:7px}
+.hint{font-size:12.5px;color:#555;margin:0;font-style:italic}
+.qrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px}
+.qrow .wk{margin-top:8px}
+.wk{display:flex;align-items:center;gap:8px;font-size:17px;flex-wrap:wrap}
+.lineq{font-size:12.5px;color:#555;margin:6px 0 0}
+.lineq.inl{margin:0 0 0 auto;align-self:flex-end}
+i{font-family:"Times New Roman",Times,serif;font-size:1.08em}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.08}
+.fr>span{padding:1px 4px;white-space:nowrap;text-align:center}
+.fr>span:first-child{border-bottom:1.5px solid currentColor}
+.sm .fr{font-size:.76em}
+.sm .fr .fr{font-size:.9em}
+.sm .fr>span:first-child{border-bottom-width:1px}
+.bl{display:inline-block;width:46px;height:20px}
+.bl.u{border-bottom:1.5px solid #111;width:72px;height:20px}
+.fill{font-weight:700}
+/* mini table */
+.mt{position:relative;width:262px;height:113px;flex:none}
+.mt svg{position:absolute;left:0;top:0;width:255px;height:113px}
+.mt .c{position:absolute;transform:translate(-50%,-50%);font-size:17px;white-space:nowrap;line-height:1}
+.mt .bx{position:absolute;top:59px;width:52px;height:29px;border:1.5px solid #111;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700}
+.mt .bl2{position:absolute;top:40px;font-size:13px;width:52px;text-align:center;line-height:1}
+/* formula */
+.fm .r{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:1px 0}
+.fm .lab{font-size:12px;color:#555;width:40px;flex:none}
+.pt{display:inline-flex;align-items:flex-end;font-size:16px;gap:2px;margin-right:14px}
+.cc{display:inline-flex;flex-direction:column;align-items:center}
+.cc small{font-size:12px;color:#555;line-height:1;margin-bottom:1px;font-style:italic;font-family:"Times New Roman",serif}
+.cc small.bk{display:block;width:30px;height:13px;border-bottom:1px solid #999;margin-bottom:4px}
+.cc>span{min-width:30px;text-align:center}
+.br{display:inline-block;min-width:38px;text-align:center}
+.br .bl{height:16px}
+.space{display:flex;justify-content:space-between;align-items:flex-end;min-height:78px;gap:12px}
+.mline{display:flex;justify-content:flex-end;font-size:17px;gap:8px;align-items:center;margin-left:auto}
+.keyg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 18px;font-size:17px;padding-top:6px}
+.keyg div{display:flex;align-items:center;gap:6px}
+#pages.tight .q{padding:2px 0}
+#pages.tight .qt{font-size:15px;line-height:1.25}
+#pages.tight .hint{font-size:12px;line-height:1.3}
+#pages.tight .fm .r{margin:0}
+#pages.tight .clue{padding:4px 12px;line-height:1.25}
+#pages.tight .ex{padding:2px 12px 4px}
+.cont{font-size:12px;color:#777;text-align:right;margin:0 0 6px}
+
+@media(max-width:900px){
+  body{overflow:auto}
+  .app{grid-template-columns:minmax(0,1fr);height:auto}
+  #preview{height:70vh}
+  aside{border-left:0;border-top:1px solid var(--line)}
+  .actions{position:static}
+}
+@media print{
+  @page{size:letter;margin:0}
+  body{background:#fff;overflow:visible}
+  .app{display:block;height:auto}
+  aside{display:none}
+  #preview{overflow:visible;padding:0;height:auto}
+  #scaler{transform:none!important;height:auto!important}
+  .page{margin:0;box-shadow:none;break-after:page}
+  .page:last-child{break-after:auto}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <main id="preview" aria-label="Worksheet preview"><div id="scaler"><div id="pages"></div></div></main>
+
+  <aside aria-label="Worksheet options">
+    <div>
+      <a class="back" href="/test-pages/">&larr; Test pages</a>
+      <h1>Slope Worksheet Creator</h1>
+      <p class="sub">Slope between two points · MTH1W</p>
+    </div>
+
+    <fieldset>
+      <legend>Method</legend>
+      <div class="seg" role="radiogroup">
+        <label><input type="radio" name="method" value="none"><span>None</span></label>
+        <label><input type="radio" name="method" value="table" checked><span>Mini table</span></label>
+        <label><input type="radio" name="method" value="formula"><span>Formula</span></label>
+      </div>
+      <label class="tog" id="scafWrap"><input type="checkbox" id="scaffold" checked> Fade scaffolding (Q1 filled in, Q2 partly)</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Clues</legend>
+      <div class="checks">
+        <label class="chip"><input type="checkbox" name="clue" value="steps" checked> Steps</label>
+        <label class="chip"><input type="checkbox" name="clue" value="formula"> Formula</label>
+        <label class="chip"><input type="checkbox" name="clue" value="example"> Worked example</label>
+      </div>
+      <label class="tog"><input type="checkbox" id="hints" checked> Hint under each question</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Difficulty range</legend>
+      <div class="row2">
+        <select id="lo" aria-label="Lowest difficulty"></select>
+        <span aria-hidden="true">→</span>
+        <select id="hi" aria-label="Highest difficulty"></select>
+      </div>
+      <ul class="levels" id="levels"></ul>
+    </fieldset>
+
+    <fieldset>
+      <legend>Answers</legend>
+      <div class="seg" role="radiogroup">
+        <label><input type="radio" name="answers" value="none"><span>None</span></label>
+        <label><input type="radio" name="answers" value="key" checked><span>Key</span></label>
+        <label><input type="radio" name="answers" value="full"><span>Full solutions</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Worksheet</legend>
+      <div class="grid2">
+        <label><span class="lbl">Questions</span><input type="number" id="count" min="1" max="15" value="5"></label>
+        <label><span class="lbl">Version</span><input type="text" id="version" placeholder="A" maxlength="12"></label>
+      </div>
+      <label><span class="lbl">Title</span><input type="text" id="title" value="Slope Between Two Points"></label>
+      <label><span class="lbl">Course line</span><input type="text" id="course" value="MTH1W · Linear Relations"></label>
+    </fieldset>
+
+    <div class="actions">
+      <button class="wide" id="regen" type="button">New numbers</button>
+      <button id="pdf" class="primary" type="button">Download PDF</button>
+      <button id="docx" class="primary" type="button">Download Word</button>
+      <button class="wide" id="print" type="button">Print</button>
+      <p id="status" role="status"></p>
+    </div>
+  </aside>
+</div>
+
+<script>
+{
+/* ================= numbers ================= */
+const gcd = (a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a||1};
+const R = (n,d=1)=>{ if(d<0){n=-n;d=-d} const g=gcd(n,d); return {n:n/g,d:d/g} };
+const sub = (a,b)=>R(a.n*b.d-b.n*a.d, a.d*b.d);
+const div = (a,b)=>R(a.n*b.d, a.d*b.n);
+const M = "−";
+const fr = (t,b)=>`<span class="fr"><span>${t}</span><span>${b}</span></span>`;
+function H(r){ // rational -> html
+  if(r.d===1) return r.n<0 ? M+(-r.n) : String(r.n);
+  return (r.n<0?M:"") + fr(Math.abs(r.n), r.d);
+}
+const Hs = r => r.n>0 ? "+"+H(r) : H(r);
+
+/* ================= random ================= */
+let seed = (Date.now() % 2147483647) || 7;
+function rng(s){ return ()=>{ s|=0; s=s+0x6D2B79F5|0; let t=Math.imul(s^s>>>15,1|s); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296 } }
+let rnd = rng(seed);
+const ri = (a,b)=>a+Math.floor(rnd()*(b-a+1));
+const pick = arr => arr[Math.floor(rnd()*arr.length)];
+const sgn = ()=> rnd()<.5?-1:1;
+
+/* ================= levels ================= */
+const LEVELS = [
+  ["1","Small positive values, small positive integer slopes"],
+  ["2","Positive integer values, some negative slopes"],
+  ["3","Positive and negative values; integer, fraction, zero or undefined slopes"],
+  ["4","Large values and large slopes"],
+  ["5","Points can include fractions"]
+];
+
+function makeQ(level, kind){
+  for(let t=0;t<400;t++){
+    let x1,y1,dx,dy,den=1,R0;
+    if(level===1){ const m=ri(1,4); dx=ri(1,4); dy=m*dx; x1=ri(0,6); y1=ri(0,6); if(y1+dy>24) continue; kind="int"; }
+    else if(level===2){ const m=ri(1,5)*(rnd()<.55?-1:1); dx=ri(1,5); dy=m*dx; x1=ri(0,10); y1=ri(0,22); if(y1+dy<0||y1+dy>24) continue; kind="int"; }
+    else {
+      const big = level===4, R0b = big?60:(level===5?12:10);
+      R0=R0b;
+      if(!kind) kind = rnd()<.45?"int":"frac";
+      if(kind==="int"){ const m=sgn()*(big?ri(4,15):ri(1,6)); dx=big?ri(2,8):ri(1,4); dy=m*dx; }
+      else if(kind==="frac"){ let q,p; do{ q=big?ri(2,9):ri(2,5); p=big?ri(2,15):ri(1,6) }while(gcd(p,q)!==1); const k=big?ri(1,5):(rnd()<.5?1:2); dx=q*k; dy=sgn()*p*k; }
+      else if(kind==="zero"){ dx=big?ri(10,60):ri(2,9); dy=0; }
+      else { dx=0; dy=sgn()*(big?ri(10,60):ri(2,9)); }
+      x1=ri(-R0,R0); y1=ri(-R0,R0);
+      if(Math.abs(x1+dx)>R0||Math.abs(y1+dy)>R0) continue;
+      if(level===5){ den=pick([2,3,4]); }
+    }
+    let A={x:R(x1,den),y:R(y1,den)}, B={x:R(x1+dx,den),y:R(y1+dy,den)};
+    if(level===5 && [A.x,A.y,B.x,B.y].filter(v=>v.d>1).length<2) continue;
+    if(level>=3 && rnd()<.3 && kind!=="undef") [A,B]=[B,A];
+    const ddx=sub(B.x,A.x), ddy=sub(B.y,A.y);
+    const undef = ddx.n===0;
+    return {A,B,dx:ddx,dy:ddy,undef,zero:!undef&&ddy.n===0,m:undef?null:div(ddy,ddx),level,kind};
+  }
+  return makeQ(1);
+}
+
+function buildSet(n, lo, hi){
+  const lv=[]; for(let i=0;i<n;i++) lv.push(n===1?lo:Math.round(lo+(hi-lo)*i/(n-1)));
+  const kinds=lv.map(()=>null);
+  const hard=lv.map((l,i)=>l>=3?i:-1).filter(i=>i>=0);
+  if(hard.length){
+    // one zero/undefined question, placed anywhere among the harder questions
+    const s = hard.length>2 ? hard[ri(0,hard.length-1)] : hard[0];
+    kinds[s]=rnd()<.5?"zero":"undef";
+    let f=0; hard.forEach(i=>{ if(i!==s){ kinds[i]= (f++%2===0)?"frac":"int"; if(lv[i]===3 && f===1) kinds[i]="frac"; } });
+  }
+  return lv.map((l,i)=>makeQ(l,kinds[i]));
+}
+
+/* ================= state ================= */
+const $ = s=>document.querySelector(s);
+const $$ = s=>[...document.querySelectorAll(s)];
+let set=[], example=null;
+function opts(){
+  return {
+    method: $('input[name=method]:checked').value,
+    answers: $('input[name=answers]:checked').value,
+    clues: $$('input[name=clue]:checked').map(c=>c.value),
+    hints: $('#hints').checked,
+    scaffold: $('#scaffold').checked,
+    lo: +$('#lo').value, hi: +$('#hi').value,
+    count: Math.max(1,Math.min(15, parseInt($('#count').value)||5)),
+    title: $('#title').value.trim()||"Slope Between Two Points",
+    course: $('#course').value.trim(),
+    version: $('#version').value.trim()
+  };
+}
+const esc = s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ================= pieces ================= */
+const PT = (L,p)=>`<b>${L}(${H(p.x)}, ${H(p.y)})</b>`;
+const qText = (q,i)=>`<p class="qt sm"><b class="n">${i}.</b>Find the slope of the line through ${PT("A",q.A)} and ${PT("B",q.B)}.</p>`;
+const dydx = `<span class="fr"><span>Δ<i>y</i></span><span>Δ<i>x</i></span></span>`;
+const FORM = `<span class="fr"><span><i>y</i>₂ − <i>y</i>₁</span><span><i>x</i>₂ − <i>x</i>₁</span></span>`;
+
+function finish(q, full){
+  if(!full) return `= ${fr('<span class="bl"></span>','<span class="bl"></span>')} = <span class="bl u"></span>`;
+  let s = `= <span class="fill">${fr(H(q.dy),H(q.dx))}</span>`;
+  if(q.undef) return s+` = <span class="fill">undefined</span>`;
+  const plain = q.dy.d===1 && q.dx.d===1 && q.dx.n>0 && gcd(q.dy.n,q.dx.n)===1 && q.dx.n!==1;
+  if(!plain) s += ` = <span class="fill">${H(q.m)}</span>`;
+  return s;
+}
+
+function miniTable(q, show){ // show: {pts, dx, dy}
+  const c=(x,y,v)=>`<div class="c" style="left:${x}px;top:${y}px">${v}</div>`;
+  const vals = show.pts ? c(99,59,H(q.A.x))+c(156,59,H(q.A.y))+c(99,91,H(q.B.x))+c(156,91,H(q.B.y)) : "";
+  return `<div class="mt sm">
+    <svg viewBox="0 0 340 150" aria-hidden="true"><defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#111"/></marker></defs>
+      <line x1="170" y1="10" x2="170" y2="142" stroke="#111" stroke-width="2"/>
+      <line x1="95" y1="42" x2="245" y2="42" stroke="#111" stroke-width="2"/>
+      <path d="M104 70C72 76 72 114 104 120" fill="none" stroke="#111" stroke-width="1.6" marker-end="url(#ar)"/>
+      <path d="M236 70C268 76 268 114 236 120" fill="none" stroke="#111" stroke-width="1.6" marker-end="url(#ar)"/></svg>
+    ${c(99,19,"<i>x</i>")}${c(156,19,"<i>y</i>")}${vals}
+    <div class="bl2" style="left:0">Δ<i>x</i></div><div class="bx" style="left:0">${show.dx?Hs(q.dx):""}</div>
+    <div class="bl2" style="left:208px">Δ<i>y</i></div><div class="bx" style="left:208px">${show.dy?Hs(q.dy):""}</div>
+  </div>`;
+}
+
+function formulaWork(q, labels, subs, full, extra=""){
+  const cc=(lab,v)=>`<span class="cc">${labels?`<small>${lab}</small>`:`<small class="bk"></small>`}<span>${v}</span></span>`;
+  const pt=(L,p,n)=>`<span class="pt">${L}(${cc("x"+n,H(p.x))},&nbsp;${cc("y"+n,H(p.y))})</span>`;
+  const b=v=>`<span class="br">(${subs?`<span class="fill">${H(v)}</span>`:`<span class="bl"></span>`})</span>`;
+  const sb=`<span class="fr"><span>${b(q.B.y)} − ${b(q.A.y)}</span><span>${b(q.B.x)} − ${b(q.A.x)}</span></span>`;
+  return `<div class="fm sm">
+    <div class="r"><span class="lab">Label:</span>${pt("A",q.A,"₁")}${pt("B",q.B,"₂")}${extra}</div>
+    <div class="r"><span class="lab">Solve:</span><div class="wk"><i>m</i> = ${FORM} = ${sb} ${finish(q,full)}</div></div>
+  </div>`;
+}
+
+const HINTS = {
+  table:{1:"The table and the changes are done for you. Just finish the slope.",2:"The points and Δy are in the table. Find Δx, then the slope.",n:"Fill in the table yourself.",nf:"Fill in the table yourself. Simplify your answer.",sp:"Fill in the table yourself. Look closely at the x- and y-values."},
+  formula:{1:"The points are labelled and substituted for you. Subtract, then simplify.",2:"The points are labelled. Put each number in its bracket, then subtract. Watch the signs!",n:"Label the points yourself.",nf:"Label the points yourself. Simplify your answer.",sp:"Label the points yourself. Look at the top and bottom of your fraction."},
+  none:{n:"Find the rise and the run, then divide.",nf:"Find the rise and the run, then divide. Simplify your answer.",sp:"Look closely at the x- and y-values."}
+};
+function hintFor(q,i,o){
+  const h=HINTS[o.method];
+  if(o.method!=="none" && o.scaffold && (i===1||i===2)) return h[i];
+  let s = (q.undef||q.zero) ? h.sp : (q.m && q.m.d>1 ? h.nf : h.n);
+  if([q.A.x,q.A.y,q.B.x,q.B.y].some(v=>v.d>1)) s+=" Use a common denominator.";
+  return s;
+}
+
+function questionBlock(q,i,o){
+  const sp = q.undef||q.zero;
+  let body;
+  if(o.method==="table"){
+    const sc=o.scaffold;
+    const show = sc&&i===1 ? {pts:1,dx:1,dy:1} : sc&&i===2 ? {pts:1,dy:1} : {};
+    return `<div class="blk q"><div class="qrow"><div>${qText(q,i)}${o.hints?`<p class="hint">${hintFor(q,i,o)}</p>`:""}<div class="wk"><i>m</i> = ${dydx} ${finish(q,false)}</div>${sp?`<p class="lineq">This line is ____________ (horizontal / vertical).</p>`:""}</div>${miniTable(q,show)}</div></div>`;
+  } else if(o.method==="formula"){
+    const sc=o.scaffold;
+    body = formulaWork(q, sc&&i<=2, sc&&i===1, false, sp?`<span class="lineq inl">This line is ____________ (horizontal / vertical).</span>`:"");
+  } else {
+    body = `<div class="space">${sp?`<span class="lineq" style="margin:0">This line is ____________ (horizontal / vertical).</span>`:""}<div class="mline"><i>m</i> = <span class="bl u"></span></div></div>`;
+  }
+  return `<div class="blk q">${qText(q,i)}${o.hints?`<p class="hint">${hintFor(q,i,o)}</p>`:""}${body}</div>`;
+}
+
+function solution(q,o,head){
+  const why = q.undef ? `<p class="lineq">Δ<i>x</i> = 0, and we can't divide by 0, so the slope is <b>undefined</b>. The line is <b>vertical</b>.</p>`
+            : q.zero ? `<p class="lineq">Δ<i>y</i> = 0, so the slope is 0. The line is <b>horizontal</b>.</p>` : "";
+  if(o.method==="table") return `<div class="qrow"><div>${head||""}<div class="wk"><i>m</i> = ${dydx} ${finish(q,true)}</div>${why}</div>${miniTable(q,{pts:1,dx:1,dy:1})}</div>`;
+  return (head||"")+formulaWork(q,true,true,true)+why;
+}
+
+function headerBlock(o, key){
+  const c = esc(o.course) + (o.version?` · Version ${esc(o.version)}`:"");
+  return `<div class="blk hdr" data-kind="header" data-course="${esc(c.replace(/&amp;/g,'&'))}" data-title="${key?"Answer Key":esc(o.title)}" data-name="${key?0:1}">
+    <div><p class="course">${c}${key?` · ${esc(o.title)}`:""}</p><p class="ttl">${key?"Answer Key":esc(o.title)}</p></div>
+    ${key?"":`<div class="nm">Name: <span></span></div>`}</div>`;
+}
+
+const STEPS = {
+  table:["Put the two points in the table of values (first point on top).","Find Δx: how much x changes going down (bottom − top). Write it beside the left arrow.","Find Δy: how much y changes going down (bottom − top). Write it beside the right arrow.","Slope: m = Δy ÷ Δx. Simplify."],
+  formula:["Label the points: A is (x₁, y₁) and B is (x₂, y₂).","Write the formula.","Substitute each number into its bracket.","Subtract top and bottom, then simplify."],
+  none:["Find the rise: the change in y (y₂ − y₁).","Find the run: the change in x (x₂ − x₁).","Slope: m = rise ÷ run. Simplify."]
+};
+function clueBlock(o){
+  const st=o.clues.includes("steps"), fo=o.clues.includes("formula");
+  if(!st&&!fo) return "";
+  const f = o.method==="table" ? `<i>m</i> = ${dydx}` : o.method==="formula" ? `<i>m</i> = ${FORM}` : `<i>m</i> = ${fr("rise","run")} = ${FORM}`;
+  const t = o.method==="table" ? "The mini table method" : o.method==="formula" ? "The formula method" : "Steps";
+  return `<div class="blk clue">${st?`<div class="sb"><b class="h">${t}</b><ol>${STEPS[o.method].map(s=>`<li>${s}</li>`).join("")}</ol></div>`:""}${fo?`<div class="fbox">${f}</div>`:""}</div>`;
+}
+function exampleBlock(o){
+  if(!o.clues.includes("example")) return "";
+  const q=example;
+  return `<div class="blk ex"><p class="tag">Worked example</p>${solution(q,o,`<p class="qt sm">Find the slope of the line through ${PT("A",q.A)} and ${PT("B",q.B)}.</p>`)}</div>`;
+}
+
+/* ================= layout ================= */
+function newPage(){
+  const p=document.createElement("div"); p.className="page";
+  const b=document.createElement("div"); b.className="body"; p.appendChild(b);
+  $('#pages').appendChild(p); return b;
+}
+const isSlot = el => el.classList.contains("q") || el.classList.contains("ex");
+let short=false;
+function pour(blocksHtml){
+  const tmp=document.createElement("div");
+  const els=blocksHtml.filter(Boolean).map(h=>{ tmp.innerHTML=h; return tmp.firstElementChild; });
+  // spread question slots evenly over the fewest pages, max 5 per page
+  const S=els.filter(isSlot).length, P=Math.max(1,Math.ceil(S/5));
+  const caps=[...Array(P)].map((_,i)=>Math.floor(S/P)+(i<S%P?1:0));
+  let body=newPage(), pi=0, used=0;
+  for(const el of els){
+    if(isSlot(el) && used>=caps[pi] && body.children.length){ body=newPage(); pi=Math.min(pi+1,P-1); used=0; }
+    body.appendChild(el);
+    if(body.scrollHeight>body.clientHeight+1 && body.children.length>1){
+      body.removeChild(el); short=true; body=newPage(); used=0; body.appendChild(el);
+    }
+    if(isSlot(el)) used++;
+  }
+}
+function render(){
+  $('#pages').classList.remove('tight');
+  short=false; layout();
+  if(short){ $('#pages').classList.add('tight'); short=false; layout(); }
+  fit(); save();
+}
+function layout(){
+  const o=opts();
+  $('#pages').innerHTML="";
+  const blocks=[headerBlock(o,false), clueBlock(o), exampleBlock(o), ...set.map((q,i)=>questionBlock(q,i+1,o))];
+  pour(blocks);
+  if(o.answers==="key"){
+    pour([headerBlock(o,true), `<div class="blk keyg sm">${set.map((q,i)=>`<div><b>${i+1}.</b> <i>m</i> = ${q.undef?"undefined":H(q.m)}</div>`).join("")}</div>`]);
+  } else if(o.answers==="full"){
+    pour([headerBlock(o,true), ...set.map((q,i)=>`<div class="blk q">${solution(q,o,qText(q,i+1))}</div>`)]);
+  }
+  $('#scafWrap').classList.toggle('dim', o.method==="none");
+  $$('#levels li').forEach((li,k)=>li.classList.toggle('on', k+1>=o.lo && k+1<=o.hi));
+}
+function generate(){
+  const o=opts();
+  rnd = rng(seed);
+  set = buildSet(o.count, o.lo, o.hi);
+  example = makeQ(o.lo, o.lo>=3?"frac":null);
+  render();
+}
+function fit(){
+  const pv=$('#preview'), sc=$('#scaler');
+  const s=Math.min(2,(pv.clientWidth-32)/816);
+  sc.style.transform=`scale(${s})`;
+  sc.style.marginLeft=Math.max(0,(pv.clientWidth-32-816*s)/2)+"px";
+  sc.style.height=($('#pages').scrollHeight*s)+"px";
+  sc.style.width=(816*s)+"px";
+  $('#pages').style.width="816px";
+}
+new ResizeObserver(fit).observe($('#preview'));
+
+/* ================= controls ================= */
+for(const id of ["lo","hi"]) $('#'+id).innerHTML = LEVELS.map(l=>`<option value="${l[0]}">${l[0]}</option>`).join("");
+$('#levels').innerHTML = LEVELS.map(l=>`<li><b>${l[0]}</b> · ${l[1]}</li>`).join("");
+function load(){
+  try{ const s=JSON.parse(localStorage.getItem("slopeCreator")||"null"); if(!s) {$('#lo').value=1;$('#hi').value=3;return;}
+    $$('input[name=method]').forEach(r=>r.checked=r.value===s.method);
+    $$('input[name=answers]').forEach(r=>r.checked=r.value===s.answers);
+    $$('input[name=clue]').forEach(c=>c.checked=s.clues.includes(c.value));
+    $('#hints').checked=s.hints; $('#scaffold').checked=s.scaffold;
+    $('#lo').value=s.lo; $('#hi').value=s.hi; $('#count').value=s.count;
+    $('#title').value=s.title; $('#course').value=s.course; $('#version').value=s.version||"";
+  }catch(e){ $('#lo').value=1; $('#hi').value=3; }
+}
+function save(){ try{ localStorage.setItem("slopeCreator", JSON.stringify(opts())) }catch(e){} }
+load();
+const regenIds=["lo","hi","count"];
+document.querySelector('aside').addEventListener('change', e=>{
+  const t=e.target;
+  if(t.id==="lo" && +$('#hi').value < +t.value) $('#hi').value=t.value;
+  if(t.id==="hi" && +$('#lo').value > +t.value) $('#lo').value=t.value;
+  if(regenIds.includes(t.id)) generate(); else render();
+});
+$$('#title,#course,#version').forEach(el=>el.addEventListener('input', render));
+$('#regen').addEventListener('click',()=>{ seed=(seed*48271+12345)%2147483647||9; generate(); });
+
+/* ================= export ================= */
+const status = m => $('#status').textContent=m;
+const libs = {
+  h2c:"https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js",
+  pdf:"https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
+  zip:"https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"
+};
+const loaded={};
+function need(k){ return loaded[k] ||= new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=libs[k]; s.onload=res; s.onerror=()=>rej(new Error("Could not load "+k)); document.head.appendChild(s); }); }
+function fileBase(){ const o=opts(); return (o.title+(o.version?" - Version "+o.version:"")).replace(/[\\/:*?"<>|]+/g,"").trim()||"Worksheet"; }
+
+async function withFlatPreview(fn){
+  const sc=$('#scaler'), old=sc.style.transform;
+  sc.style.transform="none";
+  try{ await document.fonts.ready; return await fn(); } finally { sc.style.transform=old; fit(); }
+}
+const snap = el => html2canvas(el,{scale:2,backgroundColor:"#ffffff",logging:false,useCORS:true});
+
+let dlNS; const dlReady = (window.claude && window.claude.use) ? window.claude.use("downloads").then(d=>dlNS=d).catch(()=>null) : Promise.resolve(null);
+async function deliver(name, blob){
+  await Promise.race([dlReady, new Promise(r=>setTimeout(r,1500))]);
+  if(dlNS){
+    try{ await dlNS.save({filename:name, data:blob}); status("Saved "+name); }
+    catch(e){ status(e && e.code==="declined" ? "Download cancelled." : "Couldn't save the file here ("+(e&&e.code||"error")+")."); }
+    return;
+  }
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  status("Downloaded "+name);
+}
+function busy(on){ $$('.actions button').forEach(b=>b.disabled=on); }
+
+async function makePDF(){
+  await Promise.all([need("h2c"),need("pdf")]);
+  return withFlatPreview(async()=>{
+    const { jsPDF } = window.jspdf;
+    const doc=new jsPDF({unit:"in",format:"letter",orientation:"portrait"});
+    const pages=$$('#pages .page');
+    for(let i=0;i<pages.length;i++){
+      status(`Rendering page ${i+1} of ${pages.length}…`);
+      const cv=await snap(pages[i]);
+      if(i) doc.addPage("letter","portrait");
+      doc.addImage(cv.toDataURL("image/jpeg",0.93),"JPEG",0,0,8.5,11);
+    }
+    return doc.output("blob");
+  });
+}
+
+const xe = s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function makeDOCX(){
+  await Promise.all([need("h2c"),need("zip")]);
+  return withFlatPreview(async()=>{
+    const zip=new JSZip(), media=[]; let body="", pid=0;
+    const pages=$$('#pages .page');
+    const contentW = 816-112; // px of the paper's text area
+    for(let p=0;p<pages.length;p++){
+      status(`Building page ${p+1} of ${pages.length}…`);
+      const blocks=[...pages[p].querySelectorAll('.body > .blk')];
+      for(let bI=0;bI<blocks.length;bI++){
+        const el=blocks[bI];
+        const brk = (p>0 && bI===0) ? `<w:pageBreakBefore/>` : "";
+        if(el.dataset.kind==="header"){
+          body+=`<w:p><w:pPr>${brk}<w:spacing w:after="40"/></w:pPr><w:r><w:rPr><w:color w:val="555555"/><w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">${xe(el.dataset.course)}</w:t></w:r></w:p>`;
+          body+=`<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="12" w:space="4" w:color="111111"/></w:pBdr><w:tabs><w:tab w:val="right" w:pos="10512"/></w:tabs><w:spacing w:after="160"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="36"/></w:rPr><w:t xml:space="preserve">${xe(el.dataset.title)}</w:t></w:r>${el.dataset.name==="1"?`<w:r><w:rPr><w:sz w:val="22"/></w:rPr><w:tab/><w:t xml:space="preserve">Name: ______________________________</w:t></w:r>`:""}</w:p>`;
+          continue;
+        }
+        const cv=await snap(el);
+        const png=await new Promise(r=>cv.toBlob(r,"image/png"));
+        pid++; media.push(png);
+        const wpx=el.offsetWidth, hpx=el.offsetHeight;
+        const cx=Math.round(wpx*9525*0.965), cy=Math.round(hpx*9525*0.965);
+        body+=`<w:p><w:pPr>${brk}<w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${pid}" name="Picture ${pid}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${pid}" name="image${pid}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rImg${pid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+      }
+    }
+    const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="600" w:right="780" w:bottom="560" w:left="780" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+    const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial" w:eastAsia="Arial"/><w:sz w:val="22"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`;
+    let rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>`;
+    media.forEach((b,i)=>{ zip.file(`word/media/image${i+1}.png`,b); rels+=`<Relationship Id="rImg${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image${i+1}.png"/>`; });
+    rels+=`</Relationships>`;
+    zip.file("[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`);
+    zip.file("_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
+    zip.file("word/document.xml",doc);
+    zip.file("word/styles.xml",styles);
+    zip.file("word/_rels/document.xml.rels",rels);
+    return zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+  });
+}
+
+async function run(kind){
+  busy(true);
+  try{
+    const blob = kind==="pdf" ? await makePDF() : await makeDOCX();
+    await deliver(fileBase()+(kind==="pdf"?".pdf":".docx"), blob);
+  }catch(e){ status("Export failed: "+(e.message||e)); }
+  finally{ busy(false); }
+}
+$('#pdf').addEventListener('click',()=>run("pdf"));
+$('#docx').addEventListener('click',()=>run("docx"));
+$('#print').addEventListener('click',()=>{
+  if(window.top!==window.self){ status("Printing is blocked inside this preview. Download the PDF and print that."); }
+  try{ window.print(); }catch(e){}
+});
+document.fonts && document.fonts.ready.then(()=>render());
+window.__slope={generate,opts,get set(){return set},makePDF,makeDOCX};
+generate();
+}
+</script>
+</body>
+</html>

@@ -9,10 +9,17 @@
 <body>
   <main>
     <h1>mrzacour.com</h1>
-    <p>This is a test page. If you can read this, the site is live on Cloudflare.</p>
-    <p><a href="/test.html">Go to the test page &rarr;</a></p>
-    <p class="small">Page loaded: <span id="year"></span></p>
+    <p class="lead">A place to try things out.</p>
+    <ul class="cards">
+      <li><a class="card" href="/test-pages/">
+        <h2>Test pages</h2>
+        <p>Single-page tools and experiments, like the slope worksheet creator.</p>
+      </a></li>
+      <li><a class="card" href="/test-sites/">
+        <h2>Test sites</h2>
+        <p>Larger multi-page sites, each in its own section.</p>
+      </a></li>
+    </ul>
   </main>
-  <script>document.getElementById("year").textContent = new Date().toLocaleDateString();</script>
 </body>
 </html>
