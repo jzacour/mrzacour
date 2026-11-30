@@ -70,6 +70,10 @@ Chosen by James after several rounds. Keep it as is unless asked:
 
 It's drawn as paths, not text, so it doesn't depend on fonts. Earlier ideas are kept on the pages in `test-pages/`.
 
+## Licence and footer
+
+The site is licensed **CC BY-NC 4.0** (see `LICENSE.md`). Every site page's footer has the same `.legal` block: "© 2026 James Zacour · CC BY-NC 4.0 badge (links to creativecommons.org/licenses/by-nc/4.0/) · Free to share and adapt for non-commercial use, with credit", and the disclaimer "These are independent resources, not affiliated with or endorsed by any school board." Copy it from `public/test-sites/index.html` for new site pages.
+
 ## Conventions
 
 - Canadian spelling in visible text (colour, practise as a verb).
