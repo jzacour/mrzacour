@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stylized Z options · mrzacour.com</title>
+  <link rel="icon" type="image/svg+xml" href="/z.svg">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: 1.25rem; }
+    .opt { background: #fff; border-radius: 18px; border: 2px solid #e6dccb; padding: 1.25rem; display: flex; flex-direction: column; gap: .7rem; }
+    .opt .big { display: flex; justify-content: center; padding: .4rem 0; }
+    .opt .big svg { width: 140px; height: 140px; }
+    .opt h2 { margin: 0; font-size: 1.1rem; display: flex; gap: .5rem; align-items: center; }
+    .opt h2 .n { display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--purple); color: #fff; font-size: .9rem; flex: none; }
+    .opt p { margin: 0; color: var(--soft); font-size: .92rem; }
+    .sizes { display: flex; align-items: center; gap: 1rem; padding-top: .6rem; border-top: 1px solid #eee3d2; margin-top: auto; }
+    .sizes .word { display: inline-flex; align-items: center; gap: .45rem; font-weight: 800; font-size: 1.05rem; }
+    .sizes .word svg { width: 32px; height: 32px; }
+    .sizes .fav svg { width: 16px; height: 16px; display: block; }
+    .sizes .lbl { font-size: .75rem; color: var(--soft); margin-left: auto; }
+    .word .a { color: var(--blue); } .word .b { color: var(--pink); } .word .c { color: var(--orange); }
+    .now { display: flex; gap: 1rem; align-items: center; background: #fff; border-radius: 18px; border: 2px solid var(--purple); padding: 1rem 1.25rem; margin-bottom: 1.5rem; }
+    .now img { width: 64px; height: 64px; }
+    .now p { margin: 0; color: var(--soft); }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#2347d6"/><stop offset=".5" stop-color="#7a35d6"/><stop offset="1" stop-color="#e23a8a"/>
+      </linearGradient>
+      <!-- shared tile: background + sine wave; the dot is drawn last in each symbol -->
+      <g id="tile">
+        <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+        <path d="M2 32C13 4 23 4 32 32S51 60 62 32" fill="none" stroke="#ffc83d" stroke-width="2"/>
+      </g>
+      <circle id="dot" cx="17.75" cy="11" r="3.6" fill="#ffc83d"/>
+
+      <!-- 1 Smooth corners -->
+      <symbol id="Z1" viewBox="0 0 64 64">
+        <use href="#tile"/>
+        <path d="M19 20H39Q47 20 41.5 25.5L22.5 40.5Q17 46 25 46H45" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        <use href="#dot"/>
+      </symbol>
+
+      <!-- 2 Thick and thin -->
+      <symbol id="Z2" viewBox="0 0 64 64">
+        <use href="#tile"/>
+        <g fill="none" stroke="#fff" stroke-linecap="round">
+          <path d="M19 20H45M19 45H45" stroke-width="3.6"/>
+          <path d="M44 21L20 44" stroke-width="8"/>
+        </g>
+        <use href="#dot"/>
+      </symbol>
+
+      <!-- 3 Wave diagonal -->
+      <symbol id="Z3" viewBox="0 0 64 64">
+        <use href="#tile"/>
+        <path d="M19 20H45C31 26 33 39 19 45H45" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        <use href="#dot"/>
+      </symbol>
+
+      <!-- 4 Arrow tail -->
+      <symbol id="Z4" viewBox="0 0 64 64">
+        <use href="#tile"/>
+        <path d="M19 20H44L20 44H43" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M42 38L51 44L42 50Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+        <use href="#dot"/>
+      </symbol>
+
+      <!-- 5 Italic chisel -->
+      <symbol id="Z5" viewBox="0 0 64 64">
+        <use href="#tile"/>
+        <path d="M23 17H50L47.5 23L29 42H45.5L43 48H15L17.5 42L36 23H20.5Z" fill="#fff" stroke="#fff" stroke-width="1" stroke-linejoin="round"/>
+        <use href="#dot"/>
+      </symbol>
+
+      <!-- 6 Floating strokes -->
+      <symbol id="Z6" viewBox="0 0 64 64">
+        <use href="#tile"/>
+        <g fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round">
+          <path d="M19 20H38"/>
+          <path d="M44 22L21 44"/>
+          <path d="M27 46H46"/>
+        </g>
+        <use href="#dot"/>
+      </symbol>
+
+      <!-- 7 Folded ribbon -->
+      <symbol id="Z7" viewBox="0 0 64 64">
+        <use href="#tile"/>
+        <g stroke-linejoin="round" stroke-width="1.2">
+          <path d="M38 23H46L26 41H18Z" fill="#d6c6ff" stroke="#d6c6ff"/>
+          <path d="M18 17H46V23H18Z" fill="#fff" stroke="#fff"/>
+          <path d="M18 41H46V47H18Z" fill="#fff" stroke="#fff"/>
+          <path d="M38 23H46L41.5 27Z" fill="#a98de8" stroke="#a98de8"/>
+          <path d="M18 41H26L22.5 37.8Z" fill="#a98de8" stroke="#a98de8"/>
+        </g>
+        <use href="#dot"/>
+      </symbol>
+
+      <!-- 8 Swash finish -->
+      <symbol id="Z8" viewBox="0 0 64 64">
+        <use href="#tile"/>
+        <path d="M21 20H46L19 45H38Q45 45 48 39" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        <use href="#dot"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/z.svg" alt=""><span><span class="a">mr</span><span class="b">zacour</span><span class="c">.com</span></span></a>
+    </div>
+  </header>
+
+  <div class="banner">
+    <div class="wrap">
+      <h1>Stylized Z options</h1>
+      <p>Hand-drawn versions of the original rounded Z, each with one styled twist. Same sine wave and point on every tile.</p>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <section class="section">
+      <div class="now">
+        <img src="/z.svg" alt="Current logo">
+        <p><b>On the site now:</b> the original plain rounded Z. Pick a style below to replace it.</p>
+      </div>
+      <div class="opts" id="opts"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap"><span>&copy; 2026 mrzacour.com</span><a href="/test-pages/">Test pages</a></div>
+  </footer>
+
+  <script>
+    const OPTS = [
+      ["Smooth corners", "The original line, but the corners curve smoothly into each other instead of turning sharply."],
+      ["Thick and thin", "Thin top and bottom bars with a bold diagonal, like a pen stroke. Sleek and elegant."],
+      ["Wave diagonal", "The diagonal becomes a gentle S-curve that echoes the sine wave behind it."],
+      ["Arrow tail", "The bottom bar ends in an arrowhead, like the end of a number line or an axis."],
+      ["Italic chisel", "A slanted Z with crisp angled ends. Fast and modern, like a sports logo."],
+      ["Floating strokes", "Three separate rounded strokes with small gaps at the corners. Light and minimal."],
+      ["Folded ribbon", "A Z folded from a strip of paper, with soft shadows where it folds."],
+      ["Swash finish", "The bottom bar sweeps up at the end, like a quick flourish of chalk."]
+    ];
+    const u = n => `<svg viewBox="0 0 64 64" role="img" aria-label="Option ${n}"><use href="#Z${n}"/></svg>`;
+    document.getElementById("opts").innerHTML = OPTS.map(([t, d], i) => `
+      <article class="opt">
+        <div class="big">${u(i + 1)}</div>
+        <h2><span class="n">${i + 1}</span>${t}</h2>
+        <p>${d}</p>
+        <div class="sizes">
+          <span class="word">${u(i + 1)}<span><span class="a">mr</span><span class="b">zacour</span><span class="c">.com</span></span></span>
+          <span class="fav">${u(i + 1)}</span>
+          <span class="lbl">tab size</span>
+        </div>
+      </article>`).join("");
+  </script>
+</body>
+</html>
