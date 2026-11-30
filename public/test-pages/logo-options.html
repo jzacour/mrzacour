@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Logo options · mrzacour.com</title>
+  <link rel="icon" type="image/svg+xml" href="/z.svg">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1.25rem; }
+    .opt { background: #fff; border-radius: 18px; border: 2px solid #e6dccb; padding: 1.25rem; display: flex; flex-direction: column; gap: .8rem; }
+    .opt .big { display: flex; justify-content: center; padding: .5rem 0; }
+    .opt .big svg { width: 128px; height: 128px; }
+    .opt h2 { margin: 0; font-size: 1.15rem; display: flex; gap: .5rem; align-items: baseline; }
+    .opt h2 .n { display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--purple); color: #fff; font-size: .9rem; flex: none; }
+    .opt p { margin: 0; color: var(--soft); font-size: .92rem; }
+    .sizes { display: flex; align-items: center; gap: 1rem; padding-top: .6rem; border-top: 1px solid #eee3d2; }
+    .sizes .word { display: inline-flex; align-items: center; gap: .45rem; font-weight: 800; font-size: 1.05rem; }
+    .sizes .word svg { width: 32px; height: 32px; }
+    .sizes .fav svg { width: 16px; height: 16px; display: block; }
+    .sizes .lbl { font-size: .75rem; color: var(--soft); margin-left: auto; }
+    .brand .a { color: var(--blue); } .brand .b { color: var(--pink); } .brand .c { color: var(--orange); }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#2347d6"/><stop offset=".5" stop-color="#7a35d6"/><stop offset="1" stop-color="#e23a8a"/>
+      </linearGradient>
+      <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#12a150"/><stop offset="1" stop-color="#2563eb"/>
+      </linearGradient>
+
+      <!-- 1 Graph Z (current) -->
+      <symbol id="L1" viewBox="0 0 64 64">
+        <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+        <path d="M8 0V64M20 0V64M32 0V64M44 0V64M56 0V64M0 8H64M0 20H64M0 32H64M0 44H64M0 56H64" stroke="#fff" stroke-opacity=".16"/>
+        <path d="M15 17H47L17 47H49" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="13" cy="17" r="5" fill="#2b45d6" stroke="#ffc83d" stroke-width="3"/>
+        <circle cx="50" cy="47" r="5.5" fill="#ffc83d"/>
+      </symbol>
+
+      <!-- 2 Integers ℤ (double-struck) -->
+      <symbol id="L2" viewBox="0 0 64 64">
+        <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+        <g fill="none" stroke="#fff" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M13 15H51L23 49H51"/>
+          <path d="M41 15L13 49H23"/>
+        </g>
+        <circle cx="51" cy="15" r="3.4" fill="#ffc83d"/>
+      </symbol>
+
+      <!-- 3 Math italic z -->
+      <symbol id="L3" viewBox="0 0 64 64">
+        <rect width="64" height="64" rx="32" fill="url(#bg)"/>
+        <text x="31" y="47" text-anchor="middle" font-family="'Cambria Math', Cambria, Georgia, 'Times New Roman', serif" font-style="italic" font-size="46" fill="#fff">z</text>
+        <text x="47" y="25" text-anchor="middle" font-family="'Cambria Math', Cambria, Georgia, serif" font-size="15" fill="#ffc83d">2</text>
+      </symbol>
+
+      <!-- 4 Tangram / mosaic Z -->
+      <symbol id="L4" viewBox="0 0 64 64">
+        <rect x="1" y="1" width="62" height="62" rx="15" fill="#fff" stroke="#e6dccb" stroke-width="2"/>
+        <g stroke="#fff" stroke-width="1.6" stroke-linejoin="round">
+          <path d="M12 13H30V23H12Z" fill="#2563eb"/>
+          <path d="M30 13H52V23H30Z" fill="#ffc83d"/>
+          <path d="M30 23H52L12 41Z" fill="#e23a8a"/>
+          <path d="M52 23L34 41H12Z" fill="#8b3fd9"/>
+          <path d="M12 41H34V51H12Z" fill="#12a150"/>
+          <path d="M34 41H52V51H34Z" fill="#f26b1d"/>
+        </g>
+      </symbol>
+
+      <!-- 5 Lattice-point Z -->
+      <symbol id="L5" viewBox="0 0 64 64">
+        <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+        <g fill="#fff" fill-opacity=".28">
+          <circle cx="14" cy="23" r="2"/><circle cx="23" cy="23" r="2"/><circle cx="32" cy="23" r="2"/><circle cx="50" cy="23" r="2"/>
+          <circle cx="14" cy="32" r="2"/><circle cx="23" cy="32" r="2"/><circle cx="41" cy="32" r="2"/><circle cx="50" cy="32" r="2"/>
+          <circle cx="14" cy="41" r="2"/><circle cx="32" cy="41" r="2"/><circle cx="41" cy="41" r="2"/><circle cx="50" cy="41" r="2"/>
+        </g>
+        <path d="M14 14H50L14 50H50" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.5"/>
+        <g fill="#fff">
+          <circle cx="14" cy="14" r="4"/><circle cx="23" cy="14" r="4"/><circle cx="32" cy="14" r="4"/><circle cx="41" cy="14" r="4"/>
+          <circle cx="41" cy="23" r="4"/><circle cx="32" cy="32" r="4"/><circle cx="23" cy="41" r="4"/>
+          <circle cx="23" cy="50" r="4"/><circle cx="32" cy="50" r="4"/><circle cx="41" cy="50" r="4"/>
+        </g>
+        <circle cx="50" cy="14" r="4" fill="#ffc83d"/><circle cx="14" cy="50" r="4" fill="#ffc83d"/><circle cx="50" cy="50" r="4" fill="#ffc83d"/>
+      </symbol>
+
+      <!-- 6 Slope triangle Z -->
+      <symbol id="L6" viewBox="0 0 64 64">
+        <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+        <path d="M16 17V47" stroke="#ffc83d" stroke-width="3" stroke-dasharray="4 3.5"/>
+        <path d="M16 23H22V17" fill="none" stroke="#ffc83d" stroke-width="2"/>
+        <path d="M16 17H48L16 47H48" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+      </symbol>
+
+      <!-- 7 Orbit Z (math + science) -->
+      <symbol id="L7" viewBox="0 0 64 64">
+        <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+        <ellipse cx="32" cy="32" rx="27" ry="10" fill="none" stroke="#ffc83d" stroke-width="2" transform="rotate(-35 32 32)"/>
+        <path d="M19 19H45L19 45H45" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="54" cy="16.6" r="3.6" fill="#ffc83d" transform="rotate(0)"/>
+      </symbol>
+
+      <!-- 8 Hexagon badge -->
+      <symbol id="L8" viewBox="0 0 64 64">
+        <path d="M32 2L58 17V47L32 62L6 47V17Z" fill="url(#bg2)" stroke-linejoin="round"/>
+        <path d="M20 21H44L20 43H44" fill="none" stroke="#fff" stroke-width="6.5" stroke-linejoin="miter" stroke-linecap="square"/>
+        <circle cx="48" cy="43" r="3.6" fill="#ffc83d"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/z.svg" alt=""><span><span class="a">mr</span><span class="b">zacour</span><span class="c">.com</span></span></a>
+    </div>
+  </header>
+
+  <div class="banner">
+    <div class="wrap">
+      <h1>Logo options</h1>
+      <p>Each one shown large, beside the site name, and at browser-tab size.</p>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <section class="section">
+      <div class="opts" id="opts"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap"><span>&copy; 2026 mrzacour.com</span><a href="/test-pages/">Test pages</a></div>
+  </footer>
+
+  <script>
+    const OPTS = [
+      ["Graph Z", "The current logo. The Z is a piecewise function on graph paper, with an open start point and a closed end point."],
+      ["Integers ℤ", "The double-struck ℤ that mathematicians use for the set of integers. A math in-joke hidden in your initial."],
+      ["Math italic z", "A lowercase z in the italic serif used for variables in textbooks, with a small exponent: z²."],
+      ["Mosaic Z", "A Z built from six coloured geometric pieces, like tangram or pattern blocks. Playful and bright."],
+      ["Lattice-point Z", "A Z drawn with points on a coordinate grid, the way you'd plot points in class."],
+      ["Slope Z", "The diagonal of the Z becomes the hypotenuse of a dashed right triangle: rise over run."],
+      ["Orbit Z", "A Z with an electron orbiting it, for math and science together."],
+      ["Hexagon Z", "A bold, square-cornered Z in a green-blue hexagon badge, with a yellow point."]
+    ];
+    const u = n => `<svg viewBox="0 0 64 64" role="img" aria-label="Option ${n}"><use href="#L${n}"/></svg>`;
+    document.getElementById("opts").innerHTML = OPTS.map(([t, d], i) => `
+      <article class="opt">
+        <div class="big">${u(i + 1)}</div>
+        <h2><span class="n">${i + 1}</span>${t}</h2>
+        <p>${d}</p>
+        <div class="sizes">
+          <span class="word brand">${u(i + 1)}<span><span class="a">mr</span><span class="b">zacour</span><span class="c">.com</span></span></span>
+          <span class="fav">${u(i + 1)}</span>
+          <span class="lbl">tab size</span>
+        </div>
+      </article>`).join("");
+  </script>
+</body>
+</html>
