@@ -305,7 +305,7 @@ body.present #groups{flex:1;min-height:0;overflow:auto}
   <section class="panel left" aria-label="Students">
     <div id="casualBox">
       <label class="t" for="names">Student names</label>
-      <textarea id="names" placeholder="One name per line&#10;&#10;Ava&#10;Ben&#10;Chloe&#10;..."></textarea>
+      <textarea id="names" placeholder="One name per line, or separate names with commas. Press Shuffle now to try these demo names.&#10;&#10;Ava&#10;Ben&#10;Chloe&#10;Dev&#10;Elena&#10;Felix&#10;Grace&#10;Hiro&#10;Isla&#10;Jamal&#10;Kira&#10;Leo&#10;Maya&#10;Noah&#10;Priya"></textarea>
       <div class="count" id="count">0 names</div>
       <p class="note">Quick mode: nothing is saved. Press <b>Save as a class</b> to keep this list.</p>
       <div class="sub">
@@ -349,6 +349,7 @@ body.present #groups{flex:1;min-height:0;overflow:auto}
 {
 const COLORS=['#e8452c','#1e88e5','#2e9e4f','#f39c12','#8e44ad','#e91e8c','#00a5a8','#6d4c41','#3949ab','#c0392b'];
 const LIMIT=9;
+const DEMO=['Ava','Ben','Chloe','Dev','Elena','Felix','Grace','Hiro','Isla','Jamal','Kira','Leo','Maya','Noah','Priya']; // used when the quick-mode box is empty
 const ABSENT_TTL=12*60*60*1000; // 12 hours
 const $=id=>document.getElementById(id);
 const store={
@@ -361,12 +362,14 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const today=()=>new Date().toLocaleDateString('en-CA');
 const uniq=a=>[...new Set(a)];
 
-// One name per line. A single line with commas is treated as a comma-separated list.
+// Names can be one per line or separated by commas (or semicolons).
+// Exception: a list where every line is "Last, First" (common in school exports) keeps each line as one name.
 // Tabs (from pasting spreadsheet rows) become spaces, so "First<tab>Last" stays one name.
 function splitNames(t){
   const lines=String(t||'').split(/\r?\n/).map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean);
-  if(lines.length===1&&/[,;]/.test(lines[0]))return lines[0].split(/[,;]/).map(s=>s.trim()).filter(Boolean);
-  return lines;
+  const lastFirst=lines.length>1&&lines.every(l=>/^[^,;]+,[^,;]+$/.test(l));
+  if(lastFirst)return lines.map(l=>l.replace(/\s*,\s*/,', '));
+  return lines.flatMap(l=>l.split(/[,;]/)).map(x=>x.trim()).filter(Boolean);
 }
 
 // Sort names by first name, or by last name (last word) when asked.
@@ -482,12 +485,13 @@ function makeGroups(names,sizes,apart){
 
 // ---------- Main screen ----------
 const ta=$('names'),sizeIn=$('size'),extraOut=$('extra'),groupsEl=$('groups');
-let mode='Smaller',lastGroups=[],lastBad=new Set();
+let mode='Smaller',lastGroups=[],lastBad=new Set(),lastDemo=false;
 
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200);}
 
+const demoMode=()=>!data&&!splitNames(ta.value).length;
 function currentNames(){
-  if(!data)return splitNames(ta.value);
+  if(!data)return demoMode()?DEMO.slice():splitNames(ta.value);
   const c=curClass();if(!c)return[];
   const ab=absentSet(c);return c.students.filter(n=>!ab.has(n));
 }
@@ -542,13 +546,13 @@ function updateAttCount(){
 }
 function updateInfo(){
   const n=currentNames().length,s=clampSize(sizeIn.value);
-  $('count').textContent=`${n} name${n===1?'':'s'}`;
+  $('count').textContent=demoMode()?'No names yet. Shuffle will use the 15 demo names.':`${n} name${n===1?'':'s'}`;
   const p=plan(n,s,mode);
   $('preview').textContent=!n?'':`This will make ${describe(p)}.`+(n>s&&!within(p,s)?` (${n} students can't be split into groups of ${s-1}–${s+1}.)`:'');
 }
 function renderGroups(){
   if(!lastGroups.length){
-    groupsEl.innerHTML=`<div class="empty" style="grid-column:1/-1"><div class="dots">${COLORS.slice(0,5).map(c=>`<i style="background:${c}"></i>`).join('')}</div>${data?'Tick anyone absent, then press <b>Shuffle</b>.':'Paste names on the left and press <b>Shuffle</b>.'}</div>`;
+    groupsEl.innerHTML=`<div class="empty" style="grid-column:1/-1"><div class="dots">${COLORS.slice(0,5).map(c=>`<i style="background:${c}"></i>`).join('')}</div>${data?'Tick anyone absent, then press <b>Shuffle</b>.':'Paste names on the left and press <b>Shuffle</b>, or press <b>Shuffle</b> now to see demo groups.'}</div>`;
     $('resSub').textContent='';return;
   }
   const s=clampSize(sizeIn.value);
@@ -558,7 +562,7 @@ function renderGroups(){
     <h3><span class="gn">Group ${i+1}${lastBad.has(i)?'<i class="mark" title="Check this group: it has a can\'t-work-together pair"></i>':''}</span><small>${g.length} student${g.length>1?'s':''}</small></h3>
     <div class="nm${two?' two':''}${g.some(n=>bubbleLines(n))?' has2':''}"${two?` style="grid-template-rows:repeat(${Math.ceil(g.length/2)},auto)"`:''}>${g.map((n,ni)=>{const L=bubbleLines(n);return `<span class="b${L?' two-l':''}" data-g="${i}" data-n="${ni}" title="${esc(n)}"><span>${L?esc(L[0])+'<br>'+esc(L[1]):esc(n)}</span></span>`;}).join('')}</div>
     </div>`;}).join('');
-  $('resSub').textContent=describe(lastGroups.map(g=>g.length))+' · drag names to swap or move';
+  $('resSub').textContent=(lastDemo?'Demo groups · ':'')+describe(lastGroups.map(g=>g.length))+' · drag names to swap or move';
   if(document.body.classList.contains('present')){const c=curClass();$('pTitle').textContent=(c?c.name+' · ':'')+describe(lastGroups.map(g=>g.length));}
   fitGroups();
 }
@@ -618,7 +622,7 @@ function generate(){
   const c=curClass();
   const r=makeGroups(names,sizes,c?c.apart:[]);
   if(c)touchClass(c);
-  hideNotice();lastGroups=r.groups;lastBad=r.bad;groupsEl.classList.remove('noanim');renderGroups();setGoLabel();
+  hideNotice();lastDemo=demoMode();lastGroups=r.groups;lastBad=r.bad;groupsEl.classList.remove('noanim');renderGroups();setGoLabel();
   if(r.bad.size)toast('A group is marked with a dot. You may want to adjust it.');
 }
 function saveSettings(){if(data){data.settings.size=clampSize(sizeIn.value);data.settings.mode=mode;persist();}}
@@ -632,7 +636,7 @@ sizeIn.addEventListener('change',()=>{sizeIn.value=clampSize(sizeIn.value);saveS
 sizeIn.addEventListener('keydown',e=>{if(e.key==='Enter')generate();});
 $('extraUp').addEventListener('click',toggleMode);
 $('extraDn').addEventListener('click',toggleMode);
-ta.addEventListener('input',()=>{updateInfo();if(!ta.value.trim())clearGroups();});
+ta.addEventListener('input',()=>{updateInfo();if(lastDemo&&!demoMode())clearGroups();});
 $('go').addEventListener('click',generate);
 $('clear').addEventListener('click',()=>{ta.value='';clearGroups();updateInfo();ta.focus();});
 async function copyGroups(){
@@ -874,7 +878,7 @@ function openEditor({mode:emode,cls,editId,after}){
   <div class="field">
     <div class="lrow"><label for="edList">Students</label>
       <span><button type="button" class="mini" id="edImport">Import from spreadsheet</button><input type="file" id="edFile" accept=".xlsx,.xls,.csv,.ods,.txt" hidden></span></div>
-    <textarea id="edList" class="in" rows="9" placeholder="Paste names here, one per line. You can copy a column straight from a spreadsheet.">${esc((cls.students||[]).join('\n'))}</textarea>
+    <textarea id="edList" class="in" rows="9" placeholder="Paste names here, one per line, or separate them with commas. You can also copy a column straight from a spreadsheet.">${esc((cls.students||[]).join('\n'))}</textarea>
     <div class="edsort"><div class="hint" id="edCount"></div>
       <div class="srow"><button type="button" class="mini" data-sort="first">Sort A–Z by first name</button><button type="button" class="mini" data-sort="last">Sort A–Z by last name</button></div></div>
     <div id="imp"></div>

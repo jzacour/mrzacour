@@ -110,6 +110,47 @@
         <path d="M20 21H44L20 43H44" fill="none" stroke="#fff" stroke-width="6.5" stroke-linejoin="miter" stroke-linecap="square"/>
         <circle cx="48" cy="43" r="3.6" fill="#ffc83d"/>
       </symbol>
+      <!-- 9 Unit circle Z -->
+      <symbol id="L9" viewBox="0 0 64 64">
+        <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+        <path d="M32 4V60M4 32H60" stroke="#fff" stroke-opacity=".3" stroke-width="1.2"/>
+        <circle cx="32" cy="32" r="23" fill="none" stroke="#ffc83d" stroke-width="2"/>
+        <path d="M20 21H44L20 43H44" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="49.6" cy="17.2" r="3.6" fill="#ffc83d"/>
+      </symbol>
+
+      <!-- 10 Parabola Z -->
+      <symbol id="L10" viewBox="0 0 64 64">
+        <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+        <path d="M8 60Q32 -38 56 60" fill="none" stroke="#ffc83d" stroke-width="2"/>
+        <path d="M20 23H44L20 45H44" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="32" cy="11" r="3.6" fill="#ffc83d"/>
+      </symbol>
+
+      <!-- 11 Sine wave Z -->
+      <symbol id="L11" viewBox="0 0 64 64">
+        <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+        <path d="M2 32C13 4 23 4 32 32S51 60 62 32" fill="none" stroke="#ffc83d" stroke-width="2"/>
+        <path d="M20 20H44L20 44H44" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="12.5" cy="15" r="3.6" fill="#ffc83d"/>
+      </symbol>
+
+      <!-- 12 Ellipse with foci Z -->
+      <symbol id="L12" viewBox="0 0 64 64">
+        <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+        <ellipse cx="32" cy="32" rx="27" ry="12" fill="none" stroke="#ffc83d" stroke-width="2" transform="rotate(-35 32 32)"/>
+        <path d="M19 19H45L19 45H45" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="51" cy="18.7" r="3" fill="#ffc83d"/>
+        <circle cx="13" cy="45.3" r="3" fill="#ffc83d"/>
+      </symbol>
+
+      <!-- 13 Infinity Z -->
+      <symbol id="L13" viewBox="0 0 64 64">
+        <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+        <path d="M32 32C40 19 58 19 58 32S40 45 32 32C24 19 6 19 6 32S24 45 32 32Z" fill="none" stroke="#ffc83d" stroke-width="2" transform="rotate(-35 32 32)"/>
+        <path d="M19 19H45L19 45H45" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="53.3" cy="17.1" r="3.6" fill="#ffc83d"/>
+      </symbol>
     </defs>
   </svg>
 
@@ -128,6 +169,12 @@
 
   <main class="wrap">
     <section class="section">
+      <h2 style="margin:0 0 .3rem;font-size:1.6rem;color:var(--purple-dk)">New: Orbit Z, but more mathy</h2>
+      <p style="margin:0 0 1.25rem;color:var(--soft)">Same idea as option 7 (a curve wrapped around the Z with a point on it), but with math curves instead of an atom.</p>
+      <div class="opts" id="opts2"></div>
+    </section>
+    <section class="section">
+      <h2 style="margin:0 0 1.25rem;font-size:1.6rem;color:var(--purple-dk)">Earlier options</h2>
       <div class="opts" id="opts"></div>
     </section>
   </main>
@@ -147,18 +194,27 @@
       ["Orbit Z", "A Z with an electron orbiting it, for math and science together."],
       ["Hexagon Z", "A bold, square-cornered Z in a green-blue hexagon badge, with a yellow point."]
     ];
+    const NEW = [
+      [9,  "Unit circle Z", "The Z inside the unit circle on x- and y-axes, with a point on the circle, like a trig diagram."],
+      [10, "Parabola Z", "A parabola arches over the Z, with a point marking its vertex."],
+      [11, "Sine wave Z", "A sine curve runs through the Z, with a point on its peak."],
+      [12, "Ellipse Z", "The orbit becomes a math ellipse, with its two foci marked as points."],
+      [13, "Infinity Z", "An infinity loop (∞) wrapped around the Z, with a point travelling on it."]
+    ];
     const u = n => `<svg viewBox="0 0 64 64" role="img" aria-label="Option ${n}"><use href="#L${n}"/></svg>`;
-    document.getElementById("opts").innerHTML = OPTS.map(([t, d], i) => `
+    const card = (n, t, d) => `
       <article class="opt">
-        <div class="big">${u(i + 1)}</div>
-        <h2><span class="n">${i + 1}</span>${t}</h2>
+        <div class="big">${u(n)}</div>
+        <h2><span class="n">${n}</span>${t}</h2>
         <p>${d}</p>
         <div class="sizes">
-          <span class="word brand">${u(i + 1)}<span><span class="a">mr</span><span class="b">zacour</span><span class="c">.com</span></span></span>
-          <span class="fav">${u(i + 1)}</span>
+          <span class="word brand">${u(n)}<span><span class="a">mr</span><span class="b">zacour</span><span class="c">.com</span></span></span>
+          <span class="fav">${u(n)}</span>
           <span class="lbl">tab size</span>
         </div>
-      </article>`).join("");
+      </article>`;
+    document.getElementById("opts2").innerHTML = NEW.map(([n, t, d]) => card(n, t, d)).join("");
+    document.getElementById("opts").innerHTML = OPTS.map(([t, d], i) => card(i + 1, t, d)).join("");
   </script>
 </body>
 </html>
