@@ -1,6 +1,6 @@
 # mrzacour.com
 
-Simple static test site hosted on Cloudflare Workers (static assets).
+Math and science resources and activities, hosted on Cloudflare Workers (static assets). See `CLAUDE.md` for how the site is organized.
 
 - Site files live in `public/`
 - `npm install` then `npm run dev` to preview locally at http://localhost:8787

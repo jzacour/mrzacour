@@ -1,0 +1,77 @@
+# mrzacour.com
+
+James Zacour's site of math and science resources and activities for teachers and students (MTH1W, MDM4U and more). Plain static HTML, CSS and JS: no framework, no build step.
+
+## How it's hosted
+
+- Code: GitHub, `jzacour/mrzacour`, branch `main`.
+- Hosting: a Cloudflare Worker named `mrzacour` that serves the `public/` folder as static assets (see `wrangler.jsonc`). Custom domains: `mrzacour.com` and `www.mrzacour.com`.
+- **Pushing to `main` deploys automatically**, usually within a minute. Nothing else is needed. `npm run deploy` exists for manual deploys but normally isn't used.
+- Pull first (`git pull`) before making changes. The site may be edited from more than one computer.
+
+## Local preview
+
+```
+npm install
+npm run dev        # http://localhost:8787
+```
+
+Wrangler sometimes doesn't serve a newly added file until the dev server restarts. Restart it if a new page returns 404.
+
+## Layout
+
+```
+public/
+  index.html         Front page: hero, Tools / Activities / Worksheets cards, About me
+  style.css          Shared theme (colours, header, banner, cards, footer)
+  z.svg              The logo (also the favicon)
+  zhome.js           Adds the logo home button + rainbow stripe to standalone tool pages
+  tools/             Classroom tools (calculator emulator, random group generator)
+  activities/        Games and activities (battleships, guess the correlation, Plinko)
+  worksheets/        Worksheet generators (slope worksheet creator)
+  test-pages/        Experiments and logo option pages, not linked from the main nav
+  test-sites/        Placeholder for larger multi-page test sites
+```
+
+The front page is the only index of resources. Each tool, activity or worksheet gets a link in the matching card in `public/index.html` (`<li><a href="..."><b>Name</b><span>One-line description</span></a></li>`).
+
+## Two kinds of pages
+
+1. **Site pages** (front page, test area pages): use `/style.css`, the shared header (logo + coloured "mrzacour.com" wordmark + nav), a `.banner` heading on inner pages, `.card` components with colour classes `blue` / `orange` / `green` / `purple`, and the `.site-footer`. Copy the header and footer markup from `public/test-sites/index.html`.
+2. **Standalone tools** (everything in `tools/`, `activities/`, `worksheets/`): self-contained single HTML files with their own design. Don't restyle them. Each one gets this line just before `</body>`:
+   ```html
+   <script src="/zhome.js"></script>
+   ```
+   It adds the corner home button (bottom-right), a thin rainbow stripe and the favicon, and hides them when printing. Use `data-pos="left"` on the script tag if bottom-right would cover controls (the slope worksheet creator uses this).
+
+## Adding one of James's Claude artifacts to the site
+
+Most tools began as Claude artifacts on his claude.ai account.
+
+1. Find the artifact (Artifact tool, `action: list`) and save its `index.html` (`action: read` with `path: "index.html"`).
+2. Check it works outside Claude: search for `window.claude`. Storage, downloads and other runtime capabilities only work inside Claude. `localStorage` and external CDN or Google Fonts links are fine.
+3. Copy it to the right folder with a short kebab-case name, add the `zhome.js` line, and add a card link on the front page.
+4. Preview locally. Check the home button doesn't cover controls and there are no console errors. Then commit and push.
+5. Site copies don't update when the artifact changes. To update one, re-download it, re-add the `zhome.js` line, and push.
+
+Note: "Cartesian Battleship" on the site is the artifact named "Integer Battleship".
+
+## Theme
+
+Colours are in `:root` in `style.css`: blue `#2563eb`, orange `#f26b1d`, green `#12a150`, purple `#8b3fd9`, pink `#e23a8a`, yellow `#ffc83d`. The hero/banner gradient runs blue → purple → pink → orange over a faint white grid. Page background is cream `#fffaf2` with a dot pattern. Section colours on the front page: Tools blue, Activities orange, Worksheets green, About me purple.
+
+## Logo (`public/z.svg`)
+
+Chosen by James after several rounds. Keep it as is unless asked:
+
+- A rounded square with the blue → purple → pink gradient.
+- A yellow sine wave across it, with a yellow dot on its peak.
+- A white rounded-line Z ("Arrow tail") whose bottom bar ends in a small arrowhead, like an axis. The arrowhead has two straight sides, rounded back ends and a rounded tip. The bar stops just short of the tip so nothing pokes past the point.
+
+It's drawn as paths, not text, so it doesn't depend on fonts. Earlier ideas are kept on the pages in `test-pages/`.
+
+## Conventions
+
+- Canadian spelling in visible text (colour, practise as a verb).
+- Keep "About me" text as James wrote it unless he asks for changes.
+- Commit messages: short and plain-English.
