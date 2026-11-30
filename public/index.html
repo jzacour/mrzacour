@@ -3,23 +3,163 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>mrzacour.com</title>
-  <link rel="stylesheet" href="/style.css">
+  <title>mrzacour.com · Math and science resources</title>
+  <meta name="description" content="Math and science resources and activities: tools, worksheets and classroom activities.">
+  <style>
+    :root {
+      --paper: #fbfaf6;
+      --ink: #1d1f21;
+      --soft: #5b5f63;
+      --line: #e3e0d6;
+      --green: #1f6b4f;
+      --green-soft: #e4efe9;
+      --blue: #2a5d8f;
+      --blue-soft: #e5edf6;
+      --amber: #a1600f;
+      --amber-soft: #f6ecdc;
+      --plum: #6b3f73;
+      --plum-soft: #efe6f1;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      line-height: 1.55;
+    }
+    a { color: var(--green); }
+    .wrap { max-width: 64rem; margin: 0 auto; padding: 0 1.5rem; }
+
+    /* header */
+    header { border-bottom: 1px solid var(--line); background: #fff; }
+    header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4rem; flex-wrap: wrap; }
+    .brand { font-weight: 700; font-size: 1.15rem; color: var(--ink); text-decoration: none; }
+    .brand span { color: var(--green); }
+    nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: .25rem; flex-wrap: wrap; }
+    nav a { display: block; padding: .45rem .75rem; border-radius: 6px; color: var(--ink); text-decoration: none; font-size: .95rem; }
+    nav a:hover { background: var(--green-soft); }
+
+    /* hero: graph-paper background */
+    .hero {
+      background-color: #fff;
+      background-image:
+        linear-gradient(var(--line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line) 1px, transparent 1px);
+      background-size: 24px 24px;
+      border-bottom: 1px solid var(--line);
+    }
+    .hero .wrap { padding-top: 4.5rem; padding-bottom: 4.5rem; }
+    .hero .panel { background: rgba(255,255,255,.92); display: inline-block; padding: 1.5rem 1.75rem; border-radius: 12px; max-width: 40rem; }
+    .hero h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; margin: 0 0 .75rem; }
+    .hero p { margin: 0; font-size: 1.15rem; color: var(--soft); }
+    .badge { display: inline-block; margin-bottom: 1rem; padding: .2rem .65rem; border-radius: 99px; background: var(--amber-soft); color: var(--amber); font-size: .8rem; font-weight: 700; letter-spacing: .02em; }
+
+    /* sections */
+    section { padding: 3.5rem 0 0; scroll-margin-top: 1rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; }
+    .card {
+      display: flex; flex-direction: column; gap: .5rem;
+      padding: 1.4rem; background: #fff; border: 1px solid var(--line); border-radius: 12px;
+      border-top: 4px solid var(--c); color: inherit; text-decoration: none;
+    }
+    .card .icon { width: 2.5rem; height: 2.5rem; border-radius: 8px; display: grid; place-items: center; background: var(--cs); color: var(--c); font-size: 1.25rem; font-weight: 700; }
+    .card h2 { margin: .25rem 0 0; font-size: 1.3rem; }
+    .card p { margin: 0; color: var(--soft); font-size: .95rem; flex: 1; }
+    .card ul { margin: 0; padding-left: 1.1rem; font-size: .95rem; }
+    .card .soon { font-size: .8rem; font-weight: 700; color: var(--soft); text-transform: uppercase; letter-spacing: .05em; }
+    .tools      { --c: var(--blue);  --cs: var(--blue-soft); }
+    .activities { --c: var(--amber); --cs: var(--amber-soft); }
+    .worksheets { --c: var(--green); --cs: var(--green-soft); }
+    .about      { --c: var(--plum);  --cs: var(--plum-soft); }
+
+    .about-box { display: grid; grid-template-columns: auto 1fr; gap: 1.5rem; align-items: start; padding: 1.75rem; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+    .avatar { width: 5rem; height: 5rem; border-radius: 50%; background: var(--plum-soft); color: var(--plum); display: grid; place-items: center; font-size: 2rem; font-weight: 700; }
+    .about-box h2 { margin: 0 0 .5rem; }
+    .about-box p { margin: 0 0 .5rem; color: var(--soft); }
+
+    footer { margin-top: 4rem; border-top: 1px solid var(--line); background: #fff; }
+    footer .wrap { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding-top: 1.25rem; padding-bottom: 1.25rem; font-size: .85rem; color: var(--soft); }
+    footer a { color: var(--soft); }
+
+    @media (max-width: 34rem) {
+      .about-box { grid-template-columns: 1fr; }
+      .hero .wrap { padding-top: 2.5rem; padding-bottom: 2.5rem; }
+    }
+  </style>
 </head>
 <body>
-  <main>
-    <h1>mrzacour.com</h1>
-    <p class="lead">A place to try things out.</p>
-    <ul class="cards">
-      <li><a class="card" href="/test-pages/">
-        <h2>Test pages</h2>
-        <p>Single-page tools and experiments, like the slope worksheet creator.</p>
-      </a></li>
-      <li><a class="card" href="/test-sites/">
-        <h2>Test sites</h2>
-        <p>Larger multi-page sites, each in its own section.</p>
-      </a></li>
-    </ul>
+  <header>
+    <div class="wrap">
+      <a class="brand" href="/">mr<span>zacour</span>.com</a>
+      <nav aria-label="Main">
+        <ul>
+          <li><a href="#tools">Tools</a></li>
+          <li><a href="#activities">Activities</a></li>
+          <li><a href="#worksheets">Worksheets</a></li>
+          <li><a href="#about">About me</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <div class="hero">
+    <div class="wrap">
+      <div class="panel">
+        <span class="badge">Under construction</span>
+        <h1>Math and science resources and activities</h1>
+        <p>Tools, activities and worksheets for the classroom, for review, or for catching up on a missed class.</p>
+      </div>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <section aria-label="What's here">
+      <div class="grid">
+        <article class="card tools" id="tools">
+          <div class="icon" aria-hidden="true">&#x2211;</div>
+          <h2>Tools</h2>
+          <p>Calculators, graphers and classroom helpers you can use right in the browser.</p>
+          <span class="soon">Coming soon</span>
+        </article>
+
+        <article class="card activities" id="activities">
+          <div class="icon" aria-hidden="true">?</div>
+          <h2>Activities</h2>
+          <p>Mazes, puzzles, escape rooms and games that practise one skill at a time.</p>
+          <span class="soon">Coming soon</span>
+        </article>
+
+        <article class="card worksheets" id="worksheets">
+          <div class="icon" aria-hidden="true">&#x270E;</div>
+          <h2>Worksheets</h2>
+          <p>Worksheet makers that build fresh, printable practice with answer keys.</p>
+          <ul>
+            <li><a href="/test-pages/slope-worksheet-creator.html">Slope Worksheet Creator</a></li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section id="about" aria-labelledby="about-h">
+      <div class="about-box about">
+        <div class="avatar" aria-hidden="true">Z</div>
+        <div>
+          <h2 id="about-h">About me</h2>
+          <p>Hi, I'm Mr. Zacour. I teach math and science, and I make the resources on this site for my students and anyone else who finds them useful.</p>
+          <p>More about me is coming soon.</p>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <footer>
+    <div class="wrap">
+      <span>&copy; <span id="yr">2026</span> mrzacour.com</span>
+      <a href="/test-pages/">Test area</a>
+    </div>
+  </footer>
+  <script>document.getElementById("yr").textContent = new Date().getFullYear();</script>
 </body>
 </html>
