@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Axes Graph Maker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style id="pagestyle"></style>
+<style>
+/* VOICE: a quiet drafting-room tool; precise, calm, nothing decorative.
+   IDEA: a printed worksheet of blank coordinate grids, the kind handed out in math class.
+   PICTURE: the live sheet itself, drawn to scale, filling the left side.
+   COLOUR and TYPE: slate table, white paper, ink-blue accent; Inter Tight + Inter.
+   LAYOUT: one screen, no scrolling: preview left, compact options card right; stacks under 820px. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#e6e9ec,#15181b);--table:light-dark(#cdd3d8,#22272c);
+  --panel:light-dark(#ffffff,#1c2024);--ink:light-dark(#15191d,#e9ecef);
+  --muted:light-dark(#5b6670,#9aa5ae);--line:light-dark(#d8dde2,#33393f);
+  --accent:light-dark(#1f5fbf,#7fb0ff);--accent-ink:light-dark(#fff,#0d1520);
+  --field:light-dark(#f4f6f8,#262b30)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 570px;gap:14px;padding:14px;height:100vh;height:100dvh;max-width:1500px;margin:0 auto}
+.stage{background:var(--table);border-radius:14px;padding:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;overflow:hidden}
+.sheetbox{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+#sheet{display:block;background:#fff;box-shadow:0 1px 0 rgba(0,0,0,.08),0 14px 30px -12px rgba(0,0,0,.35)}
+.dims{margin-top:10px;font-size:13px;color:var(--muted);text-align:center}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px;overflow-y:auto;min-height:0;max-height:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;align-content:start}
+.panel>h1,.panel>.msg{grid-column:1/-1}
+@media(max-width:1180px){.wrap{grid-template-columns:minmax(0,1fr) 350px}.panel{grid-template-columns:minmax(0,1fr)}}
+h1{font:700 20px/1.1 "Inter Tight",Inter,sans-serif;margin:0 0 8px}
+fieldset{border:0;margin:0;padding:8px 0;border-top:1px solid var(--line)}
+legend{font:600 14px "Inter Tight",Inter,sans-serif;padding:0;float:left;width:100%;margin-bottom:4px}
+legend+*{clear:both}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
+.row,.row3,.row4{display:grid;gap:8px;margin-bottom:8px}
+.row{grid-template-columns:repeat(2,minmax(0,1fr))}
+.row3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.row4{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+fieldset>.row:last-child,fieldset>.row3:last-child,fieldset>.row4:last-child{margin-bottom:0}
+input[type=number],input[type=text],select{width:100%;height:34px;font:15px Inter,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:7px;padding:0 8px}
+.unitbox{position:relative}.unitbox input{padding-right:30px}
+.unitbox span{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--muted);pointer-events:none}
+.seg{display:flex;background:var(--field);border:1px solid var(--line);border-radius:7px;padding:2px;gap:2px;height:34px}
+.seg button{flex:1;border:0;background:transparent;color:var(--ink);font:500 14px Inter,sans-serif;border-radius:5px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.colours{display:flex;align-items:center;gap:6px}
+.colours>span{font-size:12px;color:var(--muted);margin-right:2px}
+.sw{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed=true]{box-shadow:0 0 0 2px var(--accent)}
+input[type=color]{flex:none;width:34px;height:28px;border:1px solid var(--line);border-radius:7px;background:var(--field);padding:2px;cursor:pointer}
+.checks{display:flex;flex-wrap:wrap;gap:0 16px}
+.check{display:flex;align-items:center;gap:7px;min-height:30px;font-size:14px;color:var(--ink);margin:0;cursor:pointer}
+.check input{width:18px;height:18px;accent-color:var(--accent);margin:0}
+.axisrow{display:grid;grid-template-columns:22px repeat(3,minmax(0,1fr));gap:6px;align-items:end;margin-bottom:6px}
+.axisrow b{font:italic 600 16px Georgia,serif;padding-bottom:7px;text-align:center}
+.titlerow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;margin-bottom:2px}
+.titlerow input:disabled{opacity:.45}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
+.btn{height:42px;border-radius:8px;font:600 15px Inter,sans-serif;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent;color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.msg{font-size:12px;color:var(--muted);margin:8px 0 0}
+.msg:empty{display:none}
+#printArea{display:none}
+@media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr);height:auto}.stage{height:70vh}.panel{max-height:none}}
+@media print{body{background:#fff}.wrap{display:none!important}#printArea{display:block}#printArea svg{display:block}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section class="stage" aria-label="Preview">
+    <div class="sheetbox" id="sheetbox"><svg id="sheet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Graph preview"></svg></div>
+    <div class="dims" id="dims"></div>
+  </section>
+
+  <form class="panel" id="opts" autocomplete="off">
+    <h1>Axes graph maker</h1>
+
+    <div>
+    <fieldset>
+      <legend>Graphs</legend>
+      <div class="row">
+        <div><label for="count">Graphs per page</label>
+          <select id="count"><option value="1">1 large graph</option><option value="2">2 graphs</option><option value="4">4 graphs</option><option value="6">6 graphs</option><option value="8">8 graphs</option></select></div>
+        <div><label for="gap">Space between</label>
+          <div class="unitbox"><input id="gap" type="number" min="0" step="0.1"><span class="u"></span></div></div>
+      </div>
+      <div class="seg" data-name="quad" style="margin-bottom:8px" aria-label="Axes">
+        <button type="button" data-v="4">4 quadrants</button>
+        <button type="button" data-v="1">1st quadrant</button>
+      </div>
+      <div class="titlerow">
+        <label class="check"><input type="checkbox" id="titleOn"> Title</label>
+        <input id="title" type="text" maxlength="80" placeholder="e.g. Graphing linear relations" aria-label="Title text">
+      </div>
+      <label class="check"><input type="checkbox" id="squareG"> Square graphs</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Axes and scale</legend>
+      <div class="axisrow">
+        <span></span><label for="xName">Axis name</label><label for="xStep">1 square =</label><label for="xEvery">Label every</label>
+      </div>
+      <div class="axisrow">
+        <b>x</b><input id="xName" type="text" maxlength="12"><input id="xStep" type="number" min="0" step="any"><input id="xEvery" type="number" min="1" step="1">
+      </div>
+      <div class="axisrow">
+        <b>y</b><input id="yName" type="text" maxlength="12"><input id="yStep" type="number" min="0" step="any"><input id="yEvery" type="number" min="1" step="1">
+      </div>
+      <div class="checks">
+        <label class="check"><input type="checkbox" id="numbers"> Numbers</label>
+        <label class="check"><input type="checkbox" id="arrows"> Arrows</label>
+        <label class="check"><input type="checkbox" id="ticks"> Ticks</label>
+      </div>
+    </fieldset>
+    </div>
+    <div>
+    <fieldset>
+      <legend>Grid</legend>
+      <div class="row3" style="grid-template-columns:72px minmax(0,1fr) minmax(0,1.2fr)">
+        <div><label>Units</label>
+          <div class="seg" data-name="units"><button type="button" data-v="metric">cm</button><button type="button" data-v="imperial">in</button></div></div>
+        <div><label for="major">Square size</label>
+          <div class="unitbox"><input id="major" type="number" min="0.1" step="0.1"><span class="u"></span></div></div>
+        <div><label for="weight">Grid lines</label>
+          <select id="weight" style="padding:0 2px 0 6px;font-size:14px"><option value="light">Light</option><option value="medium">Medium</option><option value="heavy">Heavy</option></select></div>
+      </div>
+      <label>Colour</label><div class="colours" id="swatches" role="group" aria-label="Grid colour"></div>
+    </fieldset>
+
+
+    <fieldset>
+      <legend>Page and margins</legend>
+      <div class="row">
+        <div><label for="paper">Paper</label>
+          <select id="paper"><option value="letter">Letter</option><option value="legal">Legal</option><option value="a4">A4</option><option value="tabloid">Tabloid 11×17</option></select></div>
+        <div><label for="orient">Orientation</label>
+          <select id="orient"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></div>
+      </div>
+      <label style="color:var(--ink);font-weight:500">Margins (<span class="u"></span>)</label>
+      <div class="row4">
+        <div><label for="mL" style="font-size:11px">Left</label><input id="mL" type="number" min="0" step="0.05"></div>
+        <div><label for="mR">Right</label><input id="mR" type="number" min="0" step="0.05"></div>
+        <div><label for="mT">Top</label><input id="mT" type="number" min="0" step="0.05"></div>
+        <div><label for="mB">Bottom</label><input id="mB" type="number" min="0" step="0.05"></div>
+      </div>
+    </fieldset>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="printBtn">Print</button>
+      <button type="button" class="btn" id="pdfBtn">Download PDF</button>
+    </div>
+    </div>
+    <p class="msg" id="msg" role="status"></p>
+  </form>
+</main>
+
+<div id="printArea"></div>
+
+<script>
+{
+const PT={in:72,cm:72/2.54};
+const PAPERS={letter:[612,792],legal:[612,1008],a4:[595.28,841.89],tabloid:[792,1224]};
+const WEIGHTS={light:0.4,medium:0.7,heavy:1.0};
+const COLORS=['#4a90d9','#7fb3e0','#5aa469','#e07a7a','#f0a24a','#9a9a9a','#000000'];
+const AXIS='#111111';
+const DEF={quad:'4',count:1,gapPt:0.6*PT.cm,squareG:false,units:'metric',majorPt:PT.cm,weight:'medium',color:'#4a90d9',
+  titleOn:false,title:'',xName:'x',yName:'y',xStep:1,yStep:1,xEvery:1,yEvery:1,numbers:true,arrows:true,ticks:true,
+  paper:'letter',orient:'portrait',m:[36,36,36,36]};
+let S={...DEF};
+try{const s=JSON.parse(localStorage.getItem('agm-settings-v3')||'null');if(s)S={...DEF,...s,m:Array.isArray(s.m)?s.m:DEF.m};}catch(e){}
+
+const $=id=>document.getElementById(id);
+const uPt=()=>S.units==='metric'?PT.cm:PT.in;
+const uLbl=()=>S.units==='metric'?'cm':'in';
+// Arrangement for each graph count: [across, down] on a portrait page (landscape swaps them)
+const ARRANGE={1:[1,1],2:[1,2],4:[2,2],6:[2,3],8:[2,4]};
+// Suggested square size when a count is picked
+const SUGGEST={metric:{1:PT.cm,2:PT.cm,4:PT.cm,6:PT.cm/2,8:PT.cm/2},imperial:{1:PT.in/2,2:PT.in/2,4:PT.in/2,6:PT.in/4,8:PT.in/4}};
+function arrangement(){const [a,d]=ARRANGE[S.count]||[1,1];return S.orient==='portrait'?[a,d]:[d,a];}
+const fmt=pt=>String(Math.round(pt/uPt()*1000)/1000);
+const num=v=>String(+(+v).toPrecision(10)).replace('e','E');
+const CW={'-':.333,'.':.278,',':.278,' ':.278,'/':.278};
+const textW=(s,sz)=>[...s].reduce((a,c)=>a+(CW[c]??.556),0)*sz;
+// Helvetica-Bold widths (ASCII 32-126), for centring the title
+const HB=[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
+const boldW=(s,sz)=>[...s].reduce((a,c)=>{const k=c.charCodeAt(0)-32;return a+((k>=0&&k<95)?HB[k]:600)/1000;},0)*sz;
+function pageSize(){const [w,h]=PAPERS[S.paper];return S.orient==='portrait'?[w,h]:[h,w];}
+
+/* ops: ['l',x1,y1,x2,y2] stroke · ['p',[[x,y]...]] filled polygon · ['r',x,y,w,h] filled rect
+        ['t',x,y,text,size,anchor,italic] */
+function layout(){
+  const [W,H]=pageSize(), [mL,mR,mT0,mB]=S.m, g=S.majorPt, q4=S.quad==='4';
+  const hasTitle=S.titleOn&&S.title.trim()!=='', TS=16, mT=mT0+(hasTitle?TS+12:0);
+  const aw=W-mL-mR, ah=H-mT-mB, [C,R]=arrangement();
+  const cw=(aw-(C-1)*S.gapPt)/C, ch=(ah-(R-1)*S.gapPt)/R;
+  const fs=Math.max(5,Math.min(8,g*0.62)), AL=S.arrows?7:0, nameFs=fs+2;
+  const grid=[], halo=[], axes=[], arrows=[], text=[];
+  if(hasTitle)text.push(['t',W/2,mT0+TS*0.8,S.title.trim(),TS,'middle',false,true]);
+  // Space needed around the grid
+  const nameW=Math.max(textW(S.xName,nameFs),4);
+  let pad={l:AL+2,r:AL+(S.xName?nameW+4:3),t:AL+(S.yName?nameFs+5:3),b:AL+2};
+  let nx=0,ny=0;
+  const count=(aw2,ah2)=>{let a=Math.floor(aw2/g+1e-6),b=Math.floor(ah2/g+1e-6);
+    if(q4){a-=a%2;b-=b%2;} if(S.squareG)a=b=Math.min(a,b); return [Math.max(0,a),Math.max(0,b)];};
+  if(!q4&&S.numbers){ // numbers sit outside the grid
+    [nx,ny]=count(cw-pad.l-pad.r,ch-pad.t-pad.b);
+    const yl=Math.max(textW('0',fs),...Array.from({length:ny+1},(_,k)=>textW(num(k*S.yStep),fs)));
+    pad.l=Math.max(pad.l-AL,yl+6); pad.b=Math.max(pad.b-AL,fs+6);
+  }
+  if(!q4&&!S.numbers){pad.l=4;pad.b=4;}
+  [nx,ny]=count(cw-pad.l-pad.r,ch-pad.t-pad.b);
+  if(!nx||!ny)return {W,H,groups:[{k:'t',ops:text,c:AXIS}],info:null};
+  const gw=nx*g, gh=ny*g;
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+    const cx=mL+c*(cw+S.gapPt), cy=mT+r*(ch+S.gapPt);
+    const x0=cx+pad.l+(cw-pad.l-pad.r-gw)/2, y0=cy+pad.t+(ch-pad.t-pad.b-gh)/2;
+    for(let i=0;i<=nx;i++)grid.push(['l',x0+i*g,y0,x0+i*g,y0+gh]);
+    for(let j=0;j<=ny;j++)grid.push(['l',x0,y0+j*g,x0+gw,y0+j*g]);
+    const ox=q4?x0+gw/2:x0, oy=q4?y0+gh/2:y0+gh;  // origin
+    const xl=q4?x0:ox, xr=x0+gw, yt=y0, yb=q4?y0+gh:oy;
+    axes.push(['l',xl-(q4?AL*0.3:0),oy,xr,oy],['l',ox,yb+(q4?AL*0.3:0),ox,yt]);
+    if(S.arrows){
+      const A=(x,y,dx,dy)=>{const px=-dy,py=dx;arrows.push(['p',[[x+dx*AL,y+dy*AL],[x+px*3,y+py*3],[x-px*3,y-py*3]]]);};
+      A(xr,oy,1,0);A(ox,yt,0,-1);
+      if(q4){A(xl,oy,-1,0);A(ox,yb,0,1);}
+    }
+    if(S.xName)text.push(['t',xr+AL+3,oy+nameFs*0.35,S.xName,nameFs,'start',true]);
+    if(S.yName)text.push(['t',ox,yt-AL-4,S.yName,nameFs,'middle',true]);
+    // ticks and numbers
+    const hx=q4?nx/2:nx, hy=q4?ny/2:ny;
+    for(let k=(q4?-hx:0);k<=hx;k++){
+      if(k===0||k%S.xEvery)continue;
+      const x=ox+k*g;
+      if(S.ticks)axes.push(['l',x,oy-2.5,x,oy+2.5]);
+      if(S.numbers){const s=num(k*S.xStep),w=textW(s,fs);
+        const ty=q4?oy+fs+2.5:y0+gh+fs+3;
+        if(q4)halo.push(['r',x-w/2-1,ty-fs*0.8,w+2,fs]);
+        text.push(['t',x,ty,s,fs,'middle']);}
+    }
+    for(let k=(q4?-hy:0);k<=hy;k++){
+      if(k===0||k%S.yEvery)continue;
+      const y=oy-k*g;
+      if(S.ticks)axes.push(['l',ox-2.5,y,ox+2.5,y]);
+      if(S.numbers){const s=num(k*S.yStep),w=textW(s,fs), tx=q4?ox-3.5:x0-4;
+        if(q4)halo.push(['r',tx-w-1,y-fs*0.45,w+2,fs*0.95]);
+        text.push(['t',tx,y+fs*0.35,s,fs,'end']);}
+    }
+    if(S.numbers){
+      if(q4){halo.push(['r',ox-3.5-textW('0',fs)-1,oy+2.5,textW('0',fs)+2,fs]);text.push(['t',ox-3.5,oy+fs+2.5,'0',fs,'end']);}
+      else text.push(['t',x0-4,y0+gh+fs+3,'0',fs,'end']);
+    }
+  }
+  const xr=q4?`${num(-nx/2*S.xStep)} to ${num(nx/2*S.xStep)}`:`0 to ${num(nx*S.xStep)}`;
+  const yr=q4?`${num(-ny/2*S.yStep)} to ${num(ny/2*S.yStep)}`:`0 to ${num(ny*S.yStep)}`;
+  return {W,H,info:`${C*R} graph${C*R>1?'s':''} · x from ${xr}, y from ${yr} · ${nx} × ${ny} squares of ${fmt(g)} ${uLbl()}`,
+    groups:[{k:'s',ops:grid,w:WEIGHTS[S.weight],c:S.color},{k:'f',ops:halo,c:'#ffffff'},
+      {k:'s',ops:axes,w:1.1,c:AXIS},{k:'f',ops:arrows,c:AXIS},{k:'t',ops:text,c:AXIS}]};
+}
+
+// ---- SVG ----
+const n2=v=>(+v.toFixed(2)).toString();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function svgMarkup(L,attrs){
+  let b='';
+  for(const gr of L.groups){
+    if(!gr.ops.length)continue;
+    if(gr.k==='s')b+=`<path d="${gr.ops.map(o=>`M${n2(o[1])} ${n2(o[2])}L${n2(o[3])} ${n2(o[4])}`).join('')}" stroke="${gr.c}" stroke-width="${gr.w}" fill="none" stroke-linecap="square"/>`;
+    else if(gr.k==='f')b+=`<path d="${gr.ops.map(o=>o[0]==='r'?`M${n2(o[1])} ${n2(o[2])}h${n2(o[3])}v${n2(o[4])}h${n2(-o[3])}z`:'M'+o[1].map(p=>n2(p[0])+' '+n2(p[1])).join('L')+'z').join('')}" fill="${gr.c}"/>`;
+    else b+=`<g fill="${gr.c}" font-family="Helvetica,Arial,sans-serif">`+gr.ops.map(o=>`<text x="${n2(o[1])}" y="${n2(o[2])}" font-size="${n2(o[4])}" text-anchor="${o[5]}"${o[6]?' font-style="italic"':''}${o[7]?' font-weight="bold"':''}>${esc(o[3])}</text>`).join('')+'</g>';
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${L.W} ${L.H}" ${attrs}><rect width="${L.W}" height="${L.H}" fill="#fff"/>${b}</svg>`;
+}
+
+let cur=null;
+function fit(){if(!cur)return;const b=$('sheetbox'),s=Math.min(b.clientWidth/cur.W,b.clientHeight/cur.H);
+  if(s>0){$('sheet').style.width=cur.W*s+'px';$('sheet').style.height=cur.H*s+'px';}}
+function render(){
+  const L=layout();cur=L;const sh=$('sheet');sh.setAttribute('viewBox',`0 0 ${L.W} ${L.H}`);
+  sh.innerHTML=svgMarkup(L,'').replace(/^<svg[^>]*>|<\/svg>$/g,'');fit();
+  $('dims').textContent=L.info||'The graphs don’t fit — use fewer graphs, smaller squares or smaller margins.';
+  try{localStorage.setItem('agm-settings-v3',JSON.stringify(S));}catch(e){}
+}
+const roSheet=new ResizeObserver(fit);roSheet.observe($('sheetbox'));
+
+// ---- Form ----
+function syncSeg(name,val){document.querySelectorAll(`.seg[data-name=${name}] button`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===val));}
+function syncForm(){
+  syncSeg('quad',S.quad);syncSeg('units',S.units);
+  document.querySelectorAll('.u').forEach(e=>e.textContent=uLbl());
+  $('count').value=S.count;
+  for(const id of ['xName','yName','xStep','yStep','xEvery','yEvery','paper','orient','weight'])$(id).value=S[id];
+  for(const id of ['squareG','numbers','arrows','ticks','titleOn'])$(id).checked=S[id];
+  $('title').value=S.title;$('title').disabled=!S.titleOn;
+  $('gap').value=fmt(S.gapPt);$('major').value=fmt(S.majorPt);
+  const st=S.units==='metric'?'0.1':'0.125';$('major').step=st;$('gap').step=st;
+  ['mL','mR','mT','mB'].forEach((id,i)=>{$(id).value=fmt(S.m[i]);$(id).step=S.units==='metric'?'0.1':'0.05';});
+  $('swatches').innerHTML=COLORS.map(c=>`<button type="button" class="sw" style="background:${c}" data-c="${c}" aria-label="Colour ${c}" aria-pressed="${c===S.color}"></button>`).join('')
+    +`<input type="color" id="custom" value="${S.color}" aria-label="Custom colour">`;
+  $('custom').addEventListener('input',e=>{S.color=e.target.value;syncSw();render();});
+}
+function syncSw(){document.querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===S.color));}
+const val=(id,min)=>{const v=parseFloat($(id).value);return isFinite(v)&&v>=min?v:null;};
+const on=(id,ev,fn)=>$(id).addEventListener(ev,e=>{fn(e);render();});
+
+document.querySelector('.seg[data-name=quad]').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.quad=b.dataset.v;syncSeg('quad',S.quad);render();});
+document.querySelector('.seg[data-name=units]').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.dataset.v===S.units)return;
+  S.units=b.dataset.v;S.majorPt=SUGGEST[S.units][S.count];S.gapPt=S.units==='metric'?0.6*PT.cm:PT.in/4;
+  syncForm();render();});
+$('swatches').addEventListener('click',e=>{const b=e.target.closest('.sw');if(!b)return;S.color=b.dataset.c;$('custom').value=S.color;syncSw();render();});
+on('count','change',e=>{S.count=+e.target.value;S.majorPt=SUGGEST[S.units][S.count];$('major').value=fmt(S.majorPt);});
+on('gap','input',()=>{const v=val('gap',0);if(v!==null)S.gapPt=v*uPt();});
+on('major','input',()=>{const v=val('major',0.05);if(v)S.majorPt=v*uPt();});
+on('xStep','input',()=>{const v=val('xStep',1e-9);if(v)S.xStep=v;});
+on('yStep','input',()=>{const v=val('yStep',1e-9);if(v)S.yStep=v;});
+on('xEvery','input',()=>{const v=val('xEvery',1);if(v)S.xEvery=Math.round(v);});
+on('yEvery','input',()=>{const v=val('yEvery',1);if(v)S.yEvery=Math.round(v);});
+on('xName','input',e=>{S.xName=e.target.value;});
+on('yName','input',e=>{S.yName=e.target.value;});
+for(const id of ['paper','orient','weight'])on(id,'change',e=>{S[id]=e.target.value;});
+for(const id of ['squareG','numbers','arrows','ticks'])on(id,'change',e=>{S[id]=e.target.checked;});
+on('titleOn','change',e=>{S.titleOn=e.target.checked;$('title').disabled=!S.titleOn;if(S.titleOn)$('title').focus();});
+on('title','input',e=>{S.title=e.target.value;});
+['mL','mR','mT','mB'].forEach((id,i)=>on(id,'input',()=>{const v=val(id,0);if(v!==null)S.m[i]=v*uPt();}));
+$('opts').addEventListener('submit',e=>e.preventDefault());
+
+// ---- Vector PDF writer ----
+function pdfStr(s){let o='';for(const ch of s){const c=ch.codePointAt(0);
+  if(ch==='−')o+='-';else if(ch==='('||ch===')'||ch==='\\')o+='\\'+ch;
+  else if(c>=32&&c<127)o+=ch;else if(c>=160&&c<256)o+='\\'+c.toString(8);else o+='?';}return o;}
+function buildPDF(){
+  const L=layout(),H=L.H,n=v=>(+v.toFixed(3)).toString();
+  const rgb=h=>{const x=parseInt(h.slice(1),16);return [x>>16,x>>8&255,x&255].map(v=>n(v/255)).join(' ');};
+  let c='2 J 0 j\n';
+  for(const gr of L.groups){
+    if(!gr.ops.length)continue;
+    if(gr.k==='s'){c+=`${rgb(gr.c)} RG ${n(gr.w)} w\n`;for(const o of gr.ops)c+=`${n(o[1])} ${n(H-o[2])} m ${n(o[3])} ${n(H-o[4])} l\n`;c+='S\n';}
+    else if(gr.k==='f'){c+=`${rgb(gr.c)} rg\n`;for(const o of gr.ops){
+      if(o[0]==='r')c+=`${n(o[1])} ${n(H-o[2]-o[4])} ${n(o[3])} ${n(o[4])} re\n`;
+      else c+=o[1].map((p,i)=>`${n(p[0])} ${n(H-p[1])} ${i?'l':'m'}`).join(' ')+' h\n';}c+='f\n';}
+    else{c+=`${rgb(gr.c)} rg\n`;for(const o of gr.ops){const w=o[7]?boldW(o[3],o[4]):textW(o[3],o[4]),x=o[5]==='end'?o[1]-w:o[5]==='middle'?o[1]-w/2:o[1];
+      c+=`BT /${o[7]?'F3':o[6]?'F2':'F1'} ${n(o[4])} Tf ${n(x)} ${n(H-o[2])} Td (${pdfStr(o[3])}) Tj ET\n`;}}
+  }
+  const objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(L.W)} ${n(L.H)}] /Resources << /Font << /F1 6 0 R /F2 7 0 R /F3 8 0 R >> >> /Contents 4 0 R >>`,
+    `<< /Length ${c.length} >>\nstream\n${c}endstream`,'<< /Title (Graphs with axes) /Producer (Axes Graph Maker) >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];
+  let out='%PDF-1.4\n';const offs=[];
+  objs.forEach((o,i)=>{offs.push(out.length);out+=`${i+1} 0 obj\n${o}\nendobj\n`;});
+  const xref=out.length;
+  out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+offs.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('');
+  out+=`trailer\n<< /Size ${objs.length+1} /Root 1 0 R /Info 5 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  return new TextEncoder().encode(out);
+}
+const fileName=()=>`graphs-${S.quad==='4'?'4-quadrant':'1st-quadrant'}-${S.count}-per-page-${S.paper}.pdf`;
+
+let downloads=null;
+if(window.claude&&claude.use){claude.use('downloads').then(d=>{downloads=d;}).catch(()=>{});}
+const say=t=>{$('msg').textContent=t;};
+$('pdfBtn').addEventListener('click',async()=>{
+  const bytes=buildPDF(),name=fileName();
+  if(downloads){try{await downloads.save({filename:name,data:bytes});say('PDF saved.');}
+    catch(e){say(e&&e.code==='declined'?'Download cancelled.':'Could not save the PDF here. Try opening the page in a browser tab.');}return;}
+  try{const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download=name;
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);say('PDF downloaded.');}
+  catch(e){say('Downloads are blocked in this view.');}
+});
+$('printBtn').addEventListener('click',()=>{
+  const L=layout();$('pagestyle').textContent=`@page{size:${L.W/72}in ${L.H/72}in;margin:0}`;
+  $('printArea').innerHTML=svgMarkup(L,`width="${L.W/72}in" height="${L.H/72}in"`);
+  let ok=true;try{window.print();}catch(e){ok=false;}
+  say(ok?'No print dialog? Use Download PDF and print at 100% (Actual size).':'Printing is blocked here. Download the PDF and print at 100%.');
+});
+
+syncForm();render();
+}
+</script>
+<script src="/zhome.js"></script>
+</body>
+</html>

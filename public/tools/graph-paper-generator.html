@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graph Paper Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style id="pagestyle"></style>
+<style>
+/* VOICE: a quiet drafting-room tool; precise, calm, nothing decorative.
+   IDEA: a sheet of engineering pad lying on a drafting table, a spec card beside it.
+   PICTURE: the live sheet itself, drawn to scale, filling the left side.
+   COLOUR and TYPE: slate table, white paper, ink-blue accent; Inter Tight + Inter.
+   LAYOUT: one screen, no scrolling: preview left, compact options card right; stacks under 820px. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#e6e9ec,#15181b);--table:light-dark(#cdd3d8,#22272c);
+  --panel:light-dark(#ffffff,#1c2024);--ink:light-dark(#15191d,#e9ecef);
+  --muted:light-dark(#5b6670,#9aa5ae);--line:light-dark(#d8dde2,#33393f);
+  --accent:light-dark(#1f5fbf,#7fb0ff);--accent-ink:light-dark(#fff,#0d1520);
+  --field:light-dark(#f4f6f8,#262b30)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;padding:14px;height:100vh;height:100dvh;max-width:1500px;margin:0 auto}
+.stage{background:var(--table);border-radius:14px;padding:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;overflow:hidden}
+.sheetbox{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+#sheet{display:block;background:#fff;box-shadow:0 1px 0 rgba(0,0,0,.08),0 14px 30px -12px rgba(0,0,0,.35)}
+.dims{margin-top:10px;font-size:13px;color:var(--muted);text-align:center}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px;overflow-y:auto;min-height:0;max-height:100%}
+h1{font:700 20px/1.1 "Inter Tight",Inter,sans-serif;margin:0 0 8px}
+fieldset{border:0;margin:0;padding:8px 0;border-top:1px solid var(--line)}
+legend{font:600 14px "Inter Tight",Inter,sans-serif;padding:0;float:left;width:100%;margin-bottom:4px}
+legend+*{clear:both}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.row4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:4px}
+.row:last-child,.row3:last-child{margin-bottom:0}
+input[type=number],select{width:100%;height:36px;font:15px Inter,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:7px;padding:0 8px}
+.unitbox{position:relative}.unitbox input{padding-right:30px}
+.unitbox span{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--muted);pointer-events:none}
+.seg{display:flex;background:var(--field);border:1px solid var(--line);border-radius:7px;padding:2px;gap:2px;height:36px}
+.seg button{flex:1;border:0;background:transparent;color:var(--ink);font:500 14px Inter,sans-serif;border-radius:5px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.colours{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.colours>span{font-size:12px;color:var(--muted);margin-right:2px}
+.sw{flex:none;width:23px;height:23px;border-radius:50%;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed=true]{box-shadow:0 0 0 2px var(--accent)}
+input[type=color]{flex:none;width:34px;height:28px;border:1px solid var(--line);border-radius:7px;background:var(--field);padding:2px;cursor:pointer}
+.check{display:flex;align-items:center;gap:8px;min-height:32px;font-size:14px;color:var(--ink);margin:0;cursor:pointer}
+.check input{width:18px;height:18px;accent-color:var(--accent);margin:0}
+.minor{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center}
+.minor .unitbox input{padding-right:64px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
+.btn{height:42px;border-radius:8px;font:600 15px Inter,sans-serif;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent;color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.msg{font-size:12px;color:var(--muted);margin:8px 0 0}
+.msg:empty{display:none}
+.dis{opacity:.4;pointer-events:none}
+[hidden]{display:none!important}
+#printArea{display:none}
+@media(max-width:820px){
+  .wrap{grid-template-columns:minmax(0,1fr);height:auto}
+  .stage{height:70vh}
+  .panel{max-height:none}
+}
+@media print{
+  body{background:#fff}
+  .wrap{display:none!important}
+  #printArea{display:block}
+  #printArea svg{display:block}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section class="stage" aria-label="Preview">
+    <div class="sheetbox" id="sheetbox"><svg id="sheet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Graph paper preview"></svg></div>
+    <div class="dims" id="dims"></div>
+  </section>
+
+  <form class="panel" id="opts" autocomplete="off">
+    <h1>Graph paper generator</h1>
+
+    <fieldset>
+      <legend>Grid</legend>
+      <div class="row">
+        <div><label for="type">Type</label>
+          <select id="type">
+            <option value="square">Square</option>
+            <option value="dot">Dot</option>
+            <option value="polar">Polar</option>
+            <option value="hex">Hex</option>
+            <option value="log">Logarithmic</option>
+          </select></div>
+        <div><label>Units</label>
+          <div class="seg" data-name="units">
+            <button type="button" data-v="metric">cm</button>
+            <button type="button" data-v="imperial">in</button>
+          </div></div>
+      </div>
+      <div class="row">
+        <div id="sizeBox"><label for="major" id="sizeLbl">Square size</label>
+          <div class="unitbox"><input id="major" type="number" min="0.1" step="0.1"><span class="u"></span></div></div>
+        <div><label for="weight" id="weightLbl">Line thickness</label>
+          <select id="weight"><option value="light">Light</option><option value="medium">Medium</option><option value="heavy">Heavy</option></select></div>
+      </div>
+      <div class="row" id="polarOpts">
+        <div><label for="angle">Radial lines every</label>
+          <select id="angle"><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option><option value="30">30°</option><option value="45">45°</option></select></div>
+        <div><label>&nbsp;</label><label class="check"><input type="checkbox" class="labelsOn"> Angle labels</label></div>
+      </div>
+      <div id="logOpts">
+        <div class="row3">
+          <div><label for="logAxes">Log axis</label>
+            <select id="logAxes"><option value="y">Y only</option><option value="x">X only</option><option value="xy">Both</option></select></div>
+          <div id="cxBox"><label for="cyclesX">X cycles</label><input id="cyclesX" type="number" min="1" max="6" step="1"></div>
+          <div id="cyBox"><label for="cyclesY">Y cycles</label><input id="cyclesY" type="number" min="1" max="6" step="1"></div>
+        </div>
+        <label class="check" style="margin-bottom:4px"><input type="checkbox" class="labelsOn"> Number the log lines</label>
+      </div>
+      <div class="colours" id="swatches"></div>
+    </fieldset>
+
+    <fieldset id="minorSet">
+      <div class="minor">
+        <label class="check"><input type="checkbox" id="minorOn"> <span id="minorLbl">Minor lines</span></label>
+        <div class="unitbox" id="minorBox"><input id="minorN" type="number" min="2" max="20" step="1" aria-label="Divisions per major square"><span>per major</span></div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Page</legend>
+      <div class="row">
+        <div><label for="paper">Paper</label>
+          <select id="paper">
+            <option value="letter">Letter</option>
+            <option value="legal">Legal</option>
+            <option value="a4">A4</option>
+            <option value="tabloid">Tabloid 11×17</option>
+          </select></div>
+        <div><label for="orient">Orientation</label>
+          <select id="orient"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Margins (<span class="u"></span>)</legend>
+      <div class="row4">
+        <div><label for="mL">Left</label><input id="mL" type="number" min="0" step="0.05"></div>
+        <div><label for="mR">Right</label><input id="mR" type="number" min="0" step="0.05"></div>
+        <div><label for="mT">Top</label><input id="mT" type="number" min="0" step="0.05"></div>
+        <div><label for="mB">Bottom</label><input id="mB" type="number" min="0" step="0.05"></div>
+      </div>
+      <label class="check"><input type="checkbox" id="center"> Centre grid inside margins</label>
+    </fieldset>
+
+    <div class="actions">
+      <button type="button" class="btn ghost" id="printBtn">Print</button>
+      <button type="button" class="btn" id="pdfBtn">Download PDF</button>
+    </div>
+    <p class="msg" id="msg" role="status"></p>
+  </form>
+</main>
+
+<div id="printArea"></div>
+
+<script>
+{
+const PT = {in:72, cm:72/2.54};
+const PAPERS = {letter:[612,792],legal:[612,1008],a4:[595.28,841.89],tabloid:[792,1224]};
+const WEIGHTS = {light:0.5,medium:0.9,heavy:1.4};
+const DOTS = {light:1.8,medium:2.6,heavy:3.6};
+const COLORS = ['#4a90d9','#7fb3e0','#5aa469','#e07a7a','#f0a24a','#9a9a9a','#000000'];
+const DEF = {type:'square',units:'metric',paper:'letter',orient:'portrait',majorPt:PT.cm,weight:'light',color:'#4a90d9',
+  minorOn:false,minorN:5,m:[36,36,36,36],center:true,angle:15,logAxes:'y',cyclesX:2,cyclesY:3,labels:true};
+let S = {...DEF};
+try{const s=JSON.parse(localStorage.getItem('gpg-settings')||'null');if(s)S={...DEF,...s,m:Array.isArray(s.m)?s.m:DEF.m};}catch(e){}
+
+const $ = id=>document.getElementById(id);
+const uPt = ()=>S.units==='metric'?PT.cm:PT.in;
+const uLbl = ()=>S.units==='metric'?'cm':'in';
+const round = (v,d)=>Math.round(v*10**d)/10**d;
+const fmt = pt=>String(round(pt/uPt(), S.units==='metric'?2:3));
+const LOG10 = Math.log10;
+
+function mix(hex,t){
+  const n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;
+  const f=c=>Math.round(c+(255-c)*t);
+  return '#'+[f(r),f(g),f(b)].map(c=>c.toString(16).padStart(2,'0')).join('');
+}
+function pageSize(){const [w,h]=PAPERS[S.paper];return S.orient==='portrait'?[w,h]:[h,w];}
+
+/* Each layout returns groups of drawing ops:
+   ['l',x1,y1,x2,y2]  line     ['c',cx,cy,r]  circle
+   ['d',x,y]          dot      ['t',x,y,text,size,anchor]  label   */
+function area(){const [W,H]=pageSize(),[mL,mR,mT,mB]=S.m;return {W,H,x:mL,y:mT,w:W-mL-mR,h:H-mT-mB};}
+function off(free){return S.center?free/2:0;}
+
+function gSquare(A){
+  const g=S.majorPt, nx=Math.max(0,Math.floor(A.w/g+1e-6)), ny=Math.max(0,Math.floor(A.h/g+1e-6));
+  const x0=A.x+off(A.w-nx*g), y0=A.y+off(A.h-ny*g), gw=nx*g, gh=ny*g, minor=[], major=[];
+  if(nx&&ny){
+    if(S.minorOn){const k=S.minorN,s=g/k;
+      for(let i=0;i<nx*k;i++)if(i%k)minor.push(['l',x0+i*s,y0,x0+i*s,y0+gh]);
+      for(let j=0;j<ny*k;j++)if(j%k)minor.push(['l',x0,y0+j*s,x0+gw,y0+j*s]);}
+    for(let i=0;i<=nx;i++)major.push(['l',x0+i*g,y0,x0+i*g,y0+gh]);
+    for(let j=0;j<=ny;j++)major.push(['l',x0,y0+j*g,x0+gw,y0+j*g]);
+  }
+  return {groups:[minorG(minor),majorG(major)],info:nx&&ny?`${nx} × ${ny} squares of ${fmt(g)} ${uLbl()}`+minorInfo(g):null};
+}
+function gDot(A){
+  const g=S.majorPt, nx=Math.max(0,Math.floor(A.w/g+1e-6)), ny=Math.max(0,Math.floor(A.h/g+1e-6));
+  const x0=A.x+off(A.w-nx*g), y0=A.y+off(A.h-ny*g), minor=[], major=[], d=DOTS[S.weight];
+  if(nx&&ny){
+    if(S.minorOn){const k=S.minorN,s=g/k;
+      for(let i=0;i<=nx*k;i++)for(let j=0;j<=ny*k;j++)if(i%k||j%k)minor.push(['d',x0+i*s,y0+j*s]);}
+    for(let i=0;i<=nx;i++)for(let j=0;j<=ny;j++)major.push(['d',x0+i*g,y0+j*g]);
+  }
+  return {groups:[{ops:minor,w:d*0.55,color:mix(S.color,0.3),dot:true},{ops:major,w:d,color:S.color,dot:true}],
+    info:nx&&ny?`${nx+1} × ${ny+1} dots, ${fmt(g)} ${uLbl()} apart`+minorInfo(g):null};
+}
+function gPolar(A){
+  const g=S.majorPt, lab=S.labels?14:0, n=Math.max(0,Math.floor((Math.min(A.w,A.h)/2-lab)/g+1e-6));
+  const cx=A.x+A.w/2, cy=A.y+(S.center?A.h/2:Math.min(A.w,A.h)/2), R=n*g, minor=[], major=[], axes=[], text=[];
+  if(n){
+    if(S.minorOn){const k=S.minorN;for(let i=1;i<n*k;i++)if(i%k)minor.push(['c',cx,cy,i*g/k]);}
+    for(let i=1;i<=n;i++)major.push(['c',cx,cy,i*g]);
+    for(let a=0;a<360;a+=S.angle){
+      const t=a*Math.PI/180, x=cx+R*Math.cos(t), y=cy-R*Math.sin(t);
+      (a%90===0?axes:major).push(['l',cx,cy,x,y]);
+    }
+    if(S.labels){const step=S.angle<30?30:S.angle;
+      for(let a=0;a<360;a+=step){const t=a*Math.PI/180,r=R+9;
+        text.push(['t',cx+r*Math.cos(t),cy-r*Math.sin(t)+2.5,a+'°',7,'middle']);}}
+  }
+  return {groups:[minorG(minor),majorG(major),{ops:axes,w:WEIGHTS[S.weight]*1.8,color:S.color},textG(text)],
+    info:n?`${n} rings, ${fmt(g)} ${uLbl()} apart · radial lines every ${S.angle}°`:null};
+}
+function gHex(A){
+  const s=S.majorPt, h=Math.sqrt(3)*s;
+  const cols=A.w>=2*s?Math.floor((A.w-2*s)/(1.5*s)+1e-6)+1:0;
+  const rowsE=Math.floor(A.h/h+1e-6), rowsO=Math.floor((A.h-h/2)/h+1e-6);
+  const tw=cols?2*s+(cols-1)*1.5*s:0, th=cols>1?Math.max(rowsE*h,rowsO*h+h/2):rowsE*h;
+  const x0=A.x+off(A.w-tw), y0=A.y+off(A.h-th), seen=new Set(), ops=[];
+  let count=0;
+  for(let c=0;c<cols;c++){
+    const odd=c%2, rows=odd?rowsO:rowsE;
+    for(let r=0;r<rows;r++){
+      const X=x0+s+c*1.5*s, Y=y0+h/2+r*h+(odd?h/2:0); count++;
+      const p=[0,1,2,3,4,5].map(i=>[X+s*Math.cos(i*Math.PI/3),Y+s*Math.sin(i*Math.PI/3)]);
+      for(let i=0;i<6;i++){const a=p[i],b=p[(i+1)%6],k=((a[0]+b[0])/2).toFixed(1)+','+((a[1]+b[1])/2).toFixed(1);
+        if(!seen.has(k)){seen.add(k);ops.push(['l',a[0],a[1],b[0],b[1]]);}}
+    }
+  }
+  return {groups:[majorG(ops)],info:count?`${count} hexagons, side ${fmt(s)} ${uLbl()}`:null};
+}
+function gLog(A){
+  const g=S.majorPt, lx=S.logAxes!=='y', ly=S.logAxes!=='x', minor=[], major=[], text=[];
+  const nx=lx?0:Math.floor(A.w/g+1e-6), ny=ly?0:Math.floor(A.h/g+1e-6);
+  const gw=lx?A.w:nx*g, gh=ly?A.h:ny*g;
+  if(gw<=0||gh<=0)return {groups:[],info:null};
+  const x0=A.x+off(A.w-gw), y0=A.y+off(A.h-gh);
+  // positions along an axis as [fraction, isMajor, label]
+  const logPos=c=>{const p=[];for(let d=0;d<c;d++)for(let k=1;k<=9;k++)p.push([(d+LOG10(k))/c,k===1,String(k)]);p.push([1,true,'1']);return p;};
+  const linPos=(n)=>{const p=[];const k=S.minorOn?S.minorN:1;for(let i=0;i<=n*k;i++)p.push([i/(n*k),i%k===0,null]);return p;};
+  const X=lx?logPos(S.cyclesX):linPos(nx), Y=ly?logPos(S.cyclesY):linPos(ny);
+  for(const [f,maj,lab] of X){const x=x0+f*gw;(maj?major:minor).push(['l',x,y0,x,y0+gh]);
+    if(lx&&S.labels)text.push(['t',x,y0+gh+9,lab,6.5,'middle']);}
+  for(const [f,maj,lab] of Y){const y=y0+gh-f*gh;(maj?major:minor).push(['l',x0,y,x0+gw,y]);
+    if(ly&&S.labels)text.push(['t',x0-3,y+2.3,lab,6.5,'end']);}
+  const desc=S.logAxes==='xy'?`Log-log, ${S.cyclesX} × ${S.cyclesY} cycles`:
+    S.logAxes==='y'?`Semi-log, ${S.cyclesY} cycles on Y · ${nx} squares of ${fmt(g)} ${uLbl()} on X`:
+    `Semi-log, ${S.cyclesX} cycles on X · ${ny} squares of ${fmt(g)} ${uLbl()} on Y`;
+  return {groups:[minorG(minor),majorG(major),textG(text)],info:(lx||nx)&&(ly||ny)?desc:null};
+}
+const wMaj=()=>WEIGHTS[S.weight], wMin=()=>Math.max(0.25,WEIGHTS[S.weight]*0.45);
+const majorG=ops=>({ops,w:wMaj(),color:S.color});
+const minorG=ops=>({ops,w:wMin(),color:mix(S.color,0.5)});
+const textG=ops=>({ops,w:0,color:mix(S.color,-0)});
+const minorInfo=g=>S.minorOn?` · ${S.minorN} divisions (${fmt(g/S.minorN)} ${uLbl()})`:'';
+
+function layout(){
+  const A=area(), f={square:gSquare,dot:gDot,polar:gPolar,hex:gHex,log:gLog}[S.type]||gSquare;
+  return {W:A.W,H:A.H,...f(A)};
+}
+
+// ---- SVG ----
+const n2=v=>v.toFixed(2);
+function svgMarkup(L,attrs){
+  let body='';
+  for(const gr of L.groups){
+    if(!gr.ops.length)continue;
+    const texts=gr.ops.filter(o=>o[0]==='t');
+    if(texts.length){
+      body+=`<g fill="${gr.color}" font-family="Helvetica,Arial,sans-serif">`+texts.map(o=>`<text x="${n2(o[1])}" y="${n2(o[2])}" font-size="${o[4]}" text-anchor="${o[5]}">${o[3]}</text>`).join('')+'</g>';
+      continue;
+    }
+    const d=gr.ops.map(o=>o[0]==='l'?`M${n2(o[1])} ${n2(o[2])}L${n2(o[3])} ${n2(o[4])}`
+      :o[0]==='c'?`M${n2(o[1]-o[3])} ${n2(o[2])}a${n2(o[3])} ${n2(o[3])} 0 1 0 ${n2(2*o[3])} 0a${n2(o[3])} ${n2(o[3])} 0 1 0 ${n2(-2*o[3])} 0`
+      :`M${n2(o[1])} ${n2(o[2])}h0.01`).join('');
+    body+=`<path d="${d}" stroke="${gr.color}" stroke-width="${gr.w}" fill="none" stroke-linecap="${gr.dot?'round':'square'}" stroke-linejoin="round"/>`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${L.W} ${L.H}" ${attrs}><rect width="${L.W}" height="${L.H}" fill="#fff"/>${body}</svg>`;
+}
+
+let cur=null;
+function fit(){
+  if(!cur)return;
+  const b=$('sheetbox'), s=Math.min(b.clientWidth/cur.W,b.clientHeight/cur.H);
+  if(s>0){$('sheet').style.width=cur.W*s+'px';$('sheet').style.height=cur.H*s+'px';}
+}
+function render(){
+  const L=layout(); cur=L;
+  const sh=$('sheet'); sh.setAttribute('viewBox',`0 0 ${L.W} ${L.H}`);
+  sh.innerHTML=svgMarkup(L,'').replace(/^<svg[^>]*>|<\/svg>$/g,'');
+  fit();
+  $('dims').textContent=L.info||'Nothing fits — reduce the margins or the size.';
+  try{localStorage.setItem('gpg-settings',JSON.stringify(S));}catch(e){}
+}
+const roSheet=new ResizeObserver(fit); roSheet.observe($('sheetbox'));
+
+// ---- Form ----
+const SIZE_LBL={square:'Square size',dot:'Dot spacing',polar:'Ring spacing',hex:'Side length',log:'Square size (linear axis)'};
+function syncVisibility(){
+  const t=S.type;
+  $('sizeLbl').textContent=SIZE_LBL[t];
+  $('weightLbl').textContent=t==='dot'?'Dot size':'Line thickness';
+  $('polarOpts').hidden=t!=='polar';
+  $('logOpts').hidden=t!=='log';
+  $('sizeBox').classList.toggle('dis',t==='log'&&S.logAxes==='xy');
+  $('cxBox').classList.toggle('dis',S.logAxes==='y');
+  $('cyBox').classList.toggle('dis',S.logAxes==='x');
+  $('minorSet').hidden=t==='hex'||(t==='log'&&S.logAxes==='xy');
+  $('minorLbl').textContent=t==='dot'?'Minor dots':t==='polar'?'Minor rings':'Minor lines';
+  $('minorBox').classList.toggle('dis',!S.minorOn);
+}
+function syncForm(){
+  document.querySelectorAll('.seg[data-name=units] button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.units));
+  document.querySelectorAll('.u').forEach(e=>e.textContent=uLbl());
+  $('type').value=S.type;$('paper').value=S.paper;$('orient').value=S.orient;$('weight').value=S.weight;
+  $('angle').value=S.angle;$('logAxes').value=S.logAxes;$('cyclesX').value=S.cyclesX;$('cyclesY').value=S.cyclesY;
+  document.querySelectorAll('.labelsOn').forEach(c=>c.checked=S.labels);
+  $('major').value=fmt(S.majorPt);$('major').step=S.units==='metric'?'0.1':'0.125';
+  ['mL','mR','mT','mB'].forEach((id,i)=>{$(id).value=fmt(S.m[i]);$(id).step=S.units==='metric'?'0.1':'0.05';});
+  $('minorOn').checked=S.minorOn;$('minorN').value=S.minorN;$('center').checked=S.center;
+  $('swatches').innerHTML='<span>Colour</span>'+COLORS.map(c=>`<button type="button" class="sw" style="background:${c}" data-c="${c}" aria-label="Colour ${c}" aria-pressed="${c===S.color}"></button>`).join('')
+    +`<input type="color" id="custom" value="${S.color}" aria-label="Custom colour">`;
+  $('custom').addEventListener('input',e=>{S.color=e.target.value;syncSw();render();});
+  syncVisibility();
+}
+function syncSw(){document.querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===S.color));}
+const num=(id,min)=>{const v=parseFloat($(id).value);return isFinite(v)&&v>=min?v:null;};
+const on=(id,ev,fn)=>$(id).addEventListener(ev,e=>{fn(e);syncVisibility();render();});
+
+document.querySelector('.seg[data-name=units]').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.dataset.v===S.units)return;
+  S.units=b.dataset.v;
+  S.majorPt=S.units==='metric'?PT.cm:0.5*PT.in;
+  S.minorN=S.units==='metric'?5:4;
+  syncForm();render();
+});
+$('swatches').addEventListener('click',e=>{const b=e.target.closest('.sw');if(!b)return;S.color=b.dataset.c;$('custom').value=S.color;syncSw();render();});
+on('type','change',e=>{S.type=e.target.value;});
+on('paper','change',e=>{S.paper=e.target.value;});
+on('orient','change',e=>{S.orient=e.target.value;});
+on('weight','change',e=>{S.weight=e.target.value;});
+on('angle','change',e=>{S.angle=+e.target.value;});
+on('logAxes','change',e=>{S.logAxes=e.target.value;});
+on('cyclesX','input',()=>{const v=num('cyclesX',1);if(v)S.cyclesX=Math.min(6,Math.round(v));});
+on('cyclesY','input',()=>{const v=num('cyclesY',1);if(v)S.cyclesY=Math.min(6,Math.round(v));});
+on('major','input',()=>{const v=num('major',0.05);if(v)S.majorPt=v*uPt();});
+on('minorOn','change',e=>{S.minorOn=e.target.checked;});
+on('minorN','input',()=>{const v=num('minorN',2);if(v)S.minorN=Math.min(20,Math.round(v));});
+on('center','change',e=>{S.center=e.target.checked;});
+['mL','mR','mT','mB'].forEach((id,i)=>on(id,'input',()=>{const v=num(id,0);if(v!==null)S.m[i]=v*uPt();}));
+document.querySelectorAll('.labelsOn').forEach(c=>c.addEventListener('change',e=>{S.labels=e.target.checked;document.querySelectorAll('.labelsOn').forEach(x=>x.checked=S.labels);render();}));
+$('opts').addEventListener('submit',e=>e.preventDefault());
+
+// ---- Vector PDF writer (single page, no libraries) ----
+function buildPDF(){
+  const L=layout(), H=L.H, n=v=>(+v.toFixed(3)).toString(), K=0.5523;
+  const rgb=hex=>{const x=parseInt(hex.slice(1),16);return [x>>16,x>>8&255,x&255].map(v=>n(v/255)).join(' ');};
+  const txtW=(s,sz)=>[...s].reduce((a,ch)=>a+(ch==='°'?0.4:0.556),0)*sz;
+  let c='1 j\n';
+  for(const gr of L.groups){
+    if(!gr.ops.length)continue;
+    if(gr.ops[0][0]==='t'){
+      c+=`${rgb(gr.color)} rg\n`;
+      for(const o of gr.ops){const w=txtW(o[3],o[4]), x=o[5]==='end'?o[1]-w:o[5]==='middle'?o[1]-w/2:o[1];
+        c+=`BT /F1 ${o[4]} Tf ${n(x)} ${n(H-o[2])} Td (${o[3].replace('°','\\260')}) Tj ET\n`;}
+      continue;
+    }
+    c+=`${rgb(gr.color)} RG ${n(gr.w)} w ${gr.dot?1:2} J\n`;
+    for(const o of gr.ops){
+      if(o[0]==='l')c+=`${n(o[1])} ${n(H-o[2])} m ${n(o[3])} ${n(H-o[4])} l\n`;
+      else if(o[0]==='d')c+=`${n(o[1])} ${n(H-o[2])} m ${n(o[1])} ${n(H-o[2])} l\n`;
+      else{const x=o[1],y=H-o[2],r=o[3],k=K*r;
+        c+=`${n(x+r)} ${n(y)} m ${n(x+r)} ${n(y+k)} ${n(x+k)} ${n(y+r)} ${n(x)} ${n(y+r)} c `+
+           `${n(x-k)} ${n(y+r)} ${n(x-r)} ${n(y+k)} ${n(x-r)} ${n(y)} c `+
+           `${n(x-r)} ${n(y-k)} ${n(x-k)} ${n(y-r)} ${n(x)} ${n(y-r)} c `+
+           `${n(x+k)} ${n(y-r)} ${n(x+r)} ${n(y-k)} ${n(x+r)} ${n(y)} c h\n`;}
+    }
+    c+='S\n';
+  }
+  const objs=[
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(L.W)} ${n(L.H)}] /Resources << /Font << /F1 6 0 R >> >> /Contents 4 0 R >>`,
+    `<< /Length ${c.length} >>\nstream\n${c}endstream`,
+    '<< /Title (Graph paper) /Producer (Graph Paper Generator) >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'];
+  let out='%PDF-1.4\n'; const offs=[];
+  objs.forEach((o,i)=>{offs.push(out.length);out+=`${i+1} 0 obj\n${o}\nendobj\n`;});
+  const xref=out.length;
+  out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+offs.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('');
+  out+=`trailer\n<< /Size ${objs.length+1} /Root 1 0 R /Info 5 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  return new TextEncoder().encode(out);
+}
+function fileName(){
+  const t=S.type==='log'?(S.logAxes==='xy'?'log-log':'semi-log'):S.type;
+  const sz=(S.type==='log'&&S.logAxes==='xy')?'':'-'+fmt(S.majorPt)+uLbl();
+  return `graph-paper-${t}${sz}-${S.paper}.pdf`;
+}
+
+let downloads=null;
+if(window.claude&&claude.use){claude.use('downloads').then(d=>{downloads=d;}).catch(()=>{});}
+const say=t=>{$('msg').textContent=t;};
+
+$('pdfBtn').addEventListener('click',async()=>{
+  const bytes=buildPDF(), name=fileName();
+  if(downloads){
+    try{await downloads.save({filename:name,data:bytes});say('PDF saved.');}
+    catch(e){say(e&&e.code==='declined'?'Download cancelled.':'Could not save the PDF here. Try opening the page in a browser tab.');}
+    return;
+  }
+  try{
+    const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+    const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),4000);say('PDF downloaded.');
+  }catch(e){say('Downloads are blocked in this view.');}
+});
+
+$('printBtn').addEventListener('click',()=>{
+  const L=layout();
+  $('pagestyle').textContent=`@page{size:${L.W/72}in ${L.H/72}in;margin:0}`;
+  $('printArea').innerHTML=svgMarkup(L,`width="${L.W/72}in" height="${L.H/72}in"`);
+  let ok=true;
+  try{window.print();}catch(e){ok=false;}
+  say(ok?'No print dialog? Use Download PDF and print at 100% (Actual size).':'Printing is blocked here. Download the PDF and print at 100%.');
+});
+
+syncForm();render();
+}
+</script>
+<script src="/zhome.js"></script>
+</body>
+</html>
