@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Binomial Plinko</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: bright game-show fun with a math teacher's precision.
+   IDEA: a real wooden Plinko / Galton board from a TV game show, crimson cabinet, cream pegs.
+   PICTURE: the board itself, large, balls bouncing and piling into bins with the theory drawn over them.
+   COLOUR and TYPE: crimson board, gold chips, white theory marks, sky-blue normal curve; Bungee title + Rubik.
+   LAYOUT: modest title, board left and controls right; stacks to title, board, controls on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#f7f3f1,#140d0e);--ink:light-dark(#1d1213,#f5ecea);--soft:light-dark(#6b5a5b,#b9a6a5);--card:light-dark(#ffffff,#221718);--line:light-dark(#e6dad8,#3a2a2b);--red:#8f1b2c;--gold:#ffc93c;--sky:#62c6ff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1320px;margin:0 auto}
+.top{padding-bottom:8px}
+h1{font:400 clamp(30px,4.4vw,48px)/1.05 Bungee,Rubik,sans-serif;margin:0 0 8px;color:var(--red);text-wrap:balance}
+:root[data-theme=dark] h1{color:#ff7d8f}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) h1{color:#ff7d8f}}
+h2{font:700 22px/1.2 Rubik,sans-serif;margin:0 0 12px}
+.lede{margin:0;max-width:68ch;color:var(--soft)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;padding-top:12px}
+.fig{position:relative;height:clamp(460px,72vh,740px);border-radius:22px;overflow:hidden;box-shadow:0 18px 40px -18px rgba(80,10,20,.55),inset 0 0 0 6px #5e0f1b;background:#7a1626}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;touch-action:manipulation}
+.panel{display:flex;flex-direction:column;gap:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-weight:500}
+.ctl output{font-variant-numeric:tabular-nums;font-weight:700;color:var(--red)}
+:root[data-theme=dark] .ctl output{color:#ff7d8f}
+input[type=range]{width:100%;height:44px;accent-color:var(--red);margin:0}
+.drops{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+button,select{font:500 16px Rubik,sans-serif;min-height:44px;border-radius:12px;border:0;cursor:pointer}
+button{background:var(--red);color:#fff;padding:0 8px}
+button:hover{filter:brightness(1.15)}
+button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+select{background:var(--bg);color:var(--ink);border:1.5px solid var(--line);padding:0 10px;flex:1}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row button{flex:1}
+.run{background:#1f7a4a;font-weight:700}
+.run[aria-pressed=true]{background:#b3261e}
+.checks{display:flex;flex-direction:column;gap:2px}
+.checks label{display:flex;align-items:center;gap:10px;min-height:36px;cursor:pointer}
+.checks input{width:20px;height:20px;accent-color:var(--red)}
+.sw{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:4px 12px;margin:0;font-variant-numeric:tabular-nums}
+dl .h{color:var(--soft);font-size:13px}
+dl dt{font-weight:500}dl dd{margin:0;text-align:right;white-space:nowrap}
+.detail{background:var(--bg);border-radius:12px;padding:12px 14px;font-size:15px;min-height:84px}
+.detail b{color:var(--red)}
+:root[data-theme=dark] .detail b{color:#ff7d8f}
+.formula{font-size:17px;white-space:nowrap;overflow-x:auto}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:start}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--soft);font-size:14px}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}
+tr.sel{background:color-mix(in srgb,var(--gold) 30%,transparent)!important}
+.scroll{overflow-x:auto;max-height:560px;overflow-y:auto;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+thead th{position:sticky;top:0;background:var(--card)}
+.why p{margin:0 0 12px;max-width:62ch}
+.why .formula{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:12px}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.fig{height:440px}table{font-size:13px}th,td{padding:6px}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <h1>Binomial Plinko</h1>
+  <p class="lede">Each peg is one trial: the ball bounces right with probability <i>p</i> or left with probability 1 − <i>p</i>. After <i>n</i> rows, the bin it lands in is the number of right bounces, so <i>X</i> ~ B(<i>n</i>, <i>p</i>). Drop balls and watch the pile take the shape of the theory.</p>
+</header>
+
+<main class="band stage">
+  <div class="fig" id="fig"><canvas id="cv" aria-label="Plinko board. Tap a bin to see its probability."></canvas></div>
+  <aside class="panel">
+    <div class="ctl">
+      <label for="rows">Rows of pegs (n) <output id="rowsOut">10</output></label>
+      <input type="range" id="rows" min="1" max="50" step="1" value="10">
+    </div>
+    <div class="ctl">
+      <label for="prob">Chance of bouncing right (p) <output id="probOut">0.50</output></label>
+      <input type="range" id="prob" min="0.05" max="0.95" step="0.05" value="0.5">
+    </div>
+    <div class="drops" id="drops">
+      <button data-m="1">+1</button><button data-m="10">+10</button><button data-m="100">+100</button><button data-m="1000">+1000</button>
+    </div>
+    <div class="row">
+      <button id="run" class="run" aria-pressed="false">▶ Start</button>
+      <button id="reset" class="ghost">Reset</button>
+    </div>
+    <div class="ctl">
+      <label for="speed">Speed <output id="speedOut">5</output></label>
+      <input type="range" id="speed" min="1" max="11" step="1" value="5">
+    </div>
+    <div class="checks">
+      <label><input type="checkbox" id="showT" checked> <span class="sw" style="background:#fff;outline:1px solid #999"></span> Expected count, n·P(X = k)</label>
+      <label><input type="checkbox" id="showN"> <span class="sw" style="background:var(--sky)"></span> Normal approximation</label>
+    </div>
+    <dl>
+      <span></span><span class="h" style="text-align:right">Observed</span><span class="h" style="text-align:right">Theory</span>
+      <dt>Balls</dt><dd id="sN">0</dd><dd>—</dd>
+      <dt>Mean</dt><dd id="sM">—</dd><dd id="tM"></dd>
+      <dt>Std dev</dt><dd id="sS">—</dd><dd id="tS"></dd>
+    </dl>
+    <div class="detail" id="detail">Tap a bin (or a table row) to see how its probability is calculated.</div>
+  </aside>
+</main>
+
+<section class="band two">
+  <div>
+    <h2>Probability table</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>k (right bounces)</th><th>P(X = k)</th><th>Expected</th><th>Observed</th><th>Rel. freq.</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="why">
+    <h2>Why the pile looks like this</h2>
+    <p>To land in bin <i>k</i>, a ball needs exactly <i>k</i> right bounces among its <i>n</i> pegs. Any one such path has probability <i>p</i><sup><i>k</i></sup>(1 − <i>p</i>)<sup><i>n</i> − <i>k</i></sup>, and there are <sub><i>n</i></sub>C<sub><i>k</i></sub> different paths that get there — the numbers of Pascal's triangle.</p>
+    <div class="formula">P(X = k) = <sub>n</sub>C<sub>k</sub> · p<sup>k</sup> · (1 − p)<sup>n − k</sup></div>
+    <p>The centre bins win because far more paths lead to them. With <i>p</i> = 0.5 the pile is symmetric; move <i>p</i> away from 0.5 and it slides and skews toward one side.</p>
+    <div class="formula">E(X) = np &nbsp;&nbsp; σ = √(np(1 − p))</div>
+    <p>Try it: with few balls the pile is lumpy, but as the count grows the observed mean, standard deviation and bar heights settle onto the theory — the law of large numbers. Turn on the normal curve with lots of rows to see why a binomial with large <i>n</i> looks bell-shaped.</p>
+  </div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),fig=$('fig');
+// speed 1–10 animates (rows per second, ms between balls); 11 = instant, no animation
+const spd=()=>{const s=+$('speed').value;return{s,v:2*1.33**(s-1),gap:520*.6**(s-1),instant:s>=11}};
+const speedLabel=()=>{const s=+$('speed').value;$('speedOut').textContent=s>=11?'Instant':s};
+let n=10,p=.5,counts=[],N=0,balls=[],queue=0,lastSpawn=0,hits=new Map(),sel=null,dirty=true,G={},running=false;
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)$('speed').value=11;
+speedLabel();
+
+const C=(n,k)=>{let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return Math.round(r)};
+const pmf=k=>C(n,k)*p**k*(1-p)**(n-k);
+const f4=x=>x.toFixed(4);
+
+function geo(){
+  const W=fig.clientWidth,H=fig.clientHeight,dpr=devicePixelRatio||1;
+  cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+  const histBottom=H-30,histH=H*.33,histTop=histBottom-histH,boardTop=22,boardBottom=histTop-10;
+  const dx=Math.min((W-28)/(n+1),70),dy=(boardBottom-boardTop)/(n+1);
+  const R=Math.max(2.5,Math.min(dx*.2,dy*.28,9)),pegR=Math.max(1.6,Math.min(dx*.085,5));
+  G={W,H,histBottom,histH,histTop,boardTop,boardBottom,dx,dy,R,pegR,cx:W/2};
+}
+const ro=new ResizeObserver(geo);ro.observe(fig);
+
+function reset(){counts=Array(n+1).fill(0);N=0;balls=[];queue=0;hits.clear();dirty=true;buildTable();if(sel!==null&&sel>n)sel=null;showDetail()}
+
+function sample(){const d=[];let k=0;for(let i=0;i<n;i++){const r=Math.random()<p;d.push(r);k+=r}return{d,k}}
+function spawn(){const{d,k}=sample();const c=[0];for(let i=0;i<n;i++)c.push(c[i]+d[i]);balls.push({c,k,t:-1,last:-1})}
+function drop(m){
+  if(spd().instant){for(let i=0;i<m;i++)counts[sample().k]++;N+=m;dirty=true;return}
+  queue+=m;
+}
+
+const lerp=(a,b,s)=>a+(b-a)*s;
+const xs=(b,i)=>G.cx+(b.c[i]-i/2)*G.dx;
+const yl=i=>G.boardTop+(i+1)*G.dy-G.pegR-G.R;
+function scale(){
+  let m=Math.max(1,...counts);
+  if(N>0&&$('showT').checked)for(let k=0;k<=n;k++)m=Math.max(m,N*pmf(k));
+  return G.histH*.9/m;
+}
+function pos(b,S){
+  const t=b.t;
+  if(t<0){const s=t+1;return[G.cx,lerp(G.boardTop-G.R*2,yl(0),s*s)]}
+  if(t<n){const i=Math.floor(t),s=t-i;return[lerp(xs(b,i),xs(b,i+1),s),lerp(yl(i),yl(i+1),s)-Math.sin(Math.PI*s)*G.dy*.45]}
+  const s=Math.min(1,t-n),land=G.histBottom-counts[b.k]*S-G.R;
+  return[xs(b,n),lerp(yl(n),Math.max(yl(n),land),s*s)];
+}
+
+let prev=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-prev)/1000);prev=now;
+  const sp=spd();
+  if(running){
+    if(sp.instant){const m=Math.max(1,Math.round(dt*400));for(let i=0;i<m;i++)counts[sample().k]++;N+=m;dirty=true}
+    else if(queue<1)queue=1;
+  }
+  if(queue>0&&sp.instant){drop(queue);queue=0}
+  if(queue>0){
+    if(now-lastSpawn>600)lastSpawn=now-sp.gap;
+    while(queue>0&&now-lastSpawn>=sp.gap){spawn();queue--;lastSpawn+=sp.gap}
+  }
+  for(const b of balls){
+    b.t+=dt*sp.v;
+    const i=Math.floor(b.t);
+    if(i>b.last&&i>=0&&i<n){hits.set(i+','+b.c[i],now);b.last=i}
+    if(b.t>=n+1){counts[b.k]++;N++;b.done=true;dirty=true}
+  }
+  balls=balls.filter(b=>!b.done);
+  draw(now);
+  if(dirty){stats();dirty=false}
+  requestAnimationFrame(frame);
+}
+
+function peg(x,y,r,glow){
+  ctx.beginPath();ctx.arc(x+1,y+1.5,r,0,7);ctx.fillStyle='rgba(30,0,5,.45)';ctx.fill();
+  ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=glow?'#ffe28a':'#f7e6cf';ctx.fill();
+  if(glow){ctx.beginPath();ctx.arc(x,y,r*2.4,0,7);ctx.fillStyle='rgba(255,201,60,.25)';ctx.fill()}
+}
+function draw(now){
+  const{W,H,histBottom,histTop,boardBottom,dx,R,pegR,cx}=G;
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#9b1f31');g.addColorStop(1,'#6a1220');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(0,histTop,W,H-histTop);
+  // pegs
+  for(let r=0;r<n;r++)for(let j=0;j<=r;j++){
+    const h=hits.get(r+','+j);peg(cx+(j-r/2)*dx,G.boardTop+(r+1)*G.dy,pegR,h&&now-h<220);
+  }
+  // bin walls
+  ctx.strokeStyle='rgba(247,230,207,.55)';ctx.lineWidth=2;ctx.beginPath();
+  for(let k=0;k<=n+1;k++){const x=cx+(k-n/2-.5)*dx;ctx.moveTo(x,boardBottom+4);ctx.lineTo(x,histBottom)}
+  ctx.moveTo(cx-(n/2+.5)*dx,histBottom);ctx.lineTo(cx+(n/2+.5)*dx,histBottom);ctx.stroke();
+  const S=scale(),bw=dx*.74;
+  // bars
+  for(let k=0;k<=n;k++){
+    const x=cx+(k-n/2)*dx,h=counts[k]*S;
+    if(k===sel){ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(x-dx/2+1,histTop,dx-2,histBottom-histTop)}
+    if(h>0){
+      const bg=ctx.createLinearGradient(x-bw/2,0,x+bw/2,0);bg.addColorStop(0,'#ffd866');bg.addColorStop(1,'#e8a91c');
+      ctx.fillStyle=bg;ctx.fillRect(x-bw/2,histBottom-h,bw,h);
+    }
+  }
+  // theory
+  if($('showT').checked){
+    const ghost=N===0,mp=Math.max(...counts.map((_,k)=>pmf(k))),f=ghost?G.histH*.9/mp:N*S;
+    ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.setLineDash(ghost?[4,4]:[]);ctx.globalAlpha=ghost?.55:1;
+    ctx.beginPath();
+    for(let k=0;k<=n;k++){const x=cx+(k-n/2)*dx,y=histBottom-pmf(k)*f;ctx.moveTo(x-dx*.45,y);ctx.lineTo(x+dx*.45,y)}
+    ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+  }
+  if($('showN').checked&&p>0&&p<1){
+    const mu=n*p,sg=Math.sqrt(n*p*(1-p)),f=N===0?G.histH*.9/Math.max(...counts.map((_,k)=>pmf(k))):N*S;
+    ctx.strokeStyle='#62c6ff';ctx.lineWidth=3;ctx.beginPath();
+    for(let x=-.5;x<=n+.5;x+=.04){
+      const y=histBottom-f*Math.exp(-((x-mu)**2)/(2*sg*sg))/(sg*Math.sqrt(2*Math.PI));
+      const px=cx+(x-n/2)*dx;x===-.5?ctx.moveTo(px,Math.max(histTop,y)):ctx.lineTo(px,Math.max(histTop,y));
+    }
+    ctx.stroke();
+  }
+  // labels
+  ctx.fillStyle='#f7e6cf';ctx.font='500 13px Rubik, sans-serif';ctx.textAlign='center';ctx.textBaseline='top';
+  const every=dx>=22?1:dx>=12?2:5;
+  for(let k=0;k<=n;k++)if(k%every===0)ctx.fillText(k,cx+(k-n/2)*dx,histBottom+7);
+  // count on each column: horizontal when it fits the column, otherwise rotated
+  ctx.font='700 13px Rubik, sans-serif';
+  const widest=ctx.measureText(Math.max(...counts).toLocaleString()).width;
+  const rot=widest>dx*.9,fs=rot?Math.max(8,Math.min(13,dx*.85)):13;
+  ctx.font=`700 ${fs}px Rubik, sans-serif`;
+  for(let k=0;k<=n;k++){
+    if(!counts[k])continue;
+    const x=cx+(k-n/2)*dx,h=counts[k]*S,txt=counts[k].toLocaleString(),tw=ctx.measureText(txt).width;
+    if(!rot){
+      const inside=h>=fs+8;ctx.textAlign='center';
+      ctx.textBaseline=inside?'top':'bottom';ctx.fillStyle=inside?'#5a2200':'#fff';
+      ctx.fillText(txt,x,inside?histBottom-h+4:histBottom-h-3);
+    }else{
+      const inside=h>=tw+8;
+      ctx.save();ctx.translate(x,inside?histBottom-h+4:histBottom-h-3);ctx.rotate(-Math.PI/2);
+      ctx.textAlign=inside?'right':'left';ctx.textBaseline='middle';ctx.fillStyle=inside?'#5a2200':'#fff';
+      ctx.fillText(txt,0,0);ctx.restore();
+    }
+  }
+  // balls
+  for(const b of balls){
+    const[x,y]=pos(b,S);
+    ctx.beginPath();ctx.arc(x,y,R,0,7);
+    const bg=ctx.createRadialGradient(x-R*.35,y-R*.35,R*.1,x,y,R);bg.addColorStop(0,'#fff3c4');bg.addColorStop(1,'#e5a414');
+    ctx.fillStyle=bg;ctx.fill();
+  }
+}
+
+function stats(){
+  $('sN').textContent=N.toLocaleString();
+  const mu=n*p,sg=Math.sqrt(n*p*(1-p));
+  $('tM').textContent=mu.toFixed(3);$('tS').textContent=sg.toFixed(3);
+  if(N){
+    let m=0;counts.forEach((c,k)=>m+=k*c);m/=N;
+    let v=0;counts.forEach((c,k)=>v+=c*(k-m)**2);v/=N;
+    $('sM').textContent=m.toFixed(3);$('sS').textContent=Math.sqrt(v).toFixed(3);
+  }else{$('sM').textContent='—';$('sS').textContent='—'}
+  const rows=$('tbody').rows;
+  for(let k=0;k<=n;k++){const r=rows[k];if(!r)continue;
+    r.cells[2].textContent=(N*pmf(k)).toFixed(1);r.cells[3].textContent=counts[k].toLocaleString();
+    r.cells[4].textContent=N?f4(counts[k]/N):'—'}
+  showDetail();
+}
+function buildTable(){
+  $('tbody').innerHTML=counts.map((_,k)=>`<tr data-k="${k}"${k===sel?' class="sel"':''}><td>${k}</td><td>${f4(pmf(k))}</td><td></td><td></td><td></td></tr>`).join('');
+}
+function showDetail(){
+  for(const r of $('tbody').rows)r.classList.toggle('sel',+r.dataset.k===sel);
+  if(sel===null){$('detail').textContent='Tap a bin (or a table row) to see how its probability is calculated.';return}
+  const k=sel,ps=p.toFixed(2),qs=(1-p).toFixed(2);
+  $('detail').innerHTML=`<div class="formula">P(X = ${k}) = <sub>${n}</sub>C<sub>${k}</sub>(${ps})<sup>${k}</sup>(${qs})<sup>${n-k}</sup></div>
+  <div>= ${C(n,k).toLocaleString()} × ${(p**k).toPrecision(4)} × ${((1-p)**(n-k)).toPrecision(4)} = <b>${f4(pmf(k))}</b></div>
+  <div>Observed: ${counts[k].toLocaleString()} of ${N.toLocaleString()}${N?` = <b>${f4(counts[k]/N)}</b>`:''}</div>`;
+}
+
+$('rows').addEventListener('input',e=>{n=+e.target.value;$('rowsOut').textContent=n;geo();reset()});
+$('prob').addEventListener('input',e=>{p=+e.target.value;$('probOut').textContent=p.toFixed(2);reset()});
+$('drops').addEventListener('click',e=>{const m=e.target.dataset?.m;if(m)drop(+m)});
+$('reset').addEventListener('click',reset);
+const setRun=on=>{running=on;const b=$('run');b.setAttribute('aria-pressed',on);b.textContent=on?'■ Stop':'▶ Start'};
+$('run').addEventListener('click',()=>setRun(!running));
+$('speed').addEventListener('input',speedLabel);
+$('showT').addEventListener('change',()=>dirty=true);
+$('tbody').addEventListener('click',e=>{const r=e.target.closest('tr');if(r){sel=+r.dataset.k;showDetail()}});
+cv.addEventListener('pointerdown',e=>{
+  const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;
+  if(y<G.boardBottom){drop(1);return}
+  const k=Math.round((x-G.cx)/G.dx+n/2);
+  if(k>=0&&k<=n){sel=k;showDetail()}
+});
+document.addEventListener('keydown',e=>{if(e.key===' '&&e.target===document.body){e.preventDefault();drop(1)}});
+
+geo();reset();requestAnimationFrame(frame);
+}
+</script>
+<script src="/zhome.js"></script>
+</body>
+</html>
