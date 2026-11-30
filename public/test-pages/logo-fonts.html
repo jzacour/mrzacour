@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Logo letter styles · mrzacour.com</title>
+  <link rel="icon" type="image/svg+xml" href="/z.svg">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,700&family=Comfortaa:wght@700&family=Josefin+Sans:wght@600&family=Montserrat:wght@800&family=Pacifico&family=Playfair+Display:ital,wght@1,700&family=Raleway:wght@300&family=Space+Grotesk:wght@700&display=block" rel="stylesheet">
+  <style>
+    .opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: 1.25rem; }
+    .opt { background: #fff; border-radius: 18px; border: 2px solid #e6dccb; padding: 1.25rem; display: flex; flex-direction: column; gap: .7rem; }
+    .opt .big { display: flex; justify-content: center; padding: .4rem 0; }
+    .opt .big svg { width: 140px; height: 140px; }
+    .opt h2 { margin: 0; font-size: 1.1rem; display: flex; gap: .5rem; align-items: center; }
+    .opt h2 .n { display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--purple); color: #fff; font-size: .9rem; flex: none; }
+    .opt .font { font-size: .8rem; font-weight: 700; color: var(--purple-dk); text-transform: uppercase; letter-spacing: .04em; margin: -.3rem 0 0; }
+    .opt p { margin: 0; color: var(--soft); font-size: .92rem; }
+    .sizes { display: flex; align-items: center; gap: 1rem; padding-top: .6rem; border-top: 1px solid #eee3d2; margin-top: auto; }
+    .sizes .word { display: inline-flex; align-items: center; gap: .45rem; font-weight: 800; font-size: 1.05rem; }
+    .sizes .word svg { width: 32px; height: 32px; }
+    .sizes .fav svg { width: 16px; height: 16px; display: block; }
+    .sizes .lbl { font-size: .75rem; color: var(--soft); margin-left: auto; }
+    .word .a { color: var(--blue); } .word .b { color: var(--pink); } .word .c { color: var(--orange); }
+    .now { display: flex; gap: 1rem; align-items: center; background: #fff; border-radius: 18px; border: 2px solid var(--purple); padding: 1rem 1.25rem; margin-bottom: 1.5rem; }
+    .now img { width: 64px; height: 64px; }
+    .now p { margin: 0; color: var(--soft); }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/z.svg" alt=""><span><span class="a">mr</span><span class="b">zacour</span><span class="c">.com</span></span></a>
+    </div>
+  </header>
+
+  <div class="banner">
+    <div class="wrap">
+      <h1>Letter styles for the Z</h1>
+      <p>The Sine wave Z with eight different letter designs. Only the Z changes. See also the <a href="/test-pages/logo-options.html">earlier logo options</a>.</p>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <section class="section">
+      <div class="now">
+        <img src="/z.svg" alt="Current logo">
+        <p><b>On the site now:</b> the Sine wave Z with a plain rounded line Z. Pick a letter style below to replace it.</p>
+      </div>
+      <div class="opts" id="opts"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap"><span>&copy; 2026 mrzacour.com</span><a href="/test-pages/">Test pages</a></div>
+  </footer>
+
+  <script>
+    // [name, font family, weight, style, size, baseline y, x nudge, description]
+    const FONTS = [
+      ["Bold geometric", "Montserrat", 800, "normal", 46, 48.5, 0, "Strong, modern and confident. Clean straight lines that stay crisp at small sizes."],
+      ["Thin and elegant", "Raleway", 300, "normal", 50, 49.5, 0, "A light, airy hairline Z. Sleek and minimal, like a high-end brand."],
+      ["Stylish serif italic", "Playfair Display", 700, "italic", 50, 49, 0, "A classic serif with a slant: bookish and refined, like a textbook title."],
+      ["High-contrast serif", "Bodoni Moda", 700, "normal", 50, 49, 0, "Thick diagonal, hairline bars, sharp serifs. Elegant and very polished."],
+      ["Techy grotesk", "Space Grotesk", 700, "normal", 48, 49, 0, "A modern, slightly quirky Z that feels like code, data and calculators."],
+      ["Soft rounded", "Comfortaa", 700, "normal", 46, 48, 0, "Rounded corners and even strokes. Friendly and welcoming for students."],
+      ["Art deco", "Josefin Sans", 600, "normal", 52, 51, 0, "Tall, geometric and a little vintage. Sleek with a 1920s feel."],
+      ["Hand-lettered script", "Pacifico", 400, "normal", 40, 46, 0, "A flowing script Z. Playful and personal, like writing on the board."]
+    ];
+    const tile = (f, label) => `
+      <svg viewBox="0 0 64 64" role="img" aria-label="${label}">
+        <defs><linearGradient id="g${label.replace(/\W/g,'')}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#2347d6"/><stop offset=".5" stop-color="#7a35d6"/><stop offset="1" stop-color="#e23a8a"/>
+        </linearGradient></defs>
+        <rect width="64" height="64" rx="15" fill="url(#g${label.replace(/\W/g,'')})"/>
+        <path d="M2 32C13 4 23 4 32 32S51 60 62 32" fill="none" stroke="#ffc83d" stroke-width="2"/>
+        <text x="${32 + f[6]}" y="${f[5]}" text-anchor="middle" fill="#fff"
+          style="font-family:'${f[1]}';font-weight:${f[2]};font-style:${f[3]};font-size:${f[4]}px">Z</text>
+        <circle cx="17.75" cy="11" r="3.6" fill="#ffc83d"/>
+      </svg>`;
+    document.getElementById("opts").innerHTML = FONTS.map((f, i) => `
+      <article class="opt">
+        <div class="big">${tile(f, "big" + i)}</div>
+        <h2><span class="n">${i + 1}</span>${f[0]}</h2>
+        <p class="font">${f[1]}</p>
+        <p>${f[7]}</p>
+        <div class="sizes">
+          <span class="word">${tile(f, "word" + i)}<span><span class="a">mr</span><span class="b">zacour</span><span class="c">.com</span></span></span>
+          <span class="fav">${tile(f, "fav" + i)}</span>
+          <span class="lbl">tab size</span>
+        </div>
+      </article>`).join("");
+  </script>
+</body>
+</html>
