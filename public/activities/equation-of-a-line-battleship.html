@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Line Battleship</title>
+<style>
+  :root{
+    --bg:#0b1a2b; --panel:#112640; --water:#17406b; --grid:#0b2a4a; --ship:#8a9bb0;
+    --hit:#e8553e; --miss:#cfe3f5; --sunk:#5a1d16; --text:#e8eef5; --muted:#9fb3c8;
+    --accent:#f2b84b; --good:#5fd38a; --axis:#f2e6c4;
+    --cell:clamp(24px,3.3vw,34px);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0%,#15304f,var(--bg) 70%);
+    color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    display:flex;flex-direction:column;align-items:center;padding:20px 12px 40px}
+  h1{margin:4px 0 2px;letter-spacing:.14em;font-size:clamp(1.4rem,3.6vw,2.2rem);font-weight:800;text-align:center}
+  .sub{color:var(--muted);margin:0 0 14px;font-size:.95rem;text-align:center}
+  #status{min-height:4.4em;display:flex;align-items:center;justify-content:center;width:min(820px,100%);text-align:center;font-size:1.05rem;
+    background:var(--panel);border:1px solid #234a73;border-radius:10px;padding:10px 16px;margin-bottom:16px}
+  #status b{color:var(--accent)}
+  #status .warn{color:#ff9c8a;font-weight:700}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:16px}
+  button,select{font:inherit;border:none;border-radius:8px;padding:8px 14px;cursor:pointer;
+    background:#244d78;color:var(--text);transition:background .15s,transform .05s}
+  button:hover:not(:disabled){background:#2f6399}
+  button:active:not(:disabled){transform:translateY(1px)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#1b1300;font-weight:700}
+  button.primary:hover:not(:disabled){background:#ffca63}
+  select{background:#1b3c5f}
+  .boards{display:flex;flex-wrap:wrap;gap:28px;justify-content:center}
+  .board-wrap{display:flex;flex-direction:column;align-items:center;max-width:100%}
+  .board-title{font-weight:700;letter-spacing:.08em;margin-bottom:6px;text-transform:uppercase;font-size:.9rem;color:var(--muted)}
+  .board-title.active{color:var(--accent)}
+  .board{position:relative;display:grid;grid-template-columns:repeat(11,var(--cell));
+    grid-template-rows:repeat(11,var(--cell));gap:2px;background:var(--grid);padding:2px;border-radius:6px;
+    box-shadow:0 6px 24px rgba(0,0,0,.35)}
+  .cell{background:var(--water);border-radius:3px;position:relative;display:flex;align-items:center;justify-content:center}
+  .cell.axis{background:#22507f}
+  .cell.origin{background:#2c6296}
+  .cell.ship{background:var(--ship)}
+  .cell.preview{background:#4f9a6c}
+  .cell.preview.bad{background:#a5423a}
+  .cell.miss::after{content:"";width:28%;height:28%;border-radius:50%;background:var(--miss);opacity:.85}
+  .cell.hit{background:var(--hit)}
+  .cell.hit::after{content:"✕";color:#fff;font-weight:900;font-size:calc(var(--cell)*.55)}
+  .cell.sunk{background:var(--sunk)}
+  .cell.sunk::after{content:"✕";color:#ff9c8a;font-weight:900;font-size:calc(var(--cell)*.55)}
+  /* overlays span exactly 11 cell pitches so cell centres land on whole units */
+  .overlay{position:absolute;left:1px;top:1px;width:calc(100% - 2px);height:calc(100% - 2px);pointer-events:none}
+  .axes{overflow:visible}
+  .aim{overflow:hidden;border-radius:5px}
+  .axes line{stroke:var(--axis);stroke-opacity:.8;vector-effect:non-scaling-stroke}
+  .axes .axis-line{stroke-width:2}
+  .axes .tick{stroke-width:1.5}
+  .axes polygon{fill:var(--axis);fill-opacity:.85}
+  .axes text{fill:var(--axis);font-size:.5px;font-style:italic;font-weight:700;font-family:Georgia,serif}
+  .axes text.num{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-style:normal;font-weight:700;font-size:.34px;
+    stroke:#0b1a2b;stroke-width:.08px;stroke-linejoin:round;paint-order:stroke}
+  .aim line{vector-effect:non-scaling-stroke;stroke-linecap:round}
+  .aim .preview-line{stroke:var(--accent);stroke-width:2.5;stroke-dasharray:6 4}
+  .aim .fired-line{stroke:var(--accent);stroke-width:2;stroke-opacity:.7}
+  .aim .ai-line{stroke:#ff7a66;stroke-width:2;stroke-opacity:.75}
+  .aim circle{vector-effect:non-scaling-stroke;fill:none;stroke-width:2.5}
+  .aim circle.new{stroke:var(--accent)}
+  .aim circle.old{stroke:#9fb3c8;stroke-opacity:.6;stroke-dasharray:3 3}
+  .aim circle.ai{stroke:#ff7a66}
+  .aim circle.pop{transform-box:fill-box;transform-origin:center;animation:pop .28s ease-out}
+  @keyframes pop{from{transform:scale(.2);opacity:0}to{transform:scale(1);opacity:1}}
+  @media (prefers-reduced-motion: reduce){.aim circle.pop{animation:none}}
+  .fleetline{display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:10px;margin-top:8px;
+    width:calc(11*var(--cell) + 24px);max-width:100%;font-size:.78rem;color:var(--muted);white-space:nowrap}
+  .grp{display:flex;align-items:center;gap:4px;padding:3px 5px;border-radius:6px}
+  .grp .n{font-weight:700;color:var(--text)}
+  .grp.selectable{cursor:pointer;background:#163556}
+  .grp.selectable:hover{background:#1d4370}
+  .grp.selected{outline:2px solid var(--accent)}
+  .grp.placed{opacity:.5}
+  .grp.sunk .n{text-decoration:line-through;color:#d77a6b}
+  .pips{display:flex;gap:2px}
+  .pip{width:10px;height:10px;border-radius:2px;background:var(--ship)}
+  .pip.h{background:var(--hit)}
+  .eqpanel{width:calc(11*var(--cell) + 24px);max-width:100%;margin-top:10px;background:var(--panel);border:1px solid #234a73;border-radius:10px;padding:8px}
+  .eqbar{display:flex;gap:8px;align-items:center}
+  .eqbar input{flex:1;min-width:0;font:inherit;font-size:1rem;padding:6px 8px;border-radius:8px;border:1px solid #2b5a8a;
+    background:#0e2238;color:var(--text);font-family:Georgia,"Times New Roman",serif}
+  .eqbar input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .eqbar input:disabled{opacity:.45}
+  .inforow{display:flex;align-items:center;gap:8px;margin-top:6px}
+  #eqInfo{flex:1;min-width:0;font-size:.8rem;color:var(--muted);height:1.35em;line-height:1.35em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .toggle{flex:none;display:flex;align-items:center;gap:4px;font-size:.78rem;color:var(--muted);cursor:pointer;user-select:none}
+  .toggle input{accent-color:var(--accent);margin:0;cursor:pointer}
+  #eqInfo .ok{color:var(--good);font-weight:700}
+  #eqInfo .bad{color:#ff9c8a;font-weight:700}
+  .examples{font-size:.8rem;color:var(--muted);margin-top:4px}
+  .examples code{background:#0e2238;padding:1px 5px;border-radius:4px;color:var(--text);cursor:pointer}
+  .slopes{margin-top:6px;border-top:1px solid #234a73;padding-top:6px;font-size:.75rem;color:var(--muted)}
+  .slopes.ai{margin-top:0;border-top:0;padding-top:0}
+  .slopes b{color:var(--text);font-weight:600}
+  .slopes .lbl{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3px}
+  /* cooldown queue: slot = turns left until the slope is free; slopes slide left one slot per turn */
+  .queue{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:2px}
+  .slot{height:26px;border:1px dashed #2f557f;border-radius:7px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .slot .sl{width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:6px;
+    background:#3a2f15;color:var(--accent);font-weight:700;font-size:.74rem;white-space:nowrap}
+  .slot .sl.locked{background:#3a1c19;color:#ff9c8a}
+  .slot .sl.slide{animation:slide .45s ease-out}
+  .slot .sl.enter{animation:enter .45s ease-out}
+  @keyframes slide{from{transform:translateX(calc(100% + 6px))}to{transform:none}}
+  @keyframes enter{from{transform:translateX(40%);opacity:0}to{transform:none;opacity:1}}
+  @media (prefers-reduced-motion: reduce){.slot .sl.slide,.slot .sl.enter{animation:none}}
+  .slotlbl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;text-align:center;font-size:.68rem;margin-bottom:5px}
+  .usedup{margin-bottom:5px}
+  .usedup span{color:#ff9c8a;font-weight:700;text-decoration:line-through;margin-left:4px}
+  .history{display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:2px}
+  .history .ln{white-space:nowrap;color:var(--text);font-family:Georgia,"Times New Roman",serif}
+  .history .ln i{font-style:normal;color:var(--muted);font-family:system-ui,sans-serif;font-size:.68rem;margin-right:3px}
+  .history .ln b{color:var(--hit);font-family:system-ui,sans-serif;font-size:.7rem;margin-left:3px}
+  .slopes .none{font-style:italic}
+  .stats{color:var(--muted);font-size:.85rem;margin-top:16px;text-align:center}
+  .hint{color:var(--muted);font-size:.85rem;margin-top:6px;text-align:center;max-width:760px}
+  .pick{display:flex;align-items:center;gap:6px;color:var(--muted)}
+  .toggle input:disabled{cursor:not-allowed}
+  #cover{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;z-index:30;padding:20px}
+  #cover .card{background:var(--panel);border:1px solid #2b5a8a;border-radius:14px;padding:28px 34px;text-align:center;max-width:460px}
+  #cover h2{margin:0 0 8px;font-size:1.8rem;color:var(--accent)}
+  #cover p{color:var(--muted);margin:0 0 18px;line-height:1.5}
+  #overlay{position:fixed;inset:0;background:rgba(5,12,22,.72);display:none;align-items:center;justify-content:center;z-index:10}
+  #overlay .card{background:var(--panel);border:1px solid #2b5a8a;border-radius:14px;padding:28px 34px;text-align:center;max-width:90vw}
+  #overlay h2{margin:0 0 8px;font-size:2rem}
+  #overlay p{color:var(--muted);margin:0 0 18px}
+</style>
+<style>#sfxBtn{position:fixed;right:12px;bottom:12px;z-index:9999;width:44px;height:44px;border-radius:50%;border:0;background:rgba(20,24,32,.72);color:#fff;font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;box-shadow:0 4px 12px rgba(0,0,0,.25)}#sfxBtn:hover{background:rgba(20,24,32,.9)}#sfxBtn:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}</style>
+<script>
+/* Simple sound effects (Web Audio, no files). Toggle with the speaker button, bottom right. */
+window.SFX=(()=>{let ctx=null,muted=false;try{muted=localStorage.getItem('sfx-muted')==='1'}catch(e){}
+const ac=()=>{try{if(!ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;ctx=new A()}if(ctx.state==='suspended')ctx.resume();return ctx}catch(e){return null}};
+['pointerdown','keydown'].forEach(t=>addEventListener(t,()=>{if(!muted)ac()},{capture:true,passive:true}));
+function tone(f,d,o={}){if(muted)return;const c=ac();if(!c)return;try{const t=c.currentTime+(o.at||0),osc=c.createOscillator(),g=c.createGain();osc.type=o.type||'sine';osc.frequency.setValueAtTime(f,t);if(o.to)osc.frequency.exponentialRampToValueAtTime(o.to,t+d);const v=o.vol==null?.18:o.vol;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);osc.connect(g).connect(c.destination);osc.start(t);osc.stop(t+d+.03)}catch(e){}}
+function noise(d,o={}){if(muted)return;const c=ac();if(!c)return;try{const t=c.currentTime+(o.at||0),n=Math.ceil(c.sampleRate*d),b=c.createBuffer(1,n,c.sampleRate),ch=b.getChannelData(0);for(let i=0;i<n;i++)ch[i]=Math.random()*2-1;const s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=b;fl.type=o.filter||'lowpass';fl.frequency.setValueAtTime(o.freq||1500,t);if(o.to)fl.frequency.exponentialRampToValueAtTime(o.to,t+d);const v=o.vol==null?.3:o.vol;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl).connect(g).connect(c.destination);s.start(t);s.stop(t+d+.03)}catch(e){}}
+const seq=(notes,step,o={})=>notes.forEach((f,i)=>f&&tone(f,o.d||step*1.6,{...o,at:(o.at||0)+i*step}));
+const P={
+ click:()=>tone(900,.04,{type:'square',vol:.05}),
+ tap:()=>tone(520,.07,{type:'triangle',vol:.14}),
+ select:()=>tone(660,.08,{type:'triangle',vol:.13,to:880}),
+ place:()=>{tone(220,.09,{type:'triangle',vol:.22,to:140});noise(.05,{freq:2500,vol:.12})},
+ capture:()=>{noise(.12,{freq:3000,to:600,vol:.3});tone(180,.12,{type:'triangle',vol:.2,to:90})},
+ correct:()=>seq([660,880],.09,{type:'triangle',vol:.16}),
+ wrong:()=>tone(220,.28,{type:'sawtooth',vol:.08,to:150}),
+ splash:()=>noise(.35,{freq:1800,to:300,vol:.28}),
+ hit:()=>{noise(.45,{freq:900,to:120,vol:.45});tone(110,.4,{vol:.35,to:45})},
+ sink:()=>{noise(.9,{freq:700,to:80,vol:.45});seq([392,330,262,196],.14,{type:'sawtooth',vol:.06})},
+ boom:()=>{noise(.8,{freq:1200,to:60,vol:.55});tone(90,.7,{vol:.4,to:30})},
+ win:()=>seq([523,659,784,1047],.11,{type:'triangle',vol:.16,d:.22}),
+ lose:()=>seq([392,330,262],.18,{type:'triangle',vol:.14,d:.3}),
+ flag:()=>tone(1200,.06,{type:'square',vol:.05,to:1600}),
+ unflag:()=>tone(1400,.06,{type:'square',vol:.05,to:900}),
+ dice:()=>{for(let i=0;i<5;i++)noise(.04,{freq:4000,filter:'bandpass',vol:.4,at:i*.06+Math.random()*.02})},
+ check:()=>seq([880,880],.12,{type:'square',vol:.06,d:.08}),
+ start:()=>seq([440,660],.08,{type:'triangle',vol:.13}),
+ build:()=>{tone(300,.08,{type:'square',vol:.07});tone(450,.1,{type:'square',vol:.07,at:.08})},
+ coin:()=>seq([988,1319],.07,{type:'square',vol:.07,d:.12})
+};
+let btn;function sync(){if(btn){btn.textContent=muted?'🔇':'🔊';btn.setAttribute('aria-label',muted?'Sound off. Turn sound on':'Sound on. Turn sound off');btn.title=muted?'Sound off':'Sound on'}}
+function mount(){btn=document.createElement('button');btn.id='sfxBtn';btn.type='button';btn.addEventListener('click',e=>{e.stopPropagation();muted=!muted;try{localStorage.setItem('sfx-muted',muted?'1':'0')}catch(_){}sync();if(!muted)P.tap()});btn.addEventListener('keydown',e=>e.stopPropagation());document.body.appendChild(btn);sync()}
+document.readyState==='loading'?document.addEventListener('DOMContentLoaded',mount):mount();
+return Object.assign({tone,noise},P);})();
+</script>
+</head>
+<body>
+  <h1>EQUATION OF A LINE BATTLESHIP</h1>
+  <p class="sub">Fire any line — <i>y = mx + b</i>, <i>y = b</i> or <i>x = a</i>. Every whole-number point on it is a shot.<br>After you use a slope, you can use it again 5 turns later (used on turn 1 → free on turn 6).</p>
+
+  <div id="status">Place your fleet.</div>
+
+  <div class="controls">
+    <button id="rotateBtn">Rotate (R / RMB): Horizontal</button>
+    <button id="randomBtn">Random placement</button>
+    <button id="clearBtn">Clear</button>
+    <label class="pick">Players
+      <select id="mode">
+        <option value="cpu" selected>1 player vs computer</option>
+        <option value="pvp">2 players (pass &amp; play)</option>
+      </select>
+    </label>
+    <label class="pick" id="diffWrap">Difficulty
+      <select id="difficulty">
+        <option value="easy">Easy</option>
+        <option value="normal" selected>Normal</option>
+        <option value="hard">Hard</option>
+        <option value="expert">Expert (no preview)</option>
+      </select>
+    </label>
+    <label class="pick" id="pvpWrap" style="display:none">Level
+      <select id="pvpLevel">
+        <option value="standard" selected>Standard</option>
+        <option value="expert">Expert (no preview)</option>
+      </select>
+    </label>
+    <button id="startBtn" class="primary" disabled>Start battle</button>
+    <button id="passBtn" class="primary" style="display:none">End turn</button>
+    <button id="newBtn" style="display:none">New game</button>
+  </div>
+
+  <div class="boards">
+    <div class="board-wrap">
+      <div class="board-title" id="playerTitle">Your waters</div>
+      <div class="board" id="playerBoard"></div>
+      <div class="fleetline" id="playerFleet"></div>
+      <div class="eqpanel"><div class="slopes ai" id="aiSlopeLog"></div></div>
+    </div>
+    <div class="board-wrap">
+      <div class="board-title" id="enemyTitle">Enemy waters</div>
+      <div class="board" id="enemyBoard"></div>
+      <div class="fleetline" id="enemyFleet"></div>
+      <div class="eqpanel">
+        <div class="eqbar" id="eqForm">
+          <input id="eqInput" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. y = 1/2x − 2" aria-label="Equation of a line">
+          <button id="fireBtn" type="button" class="primary">Fire</button>
+        </div>
+        <div class="inforow"><div id="eqInfo">Start the battle to fire.</div><label class="toggle" title="Show which squares your line will hit before you fire"><input type="checkbox" id="previewToggle" checked> <span id="previewLbl">Show preview</span></label></div>
+        <div class="slopes" id="slopeLog"></div>
+      </div>
+    </div>
+  </div>
+  <div class="hint" id="hint">Pick a ship from the row under your grid, then click your grid to place it. Right-click (RMB), press R, or use the button to rotate.</div>
+  <div class="stats" id="stats"></div>
+
+  <!-- pass-and-play cover: hides both boards while the device changes hands -->
+  <div id="cover"><div class="card">
+    <h2 id="coverTitle"></h2>
+    <p id="coverText"></p>
+    <button class="primary" id="coverBtn"></button>
+  </div></div>
+
+  <div id="overlay"><div class="card">
+    <h2 id="overTitle">Victory!</h2>
+    <p id="overText"></p>
+    <button class="primary" id="playAgain">Play again</button>
+  </div></div>
+
+<script>
+(() => {
+  const N = 11, H = 5;           // grid runs from -5 to +5 on both axes
+  const FLEET = [
+    {name:"Carrier",len:5},{name:"Battleship",len:4},{name:"Cruiser",len:3},
+    {name:"Submarine",len:3},{name:"Destroyer",len:2}
+  ];
+  const $ = id => document.getElementById(id);
+  const MINUS = "−";
+  const fmt = v => v>0 ? "+"+v : v<0 ? MINUS+(-v) : "0";
+  const num = v => v<0 ? MINUS+(-v) : String(v);
+  const pt = (x,y) => `(${num(x)}, ${num(y)})`;
+  const toRC = (x,y) => [H-y, x+H];
+  const rand = arr => arr[Math.floor(Math.random()*arr.length)];
+
+  // ---------- Fractions ----------
+  const gcd = (a,b) => { a=Math.abs(a); b=Math.abs(b); while(b){[a,b]=[b,a%b];} return a||1; };
+  function frac(n,d){ if(d<0){n=-n;d=-d;} const g=gcd(n,d); return {n:n/g,d:d/g}; }
+  const fadd = (a,b) => frac(a.n*b.d+b.n*a.d, a.d*b.d);
+  const fneg = a => ({n:-a.n,d:a.d});
+  const fval = a => a.n/a.d;
+  function fstr(f){ const s=Math.abs(f.n)+(f.d===1?"":"/"+f.d); return s; }
+
+  const signed = f => (f.n<0?MINUS:"")+fstr(f);
+  function lineText(L){
+    if(L.v) return "x = "+signed(L.c);
+    const {m,b}=L;
+    if(m.n===0) return "y = "+signed(b);
+    let s = "y = ";
+    const neg = m.n<0, mag = {n:Math.abs(m.n),d:m.d};
+    let slope = (mag.n===1&&mag.d===1) ? "x" : mag.d===1 ? mag.n+"x" : `(${fstr(mag)})x`;
+    s += (neg?MINUS:"") + slope;
+    if(b.n!==0) s += (b.n<0?` ${MINUS} `:" + ") + fstr(b);
+    return s;
+  }
+  // slope bookkeeping: vertical lines have an undefined slope
+  const slopeKey = L => L.v ? "undef" : `${L.m.n}/${L.m.d}`;
+  function slopeName(key){
+    if(key==="undef") return "undefined";
+    const [n,d]=key.split("/").map(Number);
+    return signed({n,d});
+  }
+  // Lattice points of the line inside the grid
+  function linePoints(L){
+    const pts=[];
+    if(L.v){
+      if(L.c.d===1 && Math.abs(L.c.n)<=H) for(let y=-H;y<=H;y++) pts.push([L.c.n,y]);
+      return pts;
+    }
+    const {m,b}=L;
+    for(let x=-H;x<=H;x++){
+      const top = m.n*x*b.d + b.n*m.d, den = m.d*b.d;
+      if(top % den === 0){ const y=top/den; if(Math.abs(y)<=H) pts.push([x,y]); }
+    }
+    return pts;
+  }
+
+  // ---------- Equation parser ----------
+  function parseNumber(str){
+    // integer, decimal, or a/b, optionally wrapped in parentheses, with optional sign
+    let s=str, sign=1;
+    while(s.startsWith("+")||s.startsWith("-")){ if(s[0]==="-") sign=-sign; s=s.slice(1); }
+    if(s.startsWith("(") && s.endsWith(")")) { const inner=parseNumber(s.slice(1,-1)); return inner && frac(sign*inner.n, inner.d); }
+    let m = s.match(/^(\d+(?:\.\d+)?)(?:\/(\d+(?:\.\d+)?))?$/);
+    if(!m) return null;
+    const dec = t => { const [a,b=""]=t.split("."); const d=10**b.length; return frac(parseInt(a+b,10), d); };
+    let f = dec(m[1]);
+    if(m[2]!==undefined){ const g=dec(m[2]); if(g.n===0) return null; f=frac(f.n*g.d, f.d*g.n); }
+    return frac(sign*f.n, f.d);
+  }
+  const esc = t => t.replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  function parseEquation(raw){
+    let s = raw.toLowerCase().replace(/[−–—]/g,"-").replace(/\s+/g,"").replace(/\*/g,"");
+    if(!s) return {error:""};
+    const FORM = "Use y = mx + b, or x = a for a vertical line.";
+    // vertical line: x = a (or a = x)
+    let vert = null;
+    if(s.startsWith("x=")) vert=s.slice(2); else if(s.endsWith("=x") && !s.includes("y")) vert=s.slice(0,-2);
+    if(vert!==null){
+      if(vert.includes("x")||vert.includes("y")||vert.includes("=")) return {error:FORM};
+      const c=parseNumber(vert); if(!c) return {error:`I couldn't read "${esc(vert)}".`};
+      return {line:{v:true,c}};
+    }
+    if(s.startsWith("y=")) s=s.slice(2);
+    else if(s.endsWith("=y")) s=s.slice(0,-2);
+    if(s.includes("=")||s.includes("y")) return {error:FORM};
+    if(!s) return {error:FORM};
+    // split into terms at top-level + / -
+    const terms=[]; let depth=0, cur="";
+    for(let i=0;i<s.length;i++){
+      const ch=s[i];
+      if(ch==="(") depth++;
+      if(ch===")") depth--;
+      if((ch==="+"||ch==="-") && depth===0 && cur!=="" && !/[\/(+-]$/.test(cur)){ terms.push(cur); cur=""; }
+      cur+=ch;
+    }
+    if(depth!==0) return {error:"Check your brackets."};
+    terms.push(cur);
+    let m=frac(0,1), b=frac(0,1);
+    for(const t of terms){
+      const xs=(t.match(/x/g)||[]).length;
+      if(xs>1) return {error:`I couldn't read "${esc(t)}".`};
+      if(xs===1){
+        const i=t.indexOf("x"), before=t.slice(0,i), after=t.slice(i+1);
+        let c;
+        if(before===""||before==="+") c=frac(1,1);
+        else if(before==="-") c=frac(-1,1);
+        else c=parseNumber(before);
+        if(!c) return {error:`I couldn't read the slope in "${esc(t)}".`};
+        if(after){
+          const d=after.match(/^\/(\d+)$/); if(!d||+d[1]===0) return {error:`I couldn't read "${esc(t)}".`};
+          c=frac(c.n, c.d*+d[1]);
+        }
+        m=fadd(m,c);
+      } else {
+        const c=parseNumber(t); if(!c) return {error:`I couldn't read "${esc(t)}".`};
+        b=fadd(b,c);
+      }
+    }
+    return {line:{v:false,m,b}};
+  }
+
+  // ---------- Players, mode and level ----------
+  const NAMES = ["Player 1","Player 2"];
+  let mode = "cpu", cur = 0;                 // cur: whose seat is shown (pass and play)
+  const meName  = () => mode==="pvp" ? NAMES[cur]   : "You";
+  const oppName = () => mode==="pvp" ? NAMES[1-cur] : "Computer";
+  const isExpert = () => mode==="pvp" ? $("pvpLevel").value==="expert" : $("difficulty").value==="expert";
+
+  // ---------- Game state ----------
+  let player, enemy, phase, horizontal, selectedShip, turn, aiLines, playerLines, lastPlayerLine=null, lastAiLine=null, hoverRC=[null,null];
+
+  function makeSide(){
+    return {
+      grid: Array.from({length:N},()=>Array(N).fill(-1)),
+      shots: Array.from({length:N},()=>Array(N).fill(0)),   // 0 none, 1 miss, 2 hit
+      ships: FLEET.map(f => ({...f, cells:[], hits:0, placed:false}))
+    };
+  }
+  const inBounds = (r,c) => r>=0 && r<N && c>=0 && c<N;
+  const shipCells = (r,c,len,h) => Array.from({length:len},(_,i)=>h?[r,c+i]:[r+i,c]);
+  const canPlace = (side,cells) => cells.every(([r,c]) => inBounds(r,c) && side.grid[r][c]===-1);
+  function place(side,idx,cells){ cells.forEach(([r,c])=>side.grid[r][c]=idx); Object.assign(side.ships[idx],{cells,placed:true}); }
+  function unplace(side,idx){ const s=side.ships[idx]; s.cells.forEach(([r,c])=>side.grid[r][c]=-1); s.cells=[]; s.placed=false; }
+  function randomize(side){
+    side.grid.forEach(row=>row.fill(-1));
+    side.ships.forEach(s=>{s.cells=[];s.placed=false;});
+    side.ships.forEach((s,idx)=>{
+      for(;;){
+        const h=Math.random()<.5;
+        const r=Math.floor(Math.random()*(h?N:N-s.len+1)), c=Math.floor(Math.random()*(h?N-s.len+1:N));
+        const cells=shipCells(r,c,s.len,h);
+        if(canPlace(side,cells)){ place(side,idx,cells); break; }
+      }
+    });
+  }
+
+  // ---------- Board drawing ----------
+  function axesSVG(){
+    const m=H+0.5, t=0.16, parts=[];
+    for(let i=0;i<N;i++){
+      if(i===H) continue;
+      const p=i+0.5;
+      parts.push(`<line class="tick" x1="${p}" y1="${m-t}" x2="${p}" y2="${m+t}"/>`,
+                 `<line class="tick" x1="${m-t}" y1="${p}" x2="${m+t}" y2="${p}"/>`,
+                 `<text class="num" x="${p}" y="${m+0.5}" text-anchor="middle">${fmt(i-H)}</text>`,
+                 `<text class="num" x="${m-0.24}" y="${p+0.12}" text-anchor="end">${fmt(H-i)}</text>`);
+    }
+    return `<svg class="overlay axes" viewBox="0 0 ${N} ${N}" preserveAspectRatio="none" aria-hidden="true">
+      <line class="axis-line" x1="0.12" y1="${m}" x2="${N-0.12}" y2="${m}"/>
+      <line class="axis-line" x1="${m}" y1="0.12" x2="${m}" y2="${N-0.12}"/>
+      ${parts.join("")}
+      <polygon points="${N},${m} ${N-0.3},${m-0.17} ${N-0.3},${m+0.17}"/>
+      <polygon points="0,${m} 0.3,${m-0.17} 0.3,${m+0.17}"/>
+      <polygon points="${m},0 ${m-0.17},0.3 ${m+0.17},0.3"/>
+      <polygon points="${m},${N} ${m-0.17},${N-0.3} ${m+0.17},${N-0.3}"/>
+      <text class="num" x="${m-0.2}" y="${m+0.5}" text-anchor="end">0</text>
+      <text x="${N-0.42}" y="${m-0.28}">x</text>
+      <text x="${m+0.22}" y="0.5">y</text>
+    </svg>`;
+  }
+  function buildBoard(el, onClick, onHover){
+    el.innerHTML="";
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+      const d=document.createElement("div");
+      d.className="cell"; d.title=pt(c-H, H-r);
+      if(onClick) d.addEventListener("click",()=>onClick(r,c));
+      if(onHover) d.addEventListener("mouseenter",()=>onHover(r,c));
+      el.appendChild(d);
+    }
+    if(onHover) el.addEventListener("mouseleave",()=>onHover(null,null));
+    el.insertAdjacentHTML("beforeend", axesSVG() + `<svg class="overlay aim" viewBox="0 0 ${N} ${N}" preserveAspectRatio="none" aria-hidden="true"></svg>`);
+  }
+  const cellEl = (board,r,c) => board.children[r*N+c];
+
+  // draw a line (and optional rings on its lattice points) on a board's aim layer
+  function drawAim(board, line, lineClass, rings){
+    const svg=board.querySelector(".aim");
+    if(!line){ svg.innerHTML=""; return; }
+    const X = x => x+H+0.5, Y = y => H-y+0.5, E=H+1.5;
+    let html;
+    if(line.v){ const c=fval(line.c); html=`<line class="${lineClass}" x1="${X(c)}" y1="${Y(-E)}" x2="${X(c)}" y2="${Y(E)}"/>`; }
+    else { const m=fval(line.m), b=fval(line.b);
+      html=`<line class="${lineClass}" x1="${X(-E)}" y1="${Y(-m*E+b)}" x2="${X(E)}" y2="${Y(m*E+b)}"/>`; }
+    for(const [x,y,cls] of rings||[]) html+=`<circle class="${cls}" cx="${X(x)}" cy="${Y(y)}" r="0.36"/>`;
+    svg.innerHTML=html;
+  }
+
+  // Animate a fired line: left to right (vertical lines: bottom to top).
+  // Rings pop in as the line reaches each grid point; done() runs when it finishes.
+  const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let gameId = 0;
+  function animateLine(board, line, lineClass, ringClass, done){
+    const svg=board.querySelector(".aim"), X=x=>x+H+0.5, Y=y=>H-y+0.5, E=H+1.5;
+    let sx,sy,ex,ey, frac;   // start/end in svg units; frac(x,y) = where along the sweep a point sits
+    if(line.v){ const c=fval(line.c); sx=ex=X(c); sy=Y(-E); ey=Y(E); frac=(x,y)=>(y+E)/(2*E); }
+    else { const m=fval(line.m), b=fval(line.b); sx=X(-E); sy=Y(-m*E+b); ex=X(E); ey=Y(m*E+b); frac=x=>(x+E)/(2*E); }
+    svg.innerHTML=`<line class="${lineClass}" x1="${sx}" y1="${sy}" x2="${sx}" y2="${sy}"/>`;
+    const seg=svg.firstChild, pending=line.pts.map(([x,y])=>({x,y,f:frac(x,y)})).sort((a,b)=>a.f-b.f);
+    const myGame=gameId, dur=reduceMotion?0:900, t0=performance.now();
+    const step=now=>{
+      if(myGame!==gameId) return;                       // a new game started mid-animation
+      const t=dur?Math.min(1,(now-t0)/dur):1, k=1-Math.pow(1-t,2);   // ease-out
+      seg.setAttribute("x2", sx+(ex-sx)*k); seg.setAttribute("y2", sy+(ey-sy)*k);
+      while(pending.length && pending[0].f<=k){
+        const p=pending.shift();
+        svg.insertAdjacentHTML("beforeend",`<circle class="${ringClass} pop" cx="${X(p.x)}" cy="${Y(p.y)}" r="0.36"/>`);
+      }
+      if(t<1) requestAnimationFrame(step); else setTimeout(()=>{ if(myGame===gameId) done(); }, reduceMotion?0:250);
+    };
+    requestAnimationFrame(step);
+  }
+
+  function render(){
+    const pb=$("playerBoard"), eb=$("enemyBoard");
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+      const ax = r===H||c===H ? (r===H&&c===H?" origin":" axis") : "";
+      const p=cellEl(pb,r,c), si=player.grid[r][c], ps=player.shots[r][c];
+      p.className="cell"+ax;
+      if(si>=0) p.classList.add("ship");
+      if(ps===1) p.classList.add("miss");
+      if(ps===2) p.classList.add(player.ships[si].hits===player.ships[si].len?"sunk":"hit");
+      const e=cellEl(eb,r,c), ei=enemy.grid[r][c], es=enemy.shots[r][c];
+      e.className="cell"+ax;
+      if(es===1) e.classList.add("miss");
+      if(es===2) e.classList.add(enemy.ships[ei].hits===enemy.ships[ei].len?"sunk":"hit");
+      if(phase==="over" && ei>=0 && es===0) e.classList.add("ship");
+    }
+    const myTurn = phase==="battle" && turn==="player";
+    $("playerTitle").textContent = mode==="pvp" ? `${meName()}'s waters` : "Your waters";
+    $("enemyTitle").textContent  = mode==="pvp" ? `${oppName()}'s waters` : "Enemy waters";
+    $("enemyTitle").classList.toggle("active", myTurn);
+    syncPreviewToggle();
+    $("startBtn").textContent = mode!=="pvp" ? "Start battle" : cur===0 ? "Done — pass to Player 2" : "Done — start the battle";
+    $("playerTitle").classList.toggle("active", phase==="placing" || (phase==="battle" && turn==="ai"));
+    $("eqInput").disabled = !myTurn;
+    drawAim(pb, lastAiLine, "ai-line", lastAiLine ? lastAiLine.pts.map(([x,y])=>[x,y,"ai"]) : []);
+    if(!myTurn || !$("eqInput").value.trim()) drawAim(eb, lastPlayerLine, "fired-line", []);
+    renderFleets();
+    renderSlopeLog();
+    $("startBtn").disabled = !(phase==="placing" && player.ships.every(s=>s.placed));
+    updatePreview();
+  }
+
+  function renderFleets(){
+    const pf=$("playerFleet"), ef=$("enemyFleet");
+    // one compact line per fleet: ship length + squares, no names (name kept as a tooltip)
+    pf.innerHTML = player.ships.map((s,i)=>{
+      const cls=["grp"];
+      if(phase==="placing"){ cls.push("selectable"); if(i===selectedShip) cls.push("selected"); if(s.placed) cls.push("placed"); }
+      if(s.hits===s.len) cls.push("sunk");
+      const pips=Array.from({length:s.len},(_,k)=>`<span class="pip ${k<s.hits?'h':''}"></span>`).join("");
+      return `<span class="${cls.join(" ")}" data-i="${i}" title="${s.name} (${s.len} squares)"><span class="n">${s.len}</span><span class="pips">${pips}</span></span>`;
+    }).join("");
+    pf.querySelectorAll(".grp").forEach(el=>el.addEventListener("click",()=>{
+      if(phase!=="placing") return;
+      const i=+el.dataset.i;
+      if(player.ships[i].placed) unplace(player,i);
+      selectedShip=i; render();
+    }));
+    ef.innerHTML = enemy.ships.map(s=>{
+      const sunk=s.hits===s.len;
+      const pips=Array.from({length:s.len},()=>`<span class="pip ${sunk?'h':''}"></span>`).join("");
+      return `<span class="grp ${sunk?'sunk':''}" title="${s.len} squares${sunk?' (sunk)':''}"><span class="n">${s.len}</span><span class="pips">${pips}</span></span>`;
+    }).join("");
+  }
+
+  const setStatus = html => { $("status").innerHTML=`<div>${html}</div>`; };  // wrapper keeps spaces around bold words (status is a flex box)
+  function updateStats(){
+    if(phase==="placing"){ $("stats").textContent=""; return; }
+    const hits=enemy.ships.reduce((a,s)=>a+s.hits,0), aiHits=player.ships.reduce((a,s)=>a+s.hits,0);
+    const me = mode==="pvp" ? meName() : "Your";
+    $("stats").textContent=`${me}${mode==="pvp"?"'s":""} lines: ${playerLines} · ship squares hit: ${hits}/17   |   ${oppName()}'s lines: ${aiLines} · ship squares hit: ${aiHits}/17`;
+  }
+
+  // ---------- Placement ----------
+  function onPlayerCellClick(r,c){
+    if(phase!=="placing") return;
+    const existing=player.grid[r][c];
+    if(existing>=0 && selectedShip===-1){ unplace(player,existing); selectedShip=existing; render(); onPlayerHover(r,c); return; }
+    if(selectedShip<0) return;
+    const s=player.ships[selectedShip], cells=shipCells(r,c,s.len,horizontal);
+    if(!canPlace(player,cells)){ SFX.wrong(); setStatus(`That spot doesn't fit your <b>${s.name}</b>. Try another square or rotate.`); return; }
+    place(player,selectedShip,cells); SFX.place();
+    selectedShip=player.ships.findIndex(s=>!s.placed);
+    if(selectedShip===-1) setStatus("Fleet ready! Press <b>Start battle</b> — or click a ship to move it.");
+    else setStatus(`Place your <b>${player.ships[selectedShip].name}</b> (${player.ships[selectedShip].len} squares).`);
+    render(); onPlayerHover(r,c);
+  }
+  function onPlayerHover(r,c){
+    hoverRC=[r,c];
+    if(phase!=="placing") return;
+    const pb=$("playerBoard");
+    pb.querySelectorAll(".preview").forEach(el=>el.classList.remove("preview","bad"));
+    if(r===null || selectedShip<0) return;
+    const s=player.ships[selectedShip], cells=shipCells(r,c,s.len,horizontal), ok=canPlace(player,cells);
+    cells.forEach(([rr,cc])=>{ if(inBounds(rr,cc)){ const el=cellEl(pb,rr,cc); el.classList.add("preview"); if(!ok) el.classList.add("bad"); }});
+  }
+  function toggleRotate(){
+    horizontal=!horizontal; SFX.click();
+    $("rotateBtn").textContent=`Rotate (R / RMB): ${horizontal?"Horizontal":"Vertical"}`;
+    onPlayerHover(...hoverRC);
+  }
+
+  // ---------- Firing a line ----------
+  function fireLine(side, pts){
+    const result={fresh:[], hits:[], sunk:[]};
+    for(const [x,y] of pts){
+      const [r,c]=toRC(x,y);
+      if(side.shots[r][c]!==0) continue;
+      result.fresh.push([x,y]);
+      const si=side.grid[r][c];
+      if(si>=0){
+        side.shots[r][c]=2; const s=side.ships[si]; s.hits++;
+        result.hits.push([x,y]);
+        if(s.hits===s.len) result.sunk.push(s.name);
+      } else side.shots[r][c]=1;
+    }
+    return result;
+  }
+  const allSunk = side => side.ships.every(s=>s.hits===s.len);
+  const listPts = pts => pts.map(([x,y])=>pt(x,y)).join(", ");
+
+  const andList = a => a.length<2 ? a.join("") : a.slice(0,-1).join(", ")+(a.length>2?",":"")+" and "+a[a.length-1];
+  function describe(who, line, res){
+    let s=`${who} fired <b>${lineText(line)}</b> (slope ${slopeName(slopeKey(line))}): ${res.fresh.length} new point${res.fresh.length===1?"":"s"}, `;
+    s += res.hits.length ? `<b>${res.hits.length} hit${res.hits.length===1?"":"s"}</b> at ${listPts(res.hits)}.` : "no hits.";
+    const ships=andList(res.sunk.map(n=>`<b>${n}</b>`));
+    if(res.sunk.length) s+= mode==="pvp" ? ` ${who} sank ${who===NAMES[0]?NAMES[1]:NAMES[0]}'s ${ships}!`
+                                         : ` ${who==="You"?"You sank the enemy":"It sank your"} ${ships}!`;
+    return s;
+  }
+
+  // ---------- Slope rules (same for both players) ----------
+  const COOLDOWN = 5;   // a slope used on turn t is available again on turn t + COOLDOWN
+  let slopeLog = {player:{}, ai:{}};
+  let lineHistory = {player:[], ai:[]};          // every line fired: {text, hits}
+  let queueSeen = {player:{}, ai:{}};             // last slot each slope was drawn in (for the slide animation)
+  const turnNo = who => (who==="player"?playerLines:aiLines)+1;
+  function slopeCheck(who, L){
+    const key=slopeKey(L), rec=slopeLog[who][key], name=slopeName(key), t=turnNo(who);
+    if(!rec) return {ok:true};
+    const back=rec.last+COOLDOWN;
+    if(t<back) return {ok:false, short:`Slope ${name} is cooling down until turn ${back}.`,
+      long:`Slope ${name} is cooling down — you can use it again on turn ${back} (this is turn ${t}).`};
+    return {ok:true};
+  }
+  function recordSlope(who, L){
+    const key=slopeKey(L), rec=slopeLog[who][key]||(slopeLog[who][key]={uses:0,last:0});
+    rec.uses++; rec.last=turnNo(who);
+  }
+  function renderSlopeLog(){
+    const SLOTS = COOLDOWN-1;   // a slope sits in the queue for COOLDOWN-1 turns
+    const panel = (who, title) => {
+      const t=turnNo(who), seen=queueSeen[who], now={};
+      const slots=Array(SLOTS).fill("");
+      for(const [key,rec] of Object.entries(slopeLog[who])){
+        const left=rec.last+COOLDOWN-t;            // turns until free: 1..SLOTS while cooling
+        if(left<1 || left>SLOTS) continue;
+        const anim = seen[key]===undefined ? "enter" : seen[key]>left ? "slide" : "";
+        now[key]=left;
+        slots[left-1]=`<div class="sl ${anim}" title="Slope ${slopeName(key)} · used ${rec.uses} time${rec.uses===1?"":"s"} so far">m = ${slopeName(key)}</div>`;
+      }
+      queueSeen[who]=now;
+      const hist=lineHistory[who];
+      return `<div class="lbl"><b>${title}</b><span>turn ${t}</span></div>
+        <div class="queue">${slots.map(x=>`<div class="slot">${x}</div>`).join("")}</div>
+        <div class="slotlbl">${slots.map((_,i)=>`<span>free in ${i+1}</span>`).join("")}</div>
+        <div class="lbl"><b>Lines fired</b><span>${hist.length}</span></div>
+        <div class="history">${hist.length?hist.map((h,i)=>`<span class="ln"><i>${i+1}.</i>${h.text}${h.hits?`<b>✕${h.hits}</b>`:""}</span>`).join(""):`<span class="none">none yet</span>`}</div>`;
+    };
+    $("slopeLog").innerHTML = panel("player", mode==="pvp" ? `${meName()}'s slopes cooling down` : "Your slopes cooling down");
+    $("aiSlopeLog").innerHTML = panel("ai", `${oppName()}'s slopes cooling down`);
+  }
+
+  // live preview of the typed equation on the enemy board
+  let currentAim=null, showPreview=true;
+  const previewOn = () => showPreview && !isExpert();      // Expert always hides the preview
+  function syncPreviewToggle(){
+    const t=$("previewToggle"), ex=isExpert();
+    t.disabled=ex; t.checked=previewOn();
+    $("previewLbl").textContent = ex ? "Preview off (Expert)" : "Show preview";
+  }
+  try{ showPreview = localStorage.getItem("lineBattleshipPreview")!=="off"; }catch(e){}
+  function updatePreview(){
+    const info=$("eqInfo"), eb=$("enemyBoard"), myTurn=phase==="battle"&&turn==="player";
+    currentAim=null;
+    if(!myTurn){
+      $("fireBtn").disabled=true;
+      if(phase==="placing") info.textContent="Start the battle to fire.";
+      else if(phase==="battle") info.textContent= turn==="anim" ? "Firing…" : turn==="handoff" ? "Turn over — pass the device." : "Computer's turn…";
+      else info.textContent="Game over.";
+      return;
+    }
+    const raw=$("eqInput").value;
+    const p=parseEquation(raw);
+    if(!raw.trim()){ info.innerHTML="Type a line: y = mx + b or x = a"; $("fireBtn").disabled=true; drawAim(eb,lastPlayerLine,"fired-line",[]); return; }
+    if(p.error){ info.innerHTML=`<span class="bad">${p.error}</span>`; $("fireBtn").disabled=true; drawAim(eb,null); return; }
+    const L=p.line, sc=slopeCheck("player",L);
+    if(!sc.ok){ info.innerHTML=`<span class="bad">${sc.short}</span>`; $("fireBtn").disabled=false; drawAim(eb,lastPlayerLine,"fired-line",[]); return; }
+    const pts=linePoints(L);
+    const fresh=pts.filter(([x,y])=>{const [r,c]=toRC(x,y); return enemy.shots[r][c]===0;});
+    currentAim={...L,pts,fresh};
+    if(!previewOn()){
+      drawAim(eb,lastPlayerLine,"fired-line",[]);
+      info.innerHTML=`<span class="ok">${lineText(L)}</span> · ready to fire`;
+      $("fireBtn").disabled=false; return;
+    }
+    drawAim(eb,currentAim,"preview-line",pts.map(([x,y])=>{const [r,c]=toRC(x,y); return [x,y,enemy.shots[r][c]===0?"new":"old"];}));
+    const eq=lineText(L);
+    if(!pts.length) info.innerHTML=`<span class="bad">No whole-number points. Try another line.</span>`;
+    else if(!fresh.length) info.innerHTML=`<span class="bad">No new squares. Try another line.</span>`;
+    else info.innerHTML=`<span class="ok">${eq}</span> · ${pts.length} point${pts.length===1?"":"s"}, <b>${fresh.length} new</b>`;
+    $("fireBtn").disabled=false;   // still clickable so a bad line produces a clear warning
+  }
+
+  function playerFire(){
+    if(phase!=="battle"||turn!=="player") return;
+    const raw=$("eqInput").value, p=parseEquation(raw);
+    if(!raw.trim()){ setStatus(`<span class="warn">Type the equation of a line first.</span>`); return; }
+    if(p.error){ setStatus(`<span class="warn">${p.error}</span>`); return; }
+    const sc=slopeCheck("player",p.line);
+    if(!sc.ok){ SFX.wrong(); setStatus(`<span class="warn">${sc.long}</span> Choose a different slope.`); $("eqInput").select(); return; }
+    if(!currentAim || !currentAim.fresh.length){
+      SFX.wrong(); setStatus(`<span class="warn">${lineText(p.line)} wouldn't hit any new squares.</span> Choose another line.`);
+      $("eqInfo").innerHTML=`<span class="bad">No new squares. Try another line.</span>`;
+      $("eqInput").select(); return;
+    }
+    recordSlope("player",p.line);
+    playerLines++;
+    const line={...p.line,pts:currentAim.pts};
+    $("eqInput").value="";
+    turn="anim"; render(); SFX.noise(.9,{filter:'bandpass',freq:500,to:3000,vol:.14});
+    setStatus(`${meName()} ${mode==="pvp"?"fires":"fire"} <b>${lineText(line)}</b>…`);
+    animateLine($("enemyBoard"), line, "fired-line", "new", ()=>{
+      const res=fireLine(enemy,line.pts);
+      lineHistory.player.push({text:lineText(line), hits:res.hits.length});
+      res.sunk.length?SFX.sink():res.hits.length?SFX.hit():SFX.splash();
+      lastPlayerLine=line;
+      const msg=describe(meName(),line,res);
+      if(allSunk(enemy)){ render(); updateStats(); return endGame(true, msg); }
+      if(mode==="pvp"){
+        lastMsg=msg; turn="handoff";
+        setStatus(msg+`<br>Press <b>End turn</b> and pass the device to ${oppName()}.`);
+        $("passBtn").textContent=`End turn — pass to ${oppName()}`; $("passBtn").style.display="";
+        render(); updateStats(); $("passBtn").focus(); return;
+      }
+      turn="ai"; setStatus(msg+"<br>Computer is choosing a line…"); render(); updateStats();
+      setTimeout(aiTurn, 700);
+    });
+  }
+
+  // ---------- Computer opponent ----------
+  // Candidate lines: slopes p/q with |p|,q ≤ 4, through every grid point
+  const CANDIDATES = (() => {
+    const out=[], seen=new Set();
+    for(let q=1;q<=4;q++) for(let p=-4;p<=4;p++){
+      if(gcd(p,q)!==1) continue;          // p = 0 only survives with q = 1: horizontal lines
+      const m=frac(p,q);
+      for(let x0=-H;x0<=H;x0++) for(let y0=-H;y0<=H;y0++){
+        const b=frac(y0*q-p*x0, q), key=`${m.n}/${m.d}|${b.n}/${b.d}`;
+        if(seen.has(key)) continue; seen.add(key);
+        const L={v:false,m,b}; out.push({...L,pts:linePoints(L)});
+      }
+    }
+    for(let c=-H;c<=H;c++){ const L={v:true,c:frac(c,1)}; out.push({...L,pts:linePoints(L)}); }
+    return out;
+  })();
+
+  function aiPick(){
+    const diff=$("difficulty").value;
+    const unshot=(x,y)=>{const [r,c]=toRC(x,y); return player.shots[r][c]===0;};
+    const withFresh=CANDIDATES.map(L=>({...L,fresh:L.pts.filter(([x,y])=>unshot(x,y))})).filter(L=>L.fresh.length);
+    let valid=withFresh.filter(L=>slopeCheck("ai",L).ok);
+    if(!valid.length) valid=withFresh;   // safety net; with 24 slopes this shouldn't happen
+    if(diff==="easy") return rand(valid);
+
+    const isSunkCell=(r,c)=>{const i=player.grid[r][c]; return i>=0 && player.ships[i].hits===player.ships[i].len;};
+    const liveHits=[];
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(player.shots[r][c]===2 && !isSunkCell(r,c)) liveHits.push([r,c]);
+    const remaining=player.ships.filter(s=>s.hits<s.len).map(s=>s.len);
+
+    // probability that each unshot square holds a ship (what the AI could legitimately know)
+    const score=Array.from({length:N},()=>Array(N).fill(0));
+    const blocked=(r,c)=>player.shots[r][c]===1 || isSunkCell(r,c);
+    const liveSet=new Set(liveHits.map(([r,c])=>r*N+c));
+    for(const len of remaining) for(const h of [true,false]) for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+      const cells=shipCells(r,c,len,h);
+      if(!cells.every(([rr,cc])=>inBounds(rr,cc)&&!blocked(rr,cc))) continue;
+      const covered=cells.filter(([rr,cc])=>liveSet.has(rr*N+cc)).length;
+      if(liveHits.length && covered===0) continue;
+      const w=liveHits.length?Math.pow(12,covered):1;
+      for(const [rr,cc] of cells) if(player.shots[rr][cc]===0) score[rr][cc]+=w;
+    }
+    const value=L=>L.fresh.reduce((a,[x,y])=>{const [r,c]=toRC(x,y); return a+score[r][c];},0);
+
+    if(diff==="normal"){
+      // pick the single most promising square, then any line through it
+      let best=-1, cells=[];
+      for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(player.shots[r][c]===0){
+        if(score[r][c]>best){best=score[r][c];cells=[[r,c]];} else if(score[r][c]===best) cells.push([r,c]);
+      }
+      const [r,c]=rand(cells), x=c-H, y=H-r;
+      const through=valid.filter(L=>L.fresh.some(([a,b])=>a===x&&b===y));
+      return rand(through.length?through:valid);
+    }
+    // hard: the line that covers the most total probability
+    let best=-1, picks=[];
+    for(const L of valid){ const v=value(L); if(v>best){best=v;picks=[L];} else if(v===best) picks.push(L); }
+    return rand(picks);
+  }
+
+  function aiTurn(){
+    if(phase!=="battle") return;
+    const line=aiPick();
+    recordSlope("ai",line);
+    aiLines++;
+    renderSlopeLog();
+    SFX.noise(.9,{filter:'bandpass',freq:500,to:3000,vol:.14});
+    setStatus(`Computer fires <b>${lineText(line)}</b>…`);
+    animateLine($("playerBoard"), line, "ai-line", "ai", ()=>{
+      const res=fireLine(player,line.pts);
+      lineHistory.ai.push({text:lineText(line), hits:res.hits.length});
+      res.sunk.length?SFX.sink():res.hits.length?SFX.hit():SFX.splash();
+      lastAiLine=line;
+      const msg=describe("Computer",line,res);
+      if(allSunk(player)){ render(); updateStats(); return endGame(false, msg); }
+      turn="player"; setStatus(msg+"<br><b>Your turn</b> — type a line and fire."); render(); updateStats();
+      $("eqInput").focus();
+    });
+  }
+
+  function endGame(won, msg){
+    phase="over"; render(); setTimeout(won?SFX.win:SFX.lose,700);
+    if(mode==="pvp"){
+      const w=meName(), l=oppName();
+      setStatus(msg+`<br><b>${w} wins!</b> ${l}'s entire fleet is sunk.`);
+      $("overTitle").textContent=`${w} wins!`; $("overTitle").style.color="var(--good)";
+      $("overText").textContent=`${w} sank ${l}'s fleet with ${playerLines} line${playerLines===1?"":"s"}. ${l} had ${player.ships.filter(s=>s.hits<s.len).length} ship(s) still afloat.`;
+    } else {
+    setStatus(msg+"<br>"+(won?"<b>Victory!</b> You sank the entire enemy fleet.":"<b>Defeat.</b> The computer sank your fleet."));
+    $("overTitle").textContent=won?"Victory!":"Defeat";
+    $("overTitle").style.color=won?"var(--good)":"var(--hit)";
+    $("overText").textContent=won
+      ? `You won with ${playerLines} line${playerLines===1?"":"s"}. The computer still had ${player.ships.filter(s=>s.hits<s.len).length} ship(s) afloat.`
+      : `The computer won with ${aiLines} lines. Enemy ships still afloat are now revealed.`;
+    }
+    $("passBtn").style.display="none";
+    $("overlay").style.display="flex";
+    $("newBtn").style.display="";
+  }
+
+  // ---------- Setup ----------
+  let lastMsg="";
+  // Pass and play: swap every per-player value so the current player always sits "on the left"
+  function swapSeats(){
+    [player,enemy]=[enemy,player];
+    [playerLines,aiLines]=[aiLines,playerLines];
+    [lastPlayerLine,lastAiLine]=[lastAiLine,lastPlayerLine];
+    slopeLog={player:slopeLog.ai, ai:slopeLog.player};
+    lineHistory={player:lineHistory.ai, ai:lineHistory.player};
+    queueSeen={player:queueSeen.ai, ai:queueSeen.player};
+    cur=1-cur;
+  }
+  function showCover(title, text, btnText, then){
+    $("coverTitle").textContent=title; $("coverText").textContent=text; $("coverBtn").textContent=btnText;
+    $("cover").style.display="flex"; $("coverBtn").focus();
+    const myGame=gameId;
+    $("coverBtn").onclick=()=>{ $("cover").style.display="none"; if(myGame===gameId) then(); };
+  }
+  function syncModeControls(){
+    $("diffWrap").style.display = mode==="cpu" ? "" : "none";
+    $("pvpWrap").style.display  = mode==="pvp" ? "" : "none";
+  }
+
+  function newGame(){
+    gameId++;
+    mode=$("mode").value; cur=0; syncModeControls();
+    $("cover").style.display="none"; $("passBtn").style.display="none";
+    player=makeSide(); enemy=makeSide();
+    if(mode==="cpu") randomize(enemy);
+    phase="placing"; horizontal=true; selectedShip=0; turn="player";
+    aiLines=0; playerLines=0; lastPlayerLine=null; lastAiLine=null; slopeLog={player:{}, ai:{}}; lineHistory={player:[], ai:[]}; queueSeen={player:{}, ai:{}};
+    $("eqInput").value="";
+    $("rotateBtn").textContent="Rotate (R / RMB): Horizontal";
+    ["rotateBtn","randomBtn","clearBtn","startBtn"].forEach(id=>$(id).style.display="");
+    ["mode","difficulty","pvpLevel"].forEach(id=>$(id).disabled=false);
+    $("newBtn").style.display="none";
+    $("overlay").style.display="none";
+    $("hint").style.display="";
+    setStatus(`${mode==="pvp"?"<b>Player 1</b>: place":"Place"} your <b>${player.ships[0].name}</b> (${player.ships[0].len} squares). Or hit <b>Random placement</b>.`);
+    render(); updateStats();
+  }
+  function startBattle(){
+    if(!player.ships.every(s=>s.placed)) return;
+    if(mode==="pvp" && cur===0 && phase==="placing"){
+      // Player 1 is done placing: hide the board and hand over to Player 2
+      SFX.place();
+      showCover("Player 2: place your fleet", "Player 1, pass the device to Player 2 and don't peek!", "I'm Player 2 — start placing", ()=>{
+        swapSeats(); selectedShip=0; horizontal=true;
+        $("rotateBtn").textContent="Rotate (R / RMB): Horizontal";
+        setStatus(`<b>Player 2</b>: place your <b>${player.ships[0].name}</b> (${player.ships[0].len} squares). Or hit <b>Random placement</b>.`);
+        render(); updateStats();
+      });
+      return;
+    }
+    if(mode==="pvp" && cur===1 && phase==="placing"){
+      showCover("Player 1's turn", "Both fleets are placed. Player 2, pass the device to Player 1.", "I'm Player 1 — start the battle", ()=>{
+        swapSeats(); beginBattle();
+      });
+      return;
+    }
+    beginBattle();
+  }
+  function beginBattle(){
+    phase="battle"; turn="player"; selectedShip=-1; SFX.start();
+    ["rotateBtn","randomBtn","clearBtn","startBtn"].forEach(id=>$(id).style.display="none");
+    ["mode","difficulty","pvpLevel"].forEach(id=>$(id).disabled=true);
+    $("newBtn").style.display="";
+    $("hint").style.display="none";
+    $("playerBoard").querySelectorAll(".preview").forEach(el=>el.classList.remove("preview","bad"));
+    setStatus(mode==="pvp" ? "Battle stations! <b>Player 1's turn</b> — type the equation of a line and press Fire."
+                           : "Battle stations! <b>Your turn</b> — type the equation of a line and press Fire.");
+    render(); updateStats();
+    $("eqInput").focus();
+  }
+
+  buildBoard($("playerBoard"), onPlayerCellClick, onPlayerHover);
+  buildBoard($("enemyBoard"), null, null);
+
+  $("eqInput").addEventListener("input", updatePreview);
+  $("previewToggle").addEventListener("change", e=>{
+    if(isExpert()){ syncPreviewToggle(); return; }
+    showPreview=e.target.checked;
+    try{ localStorage.setItem("lineBattleshipPreview", showPreview?"on":"off"); }catch(err){}
+    updatePreview();
+  });
+  // no <form>: sandboxed frames block form submission, so wire the button and Enter key directly
+  $("fireBtn").addEventListener("click", playerFire);
+  $("eqInput").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); playerFire(); } });
+  $("rotateBtn").onclick=toggleRotate;
+  $("randomBtn").onclick=()=>{ randomize(player); SFX.place(); selectedShip=-1; setStatus("Fleet ready! Press <b>Start battle</b> — or click a ship to move it."); render(); };
+  $("clearBtn").onclick=()=>{ player=makeSide(); selectedShip=0; setStatus(`Place your <b>${player.ships[0].name}</b> (${player.ships[0].len} squares).`); render(); };
+  $("startBtn").onclick=startBattle;
+  $("passBtn").onclick=()=>{
+    if(turn!=="handoff") return;
+    $("passBtn").style.display="none";
+    const next=oppName(), prev=meName();
+    showCover(`${next}'s turn`, `${prev}, pass the device to ${next} and look away.`, `I'm ${next} — show my boards`, ()=>{
+      swapSeats(); turn="player";
+      setStatus(lastMsg+`<br><b>${meName()}'s turn</b> — type a line and fire.`);
+      render(); updateStats(); $("eqInput").focus();
+    });
+  };
+  $("mode").addEventListener("change", newGame);                 // switching players restarts placement
+  $("pvpLevel").addEventListener("change", ()=>render());
+  $("difficulty").addEventListener("change", ()=>render());
+  $("newBtn").onclick=newGame;
+  $("playAgain").onclick=newGame;
+  $("playerBoard").addEventListener("contextmenu",e=>{ if(phase==="placing"){ e.preventDefault(); toggleRotate(); } });
+  document.addEventListener("keydown",e=>{
+    if((e.key==="r"||e.key==="R") && phase==="placing" && document.activeElement!==$("eqInput") && $("cover").style.display!=="flex") toggleRotate();
+  });
+
+  newGame();
+
+  // expose pure helpers for testing
+  window.__lineBattleship = {parseEquation, linePoints, lineText, slopeKey, CANDIDATES, slopeLog: () => slopeLog};
+})();
+</script>
+</body>
+</html>

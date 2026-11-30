@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guess the Correlation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lively classroom game, quick rounds, clear feedback
+   IDEA: a sheet of graph paper clipped to a scoreboard
+   PICTURE: the 50-point scatter plot itself, large, on a gridded sheet
+   COLOUR and TYPE: pen blue dominant, white paper, highlighter yellow accent; Lexend throughout
+   LAYOUT: modest title + scoreboard, mode switch, plot left with answer buttons right, stacked on narrow screens */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2fb,#0b1430);--paper:light-dark(#ffffff,#121d40);--ink:light-dark(#121a2e,#eef2ff);
+--soft:light-dark(#5a6684,#a9b4d6);--grid:light-dark(#dfe6f6,#1e2b55);--grid2:light-dark(#c4d0ee,#2a3a6c);
+--blue:light-dark(#1f4fd1,#7aa2ff);--onblue:light-dark(#fff,#0b1430);--hi:#ffd23f;--ok:light-dark(#11865a,#4fd69c);--bad:light-dark(#c8283a,#ff7a86);
+--line:light-dark(#d5ddef,#27356a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Lexend,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(16px,3vw,36px) max(4vw,14px) 40px}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:14px 24px;margin-bottom:16px}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+h1 i{font-style:normal;background:linear-gradient(transparent 58%,var(--hi) 58%);padding:0 .08em;color:#121a2e}
+.sub{margin:6px 0 0;color:var(--soft);font-size:15px}
+.board{display:flex;flex-wrap:wrap;gap:8px}
+.stat{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 14px;min-width:84px}
+.stat b{display:block;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat span{font-size:13px;color:var(--soft)}
+.stat.main{background:var(--blue);border-color:var(--blue);color:var(--onblue)}.stat.main span{color:inherit;opacity:.85}
+.modebar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:16px}
+.modes{display:flex;flex-wrap:wrap;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px}
+.mode{font:600 15px Lexend,sans-serif;min-height:44px;padding:0 16px;border:0;border-radius:10px;background:transparent;color:var(--ink);cursor:pointer}
+.mode[aria-pressed=true]{background:var(--blue);color:var(--onblue)}
+.mode:hover:not([aria-pressed=true]){background:var(--grid)}
+.modedesc{font-size:14px;color:var(--soft)}
+.game{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;align-items:stretch}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 10px 30px -18px #1f4fd155}
+.fig{position:relative;aspect-ratio:1/1;max-height:70vh;margin:0 auto;width:100%}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.cap{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--soft);padding:8px 4px 0}
+.side{display:flex;flex-direction:column;gap:14px}
+.q{font-size:20px;font-weight:700;margin:0}
+.q small{display:block;font-size:14px;font-weight:400;color:var(--soft);margin-top:2px}
+.tag{display:inline-block;font-size:13px;font-weight:600;background:var(--hi);color:#121a2e;border-radius:8px;padding:2px 9px;margin-bottom:6px}
+.tag[hidden]{display:none}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opts.n5{grid-template-columns:repeat(4,1fr)}.opts.n5 .opt{grid-column:span 2}.opts.n5 .opt:last-child{grid-column:2/span 2}
+.opt{font:700 clamp(22px,2.8vw,30px)/1 Lexend,sans-serif;font-variant-numeric:tabular-nums;min-height:78px;border-radius:14px;
+ border:2px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;position:relative;transition:transform .12s,border-color .12s}
+.opt:hover:not(:disabled){border-color:var(--blue);transform:translateY(-2px)}
+.opt:focus-visible,.btn:focus-visible,.mode:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.opt kbd{position:absolute;top:7px;left:9px;font:500 12px Lexend,sans-serif;color:var(--soft)}
+.opt.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.opt.ok kbd,.opt.bad kbd{color:#ffffffcc}
+.opt:disabled{cursor:default}.opt.dim{opacity:.45}
+.fb{min-height:76px;border-radius:14px;padding:12px 14px;background:var(--paper);border:1px solid var(--line);font-size:16px}
+.fb strong{display:block;font-size:19px}
+.fb.ok{border-color:var(--ok)}.fb.ok strong{color:var(--ok)}
+.fb.bad{border-color:var(--bad)}.fb.bad strong{color:var(--bad)}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.btn{font:600 16px Lexend,sans-serif;min-height:48px;padding:0 20px;border-radius:12px;border:2px solid var(--blue);cursor:pointer;background:var(--blue);color:var(--onblue)}
+.btn.ghost{background:transparent;color:var(--blue)}
+.btn:disabled{opacity:.4;cursor:default}
+label.tog{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--soft);min-height:44px;cursor:pointer}
+label.tog input{width:20px;height:20px;accent-color:var(--blue)}
+.hist h2{font-size:15px;font-weight:600;margin:0 0 8px;color:var(--soft)}
+.dots{display:flex;flex-wrap:wrap;gap:6px}
+.dot{font:600 12px Lexend,sans-serif;font-variant-numeric:tabular-nums;padding:4px 7px;border-radius:8px;color:#fff;white-space:nowrap}
+.dot.ok{background:var(--ok)}.dot.bad{background:var(--bad)}.dot.sign{box-shadow:inset 0 -3px 0 var(--hi)}
+.empty{font-size:14px;color:var(--soft)}
+.help{margin-top:22px;font-size:14px;color:var(--soft);max-width:75ch}
+@media(max-width:760px){.game{grid-template-columns:minmax(0,1fr)}.fig{max-height:none}}
+@media(max-width:420px){.mode{padding:0 11px;font-size:14px}}
+@media(prefers-reduced-motion:reduce){.opt{transition:none}.pt{animation:none!important}}
+@keyframes pop{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
+.pt{transform-box:fill-box;transform-origin:center;animation:pop .35s ease-out both}
+</style>
+<style>#sfxBtn{position:fixed;right:12px;bottom:12px;z-index:9999;width:44px;height:44px;border-radius:50%;border:0;background:rgba(20,24,32,.72);color:#fff;font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;box-shadow:0 4px 12px rgba(0,0,0,.25)}#sfxBtn:hover{background:rgba(20,24,32,.9)}#sfxBtn:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}</style>
+<script>
+/* Simple sound effects (Web Audio, no files). Toggle with the speaker button, bottom right. */
+window.SFX=(()=>{let ctx=null,muted=false;try{muted=localStorage.getItem('sfx-muted')==='1'}catch(e){}
+const ac=()=>{try{if(!ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;ctx=new A()}if(ctx.state==='suspended')ctx.resume();return ctx}catch(e){return null}};
+['pointerdown','keydown'].forEach(t=>addEventListener(t,()=>{if(!muted)ac()},{capture:true,passive:true}));
+function tone(f,d,o={}){if(muted)return;const c=ac();if(!c)return;try{const t=c.currentTime+(o.at||0),osc=c.createOscillator(),g=c.createGain();osc.type=o.type||'sine';osc.frequency.setValueAtTime(f,t);if(o.to)osc.frequency.exponentialRampToValueAtTime(o.to,t+d);const v=o.vol==null?.18:o.vol;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);osc.connect(g).connect(c.destination);osc.start(t);osc.stop(t+d+.03)}catch(e){}}
+function noise(d,o={}){if(muted)return;const c=ac();if(!c)return;try{const t=c.currentTime+(o.at||0),n=Math.ceil(c.sampleRate*d),b=c.createBuffer(1,n,c.sampleRate),ch=b.getChannelData(0);for(let i=0;i<n;i++)ch[i]=Math.random()*2-1;const s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=b;fl.type=o.filter||'lowpass';fl.frequency.setValueAtTime(o.freq||1500,t);if(o.to)fl.frequency.exponentialRampToValueAtTime(o.to,t+d);const v=o.vol==null?.3:o.vol;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl).connect(g).connect(c.destination);s.start(t);s.stop(t+d+.03)}catch(e){}}
+const seq=(notes,step,o={})=>notes.forEach((f,i)=>f&&tone(f,o.d||step*1.6,{...o,at:(o.at||0)+i*step}));
+const P={
+ click:()=>tone(900,.04,{type:'square',vol:.05}),
+ tap:()=>tone(520,.07,{type:'triangle',vol:.14}),
+ select:()=>tone(660,.08,{type:'triangle',vol:.13,to:880}),
+ place:()=>{tone(220,.09,{type:'triangle',vol:.22,to:140});noise(.05,{freq:2500,vol:.12})},
+ capture:()=>{noise(.12,{freq:3000,to:600,vol:.3});tone(180,.12,{type:'triangle',vol:.2,to:90})},
+ correct:()=>seq([660,880],.09,{type:'triangle',vol:.16}),
+ wrong:()=>tone(220,.28,{type:'sawtooth',vol:.08,to:150}),
+ splash:()=>noise(.35,{freq:1800,to:300,vol:.28}),
+ hit:()=>{noise(.45,{freq:900,to:120,vol:.45});tone(110,.4,{vol:.35,to:45})},
+ sink:()=>{noise(.9,{freq:700,to:80,vol:.45});seq([392,330,262,196],.14,{type:'sawtooth',vol:.06})},
+ boom:()=>{noise(.8,{freq:1200,to:60,vol:.55});tone(90,.7,{vol:.4,to:30})},
+ win:()=>seq([523,659,784,1047],.11,{type:'triangle',vol:.16,d:.22}),
+ lose:()=>seq([392,330,262],.18,{type:'triangle',vol:.14,d:.3}),
+ flag:()=>tone(1200,.06,{type:'square',vol:.05,to:1600}),
+ unflag:()=>tone(1400,.06,{type:'square',vol:.05,to:900}),
+ dice:()=>{for(let i=0;i<5;i++)noise(.04,{freq:4000,filter:'bandpass',vol:.4,at:i*.06+Math.random()*.02})},
+ check:()=>seq([880,880],.12,{type:'square',vol:.06,d:.08}),
+ start:()=>seq([440,660],.08,{type:'triangle',vol:.13}),
+ build:()=>{tone(300,.08,{type:'square',vol:.07});tone(450,.1,{type:'square',vol:.07,at:.08})},
+ coin:()=>seq([988,1319],.07,{type:'square',vol:.07,d:.12})
+};
+let btn;function sync(){if(btn){btn.textContent=muted?'🔇':'🔊';btn.setAttribute('aria-label',muted?'Sound off. Turn sound on':'Sound on. Turn sound off');btn.title=muted?'Sound off':'Sound on'}}
+function mount(){btn=document.createElement('button');btn.id='sfxBtn';btn.type='button';btn.addEventListener('click',e=>{e.stopPropagation();muted=!muted;try{localStorage.setItem('sfx-muted',muted?'1':'0')}catch(_){}sync();if(!muted)P.tap()});btn.addEventListener('keydown',e=>e.stopPropagation());document.body.appendChild(btn);sync()}
+document.readyState==='loading'?document.addEventListener('DOMContentLoaded',mount):mount();
+return Object.assign({tone,noise},P);})();
+</script>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div>
+  <h1>Guess the <i>correlation</i></h1>
+  <p class="sub">50 points, one hidden r. Pick the correlation coefficient that made this scatter plot.</p>
+ </div>
+ <div class="board" aria-live="polite">
+  <div class="stat main"><b id="sScore">0 / 0</b><span>Score</span></div>
+  <div class="stat"><b id="sAcc">–</b><span>Accuracy</span></div>
+  <div class="stat"><b id="sStreak">0</b><span>Streak</span></div>
+  <div class="stat"><b id="sBest">0</b><span>Best streak</span></div>
+  <div class="stat"><b id="sSign">0 / 0</b><span>Sign checks</span></div>
+ </div>
+</header>
+
+<div class="modebar">
+ <div class="modes" role="group" aria-label="Difficulty" id="modes">
+  <button class="mode" data-m="beginner" aria-pressed="false">Beginner</button>
+  <button class="mode" data-m="easy" aria-pressed="false">Easy</button>
+  <button class="mode" data-m="medium" aria-pressed="true">Medium</button>
+  <button class="mode" data-m="hard" aria-pressed="false">Hard</button>
+  <button class="mode" data-m="impossible" aria-pressed="false">Impossible</button>
+ </div>
+ <span class="modedesc" id="modeDesc"></span>
+</div>
+
+<div class="game">
+ <div class="sheet">
+  <div class="fig" id="fig"><svg id="plot" role="img" aria-label="Scatter plot of 50 points"></svg></div>
+  <div class="cap"><span id="roundLbl">Round 1</span><span>n = 50</span></div>
+ </div>
+ <div class="side">
+  <div><span class="tag" id="signTag" hidden>Sign check</span>
+  <p class="q" id="qText">What is r?<small>Choose one — press the number keys on the keyboard.</small></p></div>
+  <div class="opts" id="opts"></div>
+  <div class="fb" id="fb"></div>
+  <div class="row">
+   <button class="btn" id="next" disabled>Next plot →</button>
+   <button class="btn ghost" id="reset">Reset score</button>
+  </div>
+  <label class="tog"><input type="checkbox" id="showLine" checked> Show line of best fit after each guess</label>
+  <div class="hist"><h2>Recent rounds in this mode (answer shown, yellow edge = sign check)</h2><div class="dots" id="dots"></div></div>
+ </div>
+</div>
+<p class="help">How it works: each round picks r and builds 50 points whose sample correlation is exactly that value. In Beginner, Easy, Medium and Hard, r is one of −1.0, −0.9, …, 1.0; in Impossible it moves in steps of 0.05. The choices are evenly spaced and always include the answer. Every 4 to 6 rounds a sign check appears: the choices come in matching positive and negative pairs (like −0.6, −0.4, 0.4, 0.6), so the direction of the trend is what matters. Each mode keeps its own score. Press Enter for the next plot.</p>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const svg=$('plot'),optsEl=$('opts'),fb=$('fb'),nextBtn=$('next');
+// all values in hundredths: grid = step of possible answers, gap = spacing of choices, n = number of choices
+const MODES={
+ beginner:{grid:10,gap:40,n:4,dp:1,desc:'4 choices, 0.4 apart'},
+ easy:{grid:10,gap:30,n:4,dp:1,desc:'4 choices, 0.3 apart'},
+ medium:{grid:10,gap:20,n:4,dp:1,desc:'4 choices, 0.2 apart'},
+ hard:{grid:10,gap:10,n:5,dp:1,desc:'5 choices, 0.1 apart'},
+ impossible:{grid:5,gap:5,n:6,dp:2,desc:'r in steps of 0.05, 6 choices 0.05 apart'}
+};
+let saved={};try{saved=JSON.parse(localStorage.getItem('gtc-best2')||'{}')||{}}catch(e){}
+const stats={};for(const m in MODES)stats[m]={score:0,played:0,streak:0,best:+saved[m]||0,sOk:0,sN:0,hist:[]};
+const st={mode:'medium',round:0,ans:0,choices:[],pts:[],done:false,sign:false,nextCheck:4+Math.floor(Math.random()*3)};
+const M=()=>MODES[st.mode],S=()=>stats[st.mode];
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+
+const fmt=h=>(h<0?'−':'')+(Math.abs(h)/100).toFixed(M().dp);
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const center=a=>{const m=a.reduce((s,v)=>s+v,0)/a.length;return a.map(v=>v-m)};
+const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+const unit=a=>{const sd=Math.sqrt(dot(a,a)/a.length);return a.map(v=>v/sd)};
+
+function makePoints(h){
+ const n=50,r=h/100;
+ let x=center(Array.from({length:n},gauss)),z=center(Array.from({length:n},gauss));
+ const k=dot(z,x)/dot(x,x);z=z.map((v,i)=>v-k*x[i]);
+ x=unit(x);z=unit(z);
+ const c=Math.sqrt(Math.max(0,1-r*r));
+ return x.map((v,i)=>[v,r*v+c*z[i]]);
+}
+function normalChoices(a,{gap,n}){
+ const span=gap*(n-1),ks=[];
+ for(let k=0;k<n;k++){const s=a-gap*k;if(s>=-100&&s+span<=100)ks.push(k)}
+ const s=a-gap*ks[ri(0,ks.length-1)];
+ return Array.from({length:n},(_,i)=>s+gap*i);
+}
+function signChoices(a,{gap}){
+ const m=Math.abs(a),pairs=[];
+ if(m+gap<=100)pairs.push([m,m+gap]);
+ if(m-gap>0)pairs.push([m-gap,m]);
+ const [lo,hi]=pairs[ri(0,pairs.length-1)];
+ return [-hi,-lo,lo,hi];
+}
+function pickAnswer(sign){
+ const g=M().grid,top=100/g;
+ let a;do{a=ri(-top,top)*g}while(sign&&a===0);
+ return a;
+}
+
+function draw(){
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H||!st.pts.length)return;
+ const pad=Math.max(18,W*.06),pw=W-2*pad,ph=H-2*pad;
+ const ext=a=>{const lo=Math.min(...a),hi=Math.max(...a),m=(hi-lo)*.08||1;return[lo-m,hi+m]};
+ const [x0,x1]=ext(st.pts.map(p=>p[0])),[y0,y1]=ext(st.pts.map(p=>p[1]));
+ const X=v=>pad+(v-x0)/(x1-x0)*pw,Y=v=>pad+ph-(v-y0)/(y1-y0)*ph;
+ let g='';const N=20;
+ for(let i=0;i<=N;i++){const gx=pad+pw*i/N,gy=pad+ph*i/N,cl=i%5?'var(--grid)':'var(--grid2)';
+  g+=`<line x1="${gx}" y1="${pad}" x2="${gx}" y2="${pad+ph}" stroke="${cl}"/><line x1="${pad}" y1="${gy}" x2="${pad+pw}" y2="${gy}" stroke="${cl}"/>`}
+ g+=`<line x1="${pad}" y1="${pad}" x2="${pad}" y2="${pad+ph}" stroke="var(--ink)" stroke-width="2"/><line x1="${pad}" y1="${pad+ph}" x2="${pad+pw}" y2="${pad+ph}" stroke="var(--ink)" stroke-width="2"/>`;
+ g+=`<text x="${pad+pw}" y="${pad+ph+15}" text-anchor="end" font-size="12" fill="var(--soft)" font-family="Lexend">x</text><text x="${pad-8}" y="${pad+4}" text-anchor="end" font-size="12" fill="var(--soft)" font-family="Lexend">y</text>`;
+ if(st.done&&$('showLine').checked){
+  const r=st.ans/100;
+  g+=`<defs><clipPath id="clp"><rect x="${pad}" y="${pad}" width="${pw}" height="${ph}"/></clipPath></defs><line clip-path="url(#clp)" x1="${X(x0)}" y1="${Y(r*x0)}" x2="${X(x1)}" y2="${Y(r*x1)}" stroke="var(--hi)" stroke-width="5" stroke-linecap="round" opacity=".9"/>`;
+ }
+ const rad=Math.max(4,Math.min(7,W/80));
+ g+=st.pts.map((p,i)=>`<circle class="pt" style="${st.animate?`animation-delay:${i*8}ms`:'animation:none'}" cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="${rad}" fill="var(--blue)" fill-opacity=".8" stroke="var(--paper)" stroke-width="1.2"/>`).join('');
+ svg.innerHTML=g;st.animate=false;
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+function renderOpts(pick){
+ optsEl.className='opts n'+st.choices.length;
+ optsEl.innerHTML=st.choices.map((c,i)=>{
+  let cls='opt';
+  if(st.done){if(c===st.ans)cls+=' ok';else if(c===pick)cls+=' bad';else cls+=' dim'}
+  return `<button class="${cls}" data-v="${c}" ${st.done?'disabled':''}><kbd>${i+1}</kbd>${fmt(c)}</button>`}).join('');
+}
+function renderBoard(){
+ const s=S();
+ $('sScore').textContent=`${s.score} / ${s.played}`;
+ $('sAcc').textContent=s.played?Math.round(100*s.score/s.played)+'%':'–';
+ $('sStreak').textContent=s.streak;$('sBest').textContent=s.best;
+ $('sSign').textContent=`${s.sOk} / ${s.sN}`;
+ $('dots').innerHTML=s.hist.length?s.hist.slice(-24).map(h=>`<span class="dot ${h.ok?'ok':'bad'}${h.sign?' sign':''}">${fmt(h.a)}</span>`).join(''):'<span class="empty">No rounds yet.</span>';
+ $('modeDesc').textContent=M().desc;
+ for(const b of document.querySelectorAll('.mode'))b.setAttribute('aria-pressed',b.dataset.m===st.mode);
+}
+function describe(h){
+ const a=Math.abs(h);
+ if(h===0)return'No linear relationship at all.';
+ const dir=h>0?'positive':'negative';
+ if(a===100)return`A perfect ${dir} line — every point sits on it.`;
+ const s=a>=80?'strong':a>=50?'moderate':a>=30?'weak':'very weak';
+ return`A ${s} ${dir} relationship.`;
+}
+function newRound(advance=true){
+ st.done=false;
+ if(advance){st.round++;st.sign=st.round>=st.nextCheck;if(st.sign)st.nextCheck=st.round+ri(4,6)}
+ st.ans=pickAnswer(st.sign);
+ st.pts=makePoints(st.ans);
+ st.choices=st.sign?signChoices(st.ans,M()):normalChoices(st.ans,M());
+ st.animate=true;
+ $('roundLbl').textContent='Round '+st.round;
+ $('signTag').hidden=!st.sign;
+ $('qText').innerHTML=st.sign?'Positive or negative?<small>Two choices of each sign — read the direction of the trend.</small>'
+  :'What is r?<small>Choose one — press the number keys on the keyboard.</small>';
+ fb.className='fb';
+ fb.innerHTML=st.sign?'<strong>Sign check</strong>Does y go up or down as x increases?'
+  :'<strong>Make your guess</strong>Look at the direction and how tightly the points hug a line.';
+ nextBtn.disabled=true;renderOpts();draw();
+}
+function guess(v){
+ if(st.done)return;
+ const s=S();st.done=true;s.played++;
+ const ok=v===st.ans,signOk=Math.sign(v)===Math.sign(st.ans);
+ if(ok){s.score++;s.streak++;if(s.streak>s.best){s.best=s.streak;saved[st.mode]=s.best;try{localStorage.setItem('gtc-best2',JSON.stringify(saved))}catch(e){}}}
+ else s.streak=0;
+ if(st.sign){s.sN++;if(signOk)s.sOk++}
+ s.hist.push({a:st.ans,ok,sign:st.sign});
+ let extra=describe(st.ans);
+ if(st.sign&&!ok)extra=signOk?`Right direction (${st.ans>0?'positive':'negative'}), wrong strength. ${extra}`:`Wrong direction — this trend is ${st.ans>0?'positive':'negative'}. ${extra}`;
+ fb.className='fb '+(ok?'ok':'bad');
+ if(ok&&s.streak>0&&s.streak%5===0)SFX.win();else if(ok)SFX.correct();else SFX.wrong();
+ fb.innerHTML=ok?`<strong>Correct! r = ${fmt(st.ans)}</strong>${extra}`
+  :`<strong>Not quite — r = ${fmt(st.ans)}</strong>You picked ${fmt(v)}. ${extra}`;
+ renderOpts(v);renderBoard();draw();
+ nextBtn.disabled=false;nextBtn.focus({preventScroll:true});
+}
+optsEl.addEventListener('click',e=>{const b=e.target.closest('.opt');if(b)guess(+b.dataset.v)});
+nextBtn.addEventListener('click',()=>{SFX.click();newRound()});
+$('showLine').addEventListener('change',draw);
+$('modes').addEventListener('click',e=>{const b=e.target.closest('.mode');if(!b||b.dataset.m===st.mode)return;st.mode=b.dataset.m;renderBoard();newRound(!st.done)});
+$('reset').addEventListener('click',()=>{Object.assign(S(),{score:0,played:0,streak:0,sOk:0,sN:0,hist:[]});renderBoard();if(st.done)newRound(false)});
+document.addEventListener('keydown',e=>{
+ if(e.target.tagName==='INPUT'||e.ctrlKey||e.metaKey||e.altKey)return;
+ const k=+e.key;
+ if(!st.done&&k>=1&&k<=st.choices.length){guess(st.choices[k-1]);e.preventDefault()}
+ else if(st.done&&(e.key==='Enter'||e.key==='n')){SFX.click();newRound();e.preventDefault()}
+});
+renderBoard();newRound();
+}
+</script>
+</body>
+</html>

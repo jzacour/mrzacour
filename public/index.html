@@ -67,7 +67,12 @@
     .card .icon { width: 2.5rem; height: 2.5rem; border-radius: 8px; display: grid; place-items: center; background: var(--cs); color: var(--c); font-size: 1.25rem; font-weight: 700; }
     .card h2 { margin: .25rem 0 0; font-size: 1.3rem; }
     .card p { margin: 0; color: var(--soft); font-size: .95rem; flex: 1; }
-    .card ul { margin: 0; padding-left: 1.1rem; font-size: .95rem; }
+    .card p { flex: none; }
+    .links { list-style: none; margin: .5rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .15rem; }
+    .links li { border-top: 1px solid var(--line); padding: .6rem 0 .1rem; }
+    .links a { font-weight: 600; color: var(--c); text-decoration: none; display: block; }
+    .links a:hover { text-decoration: underline; }
+    .links span { display: block; font-size: .85rem; color: var(--soft); }
     .card .soon { font-size: .8rem; font-weight: 700; color: var(--soft); text-transform: uppercase; letter-spacing: .05em; }
     .tools      { --c: var(--blue);  --cs: var(--blue-soft); }
     .activities { --c: var(--amber); --cs: var(--amber-soft); }
@@ -120,23 +125,30 @@
         <article class="card tools" id="tools">
           <div class="icon" aria-hidden="true">&#x2211;</div>
           <h2>Tools</h2>
-          <p>Calculators, graphers and classroom helpers you can use right in the browser.</p>
-          <span class="soon">Coming soon</span>
+          <p>Calculators and classroom helpers you can use right in the browser.</p>
+          <ul class="links">
+            <li><a href="/tools/calculator-emulator.html">Calculator Emulator</a><span>A scientific calculator (SHARP EL-510RT) on screen</span></li>
+            <li><a href="/tools/random-group-generator.html">Random Group Generator</a><span>Split a class list into random groups</span></li>
+          </ul>
         </article>
 
         <article class="card activities" id="activities">
           <div class="icon" aria-hidden="true">?</div>
           <h2>Activities</h2>
-          <p>Mazes, puzzles, escape rooms and games that practise one skill at a time.</p>
-          <span class="soon">Coming soon</span>
+          <p>Games and puzzles that practise one skill at a time.</p>
+          <ul class="links">
+            <li><a href="/activities/equation-of-a-line-battleship.html">Equation of a Line Battleship</a><span>Fire whole lines like y = 2x + 1 at the enemy fleet</span></li>
+            <li><a href="/activities/cartesian-battleship.html">Cartesian Battleship</a><span>Fire at ordered pairs (x, y) from −5 to +5</span></li>
+            <li><a href="/activities/guess-the-correlation.html">Guess the Correlation</a><span>Estimate r from a scatter plot</span></li>
+          </ul>
         </article>
 
         <article class="card worksheets" id="worksheets">
           <div class="icon" aria-hidden="true">&#x270E;</div>
           <h2>Worksheets</h2>
           <p>Worksheet makers that build fresh, printable practice with answer keys.</p>
-          <ul>
-            <li><a href="/test-pages/slope-worksheet-creator.html">Slope Worksheet Creator</a></li>
+          <ul class="links">
+            <li><a href="/worksheets/slope-worksheet-creator.html">Slope of a Line Worksheet Generator</a><span>Slope between two points, with answer keys · PDF or Word</span></li>
           </ul>
         </article>
       </div>

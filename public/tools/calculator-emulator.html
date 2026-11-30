@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SHARP EL-510RT Emulator</title>
+<style>
+/*
+VOICE: a classroom demo tool, calm and exact; the calculator is the hero.
+IDEA: the real white EL-510RT on a desk beside a printed keystroke log.
+PICTURE: a faithful copy of the calculator, with keys that sink when pressed.
+COLOUR and TYPE: white body, grey-green LCD, Sharp orange 2ndF legends, black lower keys; Arial legends, 5x7 dot-matrix display like the HD44780.
+LAYOUT: calculator left, history panel right; stacks under 860px.
+*/
+:root{color-scheme:light dark;--bg:light-dark(#e3e1dc,#17181a);--ink:light-dark(#1d1e20,#e9e9e6);--mute:light-dark(#6b6a66,#9a9a96);--panel:light-dark(#fbfaf7,#222326);--line:light-dark(#d8d4cb,#34363a);--orange:#f08a00;--red:#e0204a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,14px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
+header{grid-column:1/-1}
+h1{font-size:clamp(24px,3vw,34px);line-height:1.1;margin:0 0 4px;font-weight:700;letter-spacing:-.01em}
+header p{margin:0;color:var(--mute);font-size:14px}
+kbd{font:12px/1 ui-monospace,Menlo,monospace;background:var(--panel);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:2px 5px}
+
+/* ---------- calculator body ---------- */
+.calc{width:328px;padding:24px 24px 24px;border-radius:22px 22px 28px 28px;color:#111;
+ background:linear-gradient(180deg,#ffffff 0%,#f6f6f4 60%,#ecebe8 100%);
+ box-shadow:0 0 0 2px #2a2329,0 0 0 8px #0b0907,0 30px 50px -18px rgba(0,0,0,.45),0 8px 16px rgba(0,0,0,.2);
+ user-select:none;-webkit-user-select:none;touch-action:manipulation;position:relative;margin:10px}
+.top{display:flex;align-items:flex-start;justify-content:space-between;padding:0 0 2px}
+.logo{margin-top:-3px;font:900 14px/1 "Arial Black","Helvetica Neue",Arial,sans-serif;letter-spacing:.07em;color:#111}
+.solar{width:186px;height:48px;background:linear-gradient(180deg,#3b2d2a,#1d1514);border-radius:2px;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:2px;box-shadow:0 0 0 1px #888}
+.solar i{background:linear-gradient(160deg,#4a3833,#22191a 60%,#2d2120);border-radius:1px}
+.brand{display:flex;justify-content:space-between;align-items:baseline;padding:4px 4px 6px}
+.dal{font:600 7px/1 Arial;letter-spacing:.04em}.dal b{font:italic 400 15px/1 Georgia,"Times New Roman",serif;margin-left:3px}
+.model{font:500 12px/1 Arial,sans-serif;letter-spacing:.05em}
+.bezel{background:#8f938e;border-radius:6px;padding:3px;box-shadow:0 0 0 1px #5e615c}
+.lcd{position:relative;height:66px;border-radius:3px;background:linear-gradient(175deg,#bfc8b8 0%,#b2bba9 60%,#a9b29f 100%);box-shadow:inset 0 2px 5px rgba(0,0,0,.4);overflow:hidden;color:#1b1f19}
+.lcd.off>*{visibility:hidden}
+.ann{position:absolute;left:6px;right:6px;top:3px;display:flex;gap:5px;font:700 7.5px/1 Arial,sans-serif}
+.ann span{opacity:.06}.ann span.on{opacity:.9}.ann .sp{flex:1}.ann .sp2{flex:.55}
+.ann .abox{border:1px solid currentColor;padding:0 1.5px;font-size:7px;line-height:7px;margin-left:-2px}
+.ann .inv{background:#1b1f19;color:#b8c1ae;padding:1px 2px;margin-top:-1px;border-radius:1px}
+.mx{position:absolute;left:0;right:0;top:15px;width:100%;height:46px;display:block}
+.legend{font:600 7.5px/1 Arial,sans-serif;margin:6px 4px 4px;letter-spacing:.02em}
+
+/* ---------- keys ---------- */
+.grid{display:grid;column-gap:8px;row-gap:0}
+.g6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.g5{grid-template-columns:repeat(5,minmax(0,1fr));column-gap:10px;row-gap:4px;margin-top:4px}
+.kc{display:flex;flex-direction:column;align-items:stretch;position:relative}
+.s2{height:12px;display:flex;justify-content:center;align-items:flex-end;gap:3px;font:700 8.5px/1 Arial,sans-serif;white-space:nowrap;padding-bottom:2px}
+.g5 .s2{justify-content:space-between;padding-inline:1px;font-size:9.5px;height:14px}
+.s2 .o{color:var(--orange)}.s2 .b{color:#111;font-weight:600}
+.s2 .a{position:absolute;right:-7px;top:0;color:#111;font:600 8.5px/1 Arial}
+.under{height:7px;font:600 7.5px/10px Arial;text-align:right;margin-right:-6px;white-space:nowrap;color:#111}
+.under b{color:var(--orange)}
+.rgt{position:absolute;right:-9px;top:15px;font:600 8px/1 Arial}
+.box{grid-column:span 3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px;outline:1px solid #e9a65c;outline-offset:1px;border-radius:4px}
+.key{appearance:none;margin:0;padding:0;cursor:pointer;width:100%;height:30px;border-radius:6px;color:#111;font:500 13px/1 Arial,Helvetica,sans-serif;
+ background:linear-gradient(180deg,#ffffff 0%,#f1f1ef 60%,#e2e2df 100%);border:1px solid #8c8c8a;
+ box-shadow:0 2px 0 #9d9d9a,0 3px 4px rgba(0,0,0,.25);
+ transition:transform 60ms ease-out,box-shadow 60ms ease-out,filter 60ms;position:relative;-webkit-tap-highlight-color:transparent}
+.key sup,.key sub{font-size:8px;line-height:0}
+.key.k2{color:var(--orange);border-color:var(--orange);border-width:1.5px;font-weight:600}
+.key.kon{color:var(--red);font-weight:600}
+.key.kg{background:linear-gradient(180deg,#d8d8d6,#bdbdbb);border-color:#9a9a98;color:#fff;font-size:10px;text-shadow:0 0 1px #777}
+.g5 .key{height:39px;border-radius:7px;border:0;color:#fff;font:500 20px/1 Arial,Helvetica,sans-serif;
+ background:linear-gradient(180deg,#4b4c4e 0%,#2a2b2c 40%,#141415 100%);
+ box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 3px 0 #000,0 4px 6px rgba(0,0,0,.4)}
+.g5 .key.sm{font-size:14px}
+.key:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+.key.down{transform:translateY(2px);box-shadow:0 0 0 #9d9d9a,inset 0 1px 3px rgba(0,0,0,.35);filter:brightness(.9)}
+.g5 .key.down{transform:translateY(3px);box-shadow:inset 0 1px 4px rgba(0,0,0,.8),0 0 0 #000;filter:brightness(.8)}
+
+/* ---------- history panel ---------- */
+.hist{background:var(--panel);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;height:min(700px,calc(100vh - 140px));min-height:420px;box-shadow:0 10px 30px -18px rgba(0,0,0,.35)}
+.hhead{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.hhead h2{font-size:18px;margin:0;flex:1;font-weight:700}
+.count{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.btn{appearance:none;font:600 14px/1 inherit;font-family:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:9px;padding:0 14px;height:40px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn:hover:not(:disabled){background:light-dark(#efece5,#2c2e31)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.danger{color:light-dark(#a8291f,#ff8a7d)}
+.btn:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.hbody{flex:1;overflow-y:auto;padding:12px 16px 18px}
+.empty{color:var(--mute);font-size:15px;max-width:34ch;margin:40px auto;text-align:center}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:7px 5px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.row:last-child{border-bottom:0}
+.rn{font:12px/1 ui-monospace,Menlo,monospace;color:var(--mute);width:22px;flex:none}
+.chip{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:28px;padding:0 8px;border-radius:6px;font:500 13px/1 Arial,Helvetica,sans-serif;white-space:nowrap;color:#111;background:linear-gradient(#fff,#e6e6e3);border:1px solid #8c8c8a;box-shadow:0 2px 0 #9d9d9a}
+.chip.blk{color:#fff;background:linear-gradient(#4b4c4e,#151516);border-color:#000;box-shadow:0 2px 0 #000}
+.chip.k2{color:var(--orange);border-color:var(--orange)}
+.chip.kon{color:var(--red)}
+.chip.kg{background:linear-gradient(#d8d8d6,#bdbdbb);color:#fff}
+.chip.sec{color:var(--orange);font-weight:700}
+.chip sup,.chip sub{font-size:8px;line-height:0}
+.chip.rst{background:transparent;border:1px dashed var(--mute);box-shadow:none;color:var(--mute);font-size:12px}
+.chip.new{animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.out{font:15px/1 ui-monospace,Menlo,monospace;margin-left:6px;padding:6px 8px;border-radius:6px;background:light-dark(#eef0e8,#2b2e2a);white-space:nowrap}
+.out.err{color:light-dark(#a8291f,#ff8a7d)}
+.hfoot{padding:10px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}.calcwrap{justify-self:center}.hist{height:auto;min-height:320px;max-height:70vh}}
+@media(max-width:390px){.calcwrap{zoom:.88}}
+@media(prefers-reduced-motion:reduce){.key,.chip.new{transition:none;animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header>
+  <h1>SHARP EL-510RT emulator</h1>
+  <p>Click the keys, or type: digits, <kbd>+</kbd> <kbd>-</kbd> <kbd>*</kbd> <kbd>/</kbd> <kbd>^</kbd> <kbd>(</kbd> <kbd>)</kbd>, <kbd>Enter</kbd> for =, <kbd>Backspace</kbd> for DEL, <kbd>Esc</kbd> for ON/C, <kbd>Ctrl</kbd>+<kbd>Z</kbd> to undo.</p>
+ </header>
+
+ <div class="calcwrap">
+  <div class="calc" id="calc">
+   <div class="top"><span class="logo">SHARP</span><div class="solar"><i></i><i></i><i></i><i></i></div></div>
+   <div class="brand"><span class="dal">ADVANCED<b>D.A.L.</b></span><span class="model">EL-510RT</span></div>
+   <div class="bezel">
+    <div class="lcd" id="lcd">
+     <div class="ann" id="ann"></div>
+     <canvas class="mx" id="mx"></canvas>
+    </div>
+   </div>
+   <div class="legend">MODE : 0:NORMAL 1:STAT</div>
+   <div class="grid g6" id="up"></div>
+   <div class="grid g5" id="low"></div>
+  </div>
+ </div>
+
+ <section class="hist" aria-label="Button history">
+  <div class="hhead">
+   <h2>Button history</h2>
+   <span class="count" id="count">0 presses</span>
+   <button class="btn" id="reset" title="Reset the calculator; keeps this history">Reset calculator</button>
+   <button class="btn" id="undo" disabled title="Undo last key (Ctrl+Z)">↶ Undo</button>
+   <button class="btn" id="copy" disabled>Copy</button>
+   <button class="btn danger" id="clear" disabled>Clear</button>
+  </div>
+  <div class="hbody" id="hbody"></div>
+  <div class="hfoot">Undo reverses the last key press (or reset) on the calculator too. Reset calculator keeps this list; Clear empties it.</div>
+ </section>
+</div>
+
+<script>
+{
+/* ---------- key layout (matches the EL-510RT faceplate) ---------- */
+// [id, label, 2ndF label, class, extras]
+const UP=[
+ ['2nd','2ndF','','k2'],['drg','DRG','MODE'],['left','◀','FSE','kg'],['right','▶','TAB','kg'],['del','DEL','CA'],['onc','ON/C','OFF','kon'],
+ ['hyp','hyp','archyp'],['sin','sin','sin⁻¹'],['cos','cos','cos⁻¹'],['tan','tan','tan⁻¹'],['pi','π','√‾'],['pow','y<sup>x</sup>','<sup>x</sup>√‾'],
+ ['exp','Exp','x²','',{alpha:'r',under:'X'}],['frac','a<sup>b</sup>/<sub>c</sub>','d/c','',{alpha:'θ',under:'Y'}],['dms','D°M\'S','↔DEG'],
+ 'BOX',['rcl','RCL','ALPHA'],['sto','STO',',','',{under:'FRQ(;)'}],['mplus','M+','M−','',{under:'DATA <b>CD</b>',right:'M'}],'/BOX'];
+const LOW=[
+ ['7','7','RANDOM'],['8','8','→rθ'],['9','9','→xy'],['lp','(','x⁻¹','',{stat:'x̄'}],['rp',')','','',{stat:'n'}],
+ ['4','4','n!'],['5','5','nCr'],['6','6','nPr'],['mul','×','GCD','',{stat:'sx'}],['div','÷','LCM','',{stat:'σx'}],
+ ['1','1','log'],['2','2','ln'],['3','3','DRG►'],['add','+','','',{stat:'Σx'}],['sub','−','','',{stat:'Σx²'}],
+ ['0','0','10ˣ'],['dot','•','eˣ'],['neg','(−)','∛','sm'],['ans','ANS','←→','sm'],['eq','=','%']];
+const KD={};
+const kc=(k,low)=>{const x=k[4]||{};KD[k[0]]={id:k[0],lab:k[1],sec:k[2]||'',cls:(k[3]||'')+(low?' blk':'')};
+ return `<div class="kc"><span class="s2">${x.alpha?`<span class="a">${x.alpha}</span>`:''}<span class="o">${k[2]||''}</span>${x.stat?`<span class="b">${x.stat}</span>`:''}</span><button class="key ${k[3]||''}" data-k="${k[0]}" aria-label="${k[1].replace(/<[^>]+>/g,'')}">${k[1]}</button>${low?'':`<span class="under">${x.under||''}</span>`}${x.right?`<span class="rgt">${x.right}</span>`:''}</div>`};
+document.getElementById('up').innerHTML=UP.map(k=>k==='BOX'?'<div class="box">':k==='/BOX'?'</div>':kc(k,false)).join('');
+document.getElementById('low').innerHTML=LOW.map(k=>kc(k,true)).join('');
+
+/* ---------- 5x7 dot-matrix font (HD44780 style, column bytes, bit 0 = top) ---------- */
+const G5='000000000000005F00000007000700147F147F14242A7F2A12231308646236495522500000070000001C2241000041221C00082A1C2A0808083E080800503000000808080808006060000020100804023E5149453E00427F400042615149462141454B311814127F1027454545393C4A49493001710905033649494936064949291E003636000000563600000008142241141414141441221408000201510906324979413E7E1111117E7F494949363E414141227F4141221C7F494949417F090901013E414151327F0808087F00417F41002040413F017F081422417F404040407F0204027F7F0408107F3E4141413E7F090909063E4151215E7F09192946464949493101017F01013F4040403F1F2040201F7F2018207F63140814630304780403615149454300007F4141020408102041417F000004020102044040404040000102040020545454787F484444383844444420384444487F3854545418087E090102081454543C7F0804047800447D40002040443D00007F10284400417F40007C041804787C0804047838444444387C14141408081414187C7C080404084854545420043F4440203C4040207C1C2040201C3C4030403C44281028440C5050503C4464544C44',GX={'°':'0006090906','×':'2214081422','÷':'08082A0808','−':'0808080808','π':'443C047C44','√':'10207E0202','⌟':'404040407F','\u0001':'4529112945','σ':'3844443C04','Σ':'4163554941','θ':'3E4949493E','→':'08082A1C08','►':'7F3E1C0800','⁻':'0002020200','¹':'00020F0000','²':'00090D0A00','³':'00090B0500','ˣ':'0005020500'};
+const glyph=c=>{const i=c.charCodeAt(0)-32,h=GX[c]||(i>=0&&i<91?G5.substr(i*10,10):'0000000000');return [0,1,2,3,4].map(k=>parseInt(h.substr(k*2,2),16))};
+const NC=12,mx=document.getElementById('mx');let LINE={chars:[],cur:-1},blinkOn=true;
+const wrapEl=document.querySelector('.calcwrap'),histEl=document.querySelector('.hist');
+function drawMx(){const dpr=(window.devicePixelRatio||1)*(parseFloat(wrapEl.style.zoom)||1),cw=mx.clientWidth,ch=mx.clientHeight;if(!cw)return;
+ mx.width=Math.round(cw*dpr);mx.height=Math.round(ch*dpr);const g=mx.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,cw,ch);
+ if(!S.on)return;
+ const cellW=(cw-8)/NC,px=cellW/6,py=Math.min(px*1.18,ch/8.3),y0=(ch-8*py)/2;
+ for(let i=0;i<NC;i++){const cols=glyph(LINE.chars[i]||' '),cur=i===LINE.cur&&blinkOn;
+  for(let x=0;x<5;x++)for(let y=0;y<8;y++){const on=y<7?(cols[x]>>y)&1:cur;
+   g.fillStyle=on?'rgba(27,31,25,.93)':'rgba(27,31,25,.045)';g.fillRect(4+i*cellW+x*px,y0+y*py,px*.84,py*.84)}}}
+new ResizeObserver(drawMx).observe(mx);
+setInterval(()=>{blinkOn=!blinkOn;if(LINE.cur>=0)drawMx()},500);
+
+/* ---------- state ---------- */
+const fresh=()=>({on:true,tokens:[],cursor:0,showing:true,blank:true,ans:0,lastExpr:null,vars:{X:0,Y:0,M:0},second:false,hyp:0,drg:0,mode:0,stat:[],fse:0,tab:2,pending:null,error:0,view:'dec',label:'',coord:null,ci:0});
+let S=fresh(),UNDO=[],H=[];
+
+/* ---------- token text ---------- */
+const FN={sin:'sin',cos:'cos',tan:'tan',asin:'sin⁻¹',acos:'cos⁻¹',atan:'tan⁻¹',sinh:'sinh',cosh:'cosh',tanh:'tanh',asinh:'sinh⁻¹',acosh:'cosh⁻¹',atanh:'tanh⁻¹',ln:'ln',log:'log',expE:'e^',exp10:'10^',sqrt:'√',cbrt:'³√'};
+const POST={sq:'²',inv:'⁻¹',fact:'!'};
+const STATN={mean:'x̄',n:'n',sx:'sx',sig:'σx',sum:'Σx',sum2:'Σx²'};
+const tokText=t=>({stat:STATN[t.v],d:t.v,exp:'E',op:t.v,neg:'-',fn:FN[t.v],post:POST[t.v],pow:'^',root:'ˣ√',bin:t.v==='GCD'?' GCD ':t.v==='LCM'?' LCM ':t.v,lp:'(',rp:')',pi:'π',ans:'ANS',var:t.v,frac:'⌟',rand:'Rnd',comma:',',frq:';'})[t.t];
+function eqParts(toks){let c=0;return toks.map(t=>{if(t.t==='dms'){const s=['°',"'",'"'][Math.min(c,2)];c++;return s}if(t.t!=='d')c=0;return tokText(t)})}
+
+/* ---------- maths ---------- */
+const E=c=>{const e=new Error('calc');e.code=c;throw e};
+const toR=x=>S.drg===0?x*Math.PI/180:S.drg===2?x*Math.PI/200:x;
+const fromR=x=>S.drg===0?x*180/Math.PI:S.drg===2?x*200/Math.PI:x;
+const clean=r=>Math.abs(r)<1e-12?0:r;
+const fact=n=>{if(n<0||!Number.isInteger(n)||n>69)E(2);let r=1;for(let i=2;i<=n;i++)r*=i;return r};
+const gcd=(a,b)=>{while(b){[a,b]=[b,a%b]}return a};
+function fnEval(f,x){switch(f){
+ case 'sin':return clean(Math.sin(toR(x)));case 'cos':return clean(Math.cos(toR(x)));
+ case 'tan':if(Math.abs(Math.cos(toR(x)))<1e-12)E(2);return clean(Math.tan(toR(x)));
+ case 'asin':if(Math.abs(x)>1)E(2);return fromR(Math.asin(x));
+ case 'acos':if(Math.abs(x)>1)E(2);return fromR(Math.acos(x));
+ case 'atan':return fromR(Math.atan(x));
+ case 'sinh':return Math.sinh(x);case 'cosh':return Math.cosh(x);case 'tanh':return Math.tanh(x);
+ case 'asinh':return Math.asinh(x);case 'acosh':if(x<1)E(2);return Math.acosh(x);
+ case 'atanh':if(Math.abs(x)>=1)E(2);return Math.atanh(x);
+ case 'ln':if(x<=0)E(2);return Math.log(x);case 'log':if(x<=0)E(2);return Math.log10(x);
+ case 'expE':return Math.exp(x);case 'exp10':return 10**x;
+ case 'sqrt':if(x<0)E(2);return Math.sqrt(x);case 'cbrt':return Math.cbrt(x)}}
+function stats(k){
+ let n=0,sum=0,sum2=0;S.stat.forEach(({v,f})=>{n+=f;sum+=v*f;sum2+=v*v*f});
+ if(k==='n')return n;if(k==='sum')return sum;if(k==='sum2')return sum2;
+ if(!n)E(2);const m=sum/n;if(k==='mean')return m;
+ const ss=Math.max(0,sum2-n*m*m);if(k==='sig')return Math.sqrt(ss/n);
+ if(n<2)E(2);return Math.sqrt(ss/(n-1))}
+function lex(toks){const out=[];let i=0;const n=toks.length;
+ while(i<n){const t=toks[i];
+  if(t.t==='d'||t.t==='exp'){let s='';
+   while(i<n&&(toks[i].t==='d'||toks[i].t==='exp'||(toks[i].t==='neg'&&toks[i-1]&&toks[i-1].t==='exp'))){s+=toks[i].t==='d'?toks[i].v:toks[i].t==='exp'?'e':'-';i++}
+   if(!/^(\d+\.?\d*|\.\d+)(e-?\d{1,2})?$/.test(s))E(1);out.push({k:'num',v:parseFloat(s)});continue}
+  if(t.t==='pi')out.push({k:'num',v:Math.PI});
+  else if(t.t==='ans')out.push({k:'num',v:S.ans});
+  else if(t.t==='var')out.push({k:'num',v:S.vars[t.v]});
+  else if(t.t==='rand')out.push({k:'num',v:t.v});
+  else if(t.t==='stat')out.push({k:'num',v:stats(t.v)});
+  else out.push({k:t.t,v:t.v});i++}
+ return out}
+function calc(toks){
+ const L=lex(toks);let p=0,usedFrac=false;
+ const peek=()=>L[p],take=()=>L[p++];
+ const startsPrimary=t=>t&&(t.k==='num'||t.k==='lp'||t.k==='fn');
+ function expr(){let v=term();while(peek()&&peek().k==='op'&&(peek().v==='+'||peek().v==='−')){const o=take().v,r=term();v=addSub(v,r,o)}return v}
+ function term(){let v=comb();for(;;){const t=peek();
+   if(t&&t.k==='op'&&(t.v==='×'||t.v==='÷')){take();const r=comb();if(t.v==='÷'&&r===0)E(2);v=t.v==='×'?v*r:v/r}
+   else if(startsPrimary(t))v*=comb();else break}return v}
+ function comb(){let v=unary();
+  while(peek()&&peek().k==='bin'){const o=take().v,r=unary();
+   if(v<0||r<0||!Number.isInteger(v)||!Number.isInteger(r))E(2);
+   if(o==='GCD')v=gcd(v,r);else if(o==='LCM')v=(v===0||r===0)?0:v/gcd(v,r)*r;
+   else{if(r>v)E(2);v=o==='C'?fact(v)/(fact(r)*fact(v-r)):fact(v)/fact(v-r)}}
+  return v}
+ function unary(){if(peek()&&peek().k==='neg'){take();return -unary()}return pow()}
+ function pow(){const b=post();const t=peek();
+  if(t&&t.k==='pow'){take();const e=unary();if(b<0&&!Number.isInteger(e))E(2);if(b===0&&e<0)E(2);return b**e}
+  if(t&&t.k==='root'){take();const x=unary();if(b===0)E(2);if(x<0){if(Number.isInteger(b)&&Math.abs(b)%2===1)return -((-x)**(1/b));E(2)}return x**(1/b)}
+  return b}
+ function post(){let v=primary();
+  while(peek()&&peek().k==='post'){const o=take().v;if(o==='sq')v=v*v;else if(o==='inv'){if(v===0)E(2);v=1/v}else if(o==='fact')v=fact(v)}
+  return v}
+ function primary(){const t=take();if(!t)E(1);
+  if(t.k==='num'){
+   if(peek()&&peek().k==='frac'){usedFrac=true;take();const b=take();if(!b||b.k!=='num')E(1);
+    if(peek()&&peek().k==='frac'){take();const c=take();if(!c||c.k!=='num'||c.v===0)E(2);return t.v+b.v/c.v}
+    if(b.v===0)E(2);return t.v/b.v}
+   if(peek()&&peek().k==='dms'){take();let v=t.v;
+    if(peek()&&peek().k==='num'){v+=take().v/60;if(peek()&&peek().k==='dms')take();
+     if(peek()&&peek().k==='num'){v+=take().v/3600;if(peek()&&peek().k==='dms')take()}}
+    return v}
+   return t.v}
+  if(t.k==='lp'){const v=expr();if(peek()&&peek().k==='rp')take();else if(peek())E(1);return v}
+  if(t.k==='fn')return fnEval(t.v,unary());
+  E(1)}
+ const v=expr();if(p<L.length)E(1);
+ return {v:finish(v),frac:usedFrac}}
+// like a 12-digit calculator: a sum/difference that cancels to rounding noise
+// (tiny compared with the numbers that went in) is exactly 0
+function addSub(a,b,o){const r=o==='+'?a+b:a-b;return Math.abs(r)<=1e-12*Math.max(Math.abs(a),Math.abs(b))?0:r}
+function finish(v){if(!isFinite(v)||Math.abs(v)>=1e100)E(2);return Math.abs(v)<1e-99?0:parseFloat(v.toPrecision(12))}
+const val=toks=>{if(!toks.length)E(1);return calc(toks).v};
+function splitAt(toks,type){let d=0;for(let i=0;i<toks.length;i++){const t=toks[i];if(t.t==='lp')d++;else if(t.t==='rp')d--;else if(d<=0&&(type==='op'?t.t==='op':t.t===type))return i}return -1}
+function lastTopOp(toks){let d=0,idx=-1;toks.forEach((t,i)=>{if(t.t==='lp')d++;else if(t.t==='rp')d--;else if(d===0&&t.t==='op')idx=i});return idx}
+
+/* ---------- formatting ---------- */
+function toFrac(x){
+ if(!isFinite(x)||Math.abs(x)>=1e10)return null;if(Number.isInteger(x))return {n:x,d:1};
+ let h1=1,h0=0,k1=0,k0=1,b=Math.abs(x);
+ for(let i=0;i<30;i++){const a=Math.floor(b);const h2=a*h1+h0,k2=a*k1+k0;if(k2>99999)break;h0=h1;h1=h2;k0=k1;k1=k2;
+  if(Math.abs(Math.abs(x)-h1/k1)<1e-10*Math.max(1,Math.abs(x)))return {n:Math.sign(x)*h1,d:k1};
+  b=1/(b-a);if(!isFinite(b))break}
+ return null}
+function fracStr(x,improper){const f=toFrac(x);if(!f)return null;
+ const neg=f.n<0,n=Math.abs(f.n),d=f.d;let s;
+ if(d===1)s=String(n);else if(improper||n<d)s=n+'⌟'+d;else s=Math.floor(n/d)+'⌟'+(n%d)+'⌟'+d;
+ return s.length<=10?(neg?'-':'')+s:null}
+function dmsStr(x){const neg=x<0;let a=Math.abs(x);if(a>=1e6)return null;
+ let d=Math.floor(a),mf=(a-d)*60,m=Math.floor(mf+1e-9),s=Math.max(0,(mf-m)*60);
+ const dec=Math.max(0,4-String(d).length-(neg?1:0));let ss=s.toFixed(dec);
+ if(parseFloat(ss)>=60){ss=(0).toFixed(dec);m++}if(m>=60){m-=60;d++}
+ if(ss.includes('.'))ss=ss.replace(/0+$/,'').replace(/\.$/,'');
+ const [si,sd]=ss.split('.');
+ return (neg?'-':'')+d+'°'+String(m).padStart(2,'0')+"'"+si.padStart(2,'0')+(sd?'.'+sd:'')+'"'}
+function sci(x,dig,trim,eng){let [m,e]=x.toExponential(dig).split('e');e=+e;
+ if(eng){const sh=((e%3)+3)%3;m=(parseFloat(m)*10**sh).toFixed(Math.max(0,dig-sh));e-=sh}
+ if(trim&&m.includes('.'))m=m.replace(/0+$/,'').replace(/\.$/,'');return {m,e}}
+function fmtNum(x){const a=Math.abs(x);
+ if(S.fse===2)return sci(x,S.tab,false,false);
+ if(S.fse===3)return sci(x,S.tab,false,true);
+ if(S.fse===1){if(a<1e10){const s=x.toFixed(S.tab);if(s.replace(/[-.]/g,'').length<=10)return {m:s,e:null}}return sci(x,S.tab,false,false)}
+ if(x===0)return {m:'0',e:null};
+ if(a>=1e10||a<1e-9)return sci(x,9,true,false);
+ const intD=a>=1?Math.floor(Math.log10(a))+1:1;let s=x.toFixed(Math.max(0,10-intD));
+ if(Math.abs(parseFloat(s))>=1e10)return sci(x,9,true,false);
+ if(s.includes('.'))s=s.replace(/0+$/,'').replace(/\.$/,'');return {m:s,e:null}}
+function displayValue(){
+ if(S.view==='mixed'||S.view==='improper'){const f=fracStr(S.ans,S.view==='improper');if(f)return {m:f,e:null,sym:true}}
+ if(S.view==='dms'){const f=dmsStr(S.ans);if(f)return {m:f,e:null,sym:true}}
+ return fmtNum(S.ans)}
+const plain=()=>valStr().replace(/⌟/g,'┘');
+
+/* ---------- entry helpers ---------- */
+const copyToks=t=>t.map(x=>({...x}));
+function begin(kind){if(S.showing){S.tokens=kind==='cont'&&!S.blank?[{t:'ans'}]:[];S.cursor=S.tokens.length;S.showing=false;S.blank=false;S.label='';S.coord=null}}
+function ins(tok,kind){begin(kind);S.tokens.splice(S.cursor,0,tok);S.cursor++}
+function editLast(toEnd){if(!S.lastExpr)return;S.tokens=copyToks(S.lastExpr);S.cursor=toEnd?S.tokens.length:0;S.showing=false;S.error=0;S.label='';S.coord=null}
+function exprToks(){return S.showing?(S.blank?[]:(S.lastExpr||[])):S.tokens}
+function show(v,toks,view,label){S.ans=v;S.lastExpr=copyToks(toks);S.view=view||'dec';S.showing=true;S.blank=false;S.tokens=[];S.cursor=0;S.label=label||''}
+function fail(e,toks){if(!e.code)throw e;S.error=e.code;S.lastExpr=copyToks(toks);S.tokens=[];S.cursor=0;S.showing=true}
+function run(fn){const toks=exprToks();try{fn(toks);return true}catch(e){fail(e,toks);return false}}
+function evaluate(){
+ if(S.showing&&S.coord){swapCoord();return true}
+ const toks=exprToks();if(!toks.length){S.showing=true;return true}
+ return run(t=>{const r=calc(t);show(r.v,t,r.frac&&fracStr(r.v)?'mixed':'dec')})}
+function current(){ // value of what is on screen, evaluating if needed
+ if(S.showing&&!S.blank)return S.ans;
+ if(S.showing)return 0;
+ return evaluate()&&!S.error?S.ans:null}
+function swapCoord(){if(!S.coord)return;S.ci^=1;const [l,v]=S.coord[S.ci];S.ans=v;S.label=l+'=';S.view='dec'}
+function clearEntry(){S.tokens=[];S.cursor=0;S.showing=true;S.blank=true;S.error=0;S.pending=null;S.hyp=0;S.view='dec';S.label='';S.coord=null}
+
+/* ---------- key logic ---------- */
+const OPS={add:'+',sub:'−',mul:'×',div:'÷'};
+const VARK={exp:'X',frac:'Y',mplus:'M'};
+const STATK={lp:['mean','x̄'],rp:['n','n'],mul:['sx','sx'],div:['sig','σx'],add:['sum','Σx'],sub:['sum2','Σx²']};
+function apply(id){
+ const sec=S.second;
+ if(id==='2nd'){S.second=!S.second;return}
+ S.second=false;
+ if(!S.on){if(id==='onc'&&!sec){S.on=true;clearEntry()}return}
+ if(id==='onc'){if(sec){S.on=false;S.hyp=0;S.pending=null;return}clearEntry();return}
+ if(S.pending){const p=S.pending;S.pending=null;S.label='';
+  if(p==='mode'){if(id==='0'||id==='1'){S.mode=+id;S.stat=[];S.ans=0;S.vars.X=0;S.vars.Y=0;S.lastExpr=null;clearEntry()}return}
+  if(p==='tab'){if(/^\d$/.test(id))S.tab=+id;return}
+  if(p==='sto'&&VARK[id]){const v=current();if(v!=null){S.vars[VARK[id]]=v;S.label='→'+VARK[id];S.showing=true;S.blank=false;S.ans=v}return}
+  if(p==='rcl'){
+   if(S.mode===1&&STATK[id]){run(t=>{show(stats(STATK[id][0]),[], 'dec',STATK[id][1]+'=')});S.lastExpr=null;return}
+   if(VARK[id]){show(S.vars[VARK[id]],[{t:'var',v:VARK[id]}],'dec',VARK[id]+'=');return}return}
+  if(p==='alpha'){if(STATK[id])ins({t:'stat',v:STATK[id][0]},'start');else if(VARK[id])ins({t:'var',v:VARK[id]},'start');return}
+  return}
+ if(S.error){if(id==='left'||id==='right'){editLast(id==='left');return}S.error=0;clearEntry()}
+ if(id==='hyp'){S.hyp=sec?2:(S.hyp?0:1);return}
+ const hyp=S.hyp;S.hyp=0;
+ if(OPS[id]){ins({t:'op',v:OPS[id]},'cont');if(sec&&id==='mul')S.tokens[S.cursor-1]={t:'bin',v:'GCD'};if(sec&&id==='div')S.tokens[S.cursor-1]={t:'bin',v:'LCM'};return}
+ if(/^\d$/.test(id)&&!sec){ins({t:'d',v:id},'start');return}
+ switch(id){
+  // 2ndF on digits
+  case '7':ins({t:'rand',v:Math.floor(Math.random()*1000)/1000},'start');break;
+  case '8':case '9':{const v=run(t=>{const i=splitAt(t,'comma');if(i<0)E(1);const a=val(t.slice(0,i)),b=val(t.slice(i+1));
+    if(id==='8')S.coord=[['r',finish(Math.hypot(a,b))],['θ',finish(fromR(Math.atan2(b,a)))]];
+    else S.coord=[['x',finish(clean(a*Math.cos(toR(b))))],['y',finish(clean(a*Math.sin(toR(b))))]];
+    const c=S.coord;S.vars.X=c[0][1];S.vars.Y=c[1][1];show(c[0][1],t,'dec',c[0][0]+'=');S.coord=c;S.ci=0});break}
+  case '4':ins({t:'post',v:'fact'},'cont');break;
+  case '5':ins({t:'bin',v:'C'},'cont');break;
+  case '6':ins({t:'bin',v:'P'},'cont');break;
+  case '1':ins({t:'fn',v:'log'},'start');break;
+  case '2':ins({t:'fn',v:'ln'},'start');break;
+  case '3':{const v=current();if(v==null)break;const f=[x=>x*Math.PI/180,x=>x*200/Math.PI,x=>x*.9][S.drg];S.drg=(S.drg+1)%3;show(finish(f(v)),S.lastExpr||[],'dec');break}
+  case '0':ins({t:'fn',v:'exp10'},'start');break;
+  // keys
+  case 'dot':ins(sec?{t:'fn',v:'expE'}:{t:'d',v:'.'},'start');break;
+  case 'neg':ins(sec?{t:'fn',v:'cbrt'}:{t:'neg'},'start');break;
+  case 'exp':if(sec)ins({t:'post',v:'sq'},'cont');else ins({t:'exp'},'start');break;
+  case 'pi':ins(sec?{t:'fn',v:'sqrt'}:{t:'pi'},'start');break;
+  case 'pow':ins(sec?{t:'root'}:{t:'pow'},'cont');break;
+  case 'lp':if(sec)ins({t:'post',v:'inv'},'cont');else ins({t:'lp'},'start');break;
+  case 'rp':ins({t:'rp'},'cont');break;
+  case 'sin':case 'cos':case 'tan':ins({t:'fn',v:hyp?(hyp===2?'a':'')+id+'h':(sec?'a':'')+id},'start');break;
+  case 'frac':
+   if(S.showing&&!S.blank){if(sec){S.view=S.view==='improper'?'mixed':(fracStr(S.ans,true)?'improper':S.view)}
+    else S.view=(S.view==='mixed'||S.view==='improper')?'dec':(fracStr(S.ans)?'mixed':'dec')}
+   else if(sec)break;else ins({t:'frac'},'start');break;
+  case 'dms':
+   if(sec){const v=current();if(v==null)break;S.view=S.view==='dms'?'dec':'dms';S.label=''}
+   else ins({t:'dms'},'start');break;
+  case 'ans':if(sec)swapCoord();else ins({t:'ans'},'start');break;
+  case 'rcl':S.pending=sec?'alpha':'rcl';break;
+  case 'sto':
+   if(sec)ins({t:'comma'},'cont');
+   else if(S.mode===1)ins({t:'frq'},'cont');
+   else S.pending='sto';break;
+  case 'mplus':
+   if(S.mode===1){
+    if(sec){S.stat.pop();show(stats('n'),[],'dec','DATA\nSET=');S.lastExpr=null}
+    else run(t=>{if(!t.length)E(1);const i=splitAt(t,'frq');const v=val(i<0?t:t.slice(0,i));const f=i<0?1:val(t.slice(i+1));
+     if(!Number.isInteger(f)||f<1)E(2);S.stat.push({v,f});show(stats('n'),[],'dec','DATA\nSET=');S.lastExpr=null});
+   }else{const v=current();if(v!=null){S.vars.M=finish(S.vars.M+(sec?-v:v));S.label=sec?'M−':'M+'}}break;
+  case 'eq':
+   if(sec){run(t=>{if(!t.length)E(1);const i=lastTopOp(t);let r;
+     if(i<0)r=val(t)/100;else{const A=val(t.slice(0,i)),B=val(t.slice(i+1)),o=t[i].v;
+      r=o==='×'?A*B/100:o==='÷'?(B===0?E(2):A/B*100):addSub(A,A*B/100,o)}
+     show(finish(r),t,'dec')})}
+   else evaluate();break;
+  case 'left':case 'right':
+   if(sec){if(id==='left')S.fse=(S.fse+1)%4;else S.pending='tab';break}
+   if(S.showing)editLast(id==='left');
+   else S.cursor=Math.max(0,Math.min(S.tokens.length,S.cursor+(id==='left'?-1:1)));break;
+  case 'del':
+   if(sec){S.ans=0;S.vars={X:0,Y:0,M:0};S.stat=[];S.lastExpr=null;clearEntry();break}
+   if(S.showing){editLast(true);break}
+   if(S.cursor<S.tokens.length)S.tokens.splice(S.cursor,1);
+   else if(S.cursor>0){S.tokens.splice(S.cursor-1,1);S.cursor--}break;
+  case 'drg':if(sec)S.pending='mode';else S.drg=(S.drg+1)%3;break;
+ }}
+
+/* ---------- render ---------- */
+const lcd=document.getElementById('lcd'),annEl=document.getElementById('ann');
+const ERR={1:'Error 1',2:'Error 2'};
+const W=NC;
+function render(){
+ lcd.classList.toggle('off',!S.on);
+ let text=null,cur=-1;
+ if(S.error)text=ERR[S.error];
+ else if(S.pending==='mode')text='0:NRM 1:STAT';
+ else if(S.pending==='tab')text='TAB 0-9 ?';
+ else if(S.pending==='sto')text='STO ';
+ else if(S.pending==='rcl')text='RCL ';
+ else if(!S.showing){const parts=eqParts(S.tokens);cur=parts.slice(0,S.cursor).join('').length;text=parts.join('')}
+ let start=0,len=0,chars=[],cur2=-1;
+ if(text!=null){
+  chars=[...text.replace(/x̄/g,'\u0001')];len=chars.length;
+  if(cur>=W)start=cur-W+1;
+  chars=chars.slice(start,start+W);if(cur>=0)cur2=cur-start;
+ }else{
+  let v=S.showing&&!S.blank?valStr():'0';
+  const l=S.label.replace('\n',' ').replace(/x̄/g,'\u0001');
+  if(l&&[...l].length+v.length<=NC)v=l+' '.repeat(NC-[...l].length-v.length)+v;
+  chars=[...v.padStart(NC,' ')];
+ }
+ LINE={chars,cur:cur2};blinkOn=true;drawMx();
+ const a=[['2ndF',S.second],['A',S.pending==='alpha','abox'],['HYP',S.hyp>0],['sp'],['DEG',S.drg===0],['RAD',S.drg===1],['GRAD',S.drg===2],['sp2'],['FIX',S.fse===1],['SCI',S.fse===2],['ENG',S.fse===3],['STAT',S.mode===1,'inv'],['M',S.vars.M!==0],['E',!!S.error],['◀',start>0],['▶',text!=null&&len>start+W]];
+ annEl.innerHTML=a.map(([t,on,c])=>t.startsWith('sp')?`<span class="${t}"></span>`:`<span class="${c||''}${on?' on':''}">${t}</span>`).join('');
+}
+// answer text that fits 12 cells (shorter mantissa when an exponent is shown)
+function valStr(){const d=displayValue();let s=d.m+(d.e!=null?'E'+d.e:'');
+ if(s.length>NC&&d.e!=null){for(let k=8;k>=0&&s.length>NC;k--){let [m,e]=S.ans.toExponential(k).split('e');if(S.fse===0&&m.includes('.'))m=m.replace(/0+$/,'').replace(/\.$/,'');s=m+'E'+(+e)}}
+ if(s.length>NC&&d.e==null&&!d.sym){s=S.ans.toFixed(Math.max(0,(s.split('.')[1]||'').length-(s.length-NC)));if(S.fse===0&&s.includes('.'))s=s.replace(/0+$/,'').replace(/\.$/,'')}
+ return s.slice(-NC)}
+
+/* ---------- history ---------- */
+const hbody=document.getElementById('hbody');
+function renderHist(newest){
+ document.getElementById('count').textContent=H.length+(H.length===1?' press':' presses');
+ ['undo','copy','clear'].forEach(b=>document.getElementById(b).disabled=b==='undo'?!UNDO.length:!H.length);
+ if(!H.length){hbody.innerHTML='<p class="empty">Press any key on the calculator. Each press shows up here in order, one line per calculation.</p>';return}
+ const rows=[[]];H.forEach(h=>{if(h.reset&&rows[rows.length-1].length)rows.push([]);rows[rows.length-1].push(h);if(h.res!=null||h.reset)rows.push([])});
+ if(!rows[rows.length-1].length)rows.pop();
+ let idx=0;
+ hbody.innerHTML=rows.map((r,ri)=>`<div class="row"><span class="rn">${ri+1}</span>${r.map(h=>{idx++;
+  return `<span class="chip ${h.cls}${h.secUsed?' sec':''}${newest&&idx===H.length?' new':''}">${h.label}</span>`+(h.res!=null?`<span class="out${h.err?' err':''}">${h.res}</span>`:'')}).join('')}</div>`).join('');
+ hbody.scrollTop=hbody.scrollHeight}
+function press(id){
+ if(!S.on&&id!=='onc')return;
+ UNDO.push(structuredClone(S));
+ const k=KD[id],secUsed=S.second&&id!=='2nd'&&!!k.sec;
+ const pendBefore=S.pending,wasResult=S.showing&&!S.blank,errBefore=S.error;
+ apply(id);
+ const h={id,cls:k.cls.replace(/\b(k2|kon|kg)\b/g,m=>secUsed?'':m).replace('sm','').trim(),secUsed,label:secUsed?k.sec:k.lab};
+ if((pendBefore==='alpha'||pendBefore==='rcl')&&(STATK[id]||VARK[id])){h.label=STATK[id]?STATK[id][1]:VARK[id];h.secUsed=false}
+ const ends=(S.error&&!errBefore)||(!S.error&&S.on&&!S.pending&&S.showing&&!S.blank&&(
+  id==='eq'||id==='mplus'||(secUsed&&['3','8','9','dms','ans'].includes(id))||
+  ((pendBefore==='sto'||pendBefore==='rcl')&&S.label)||(id==='frac'&&wasResult)));
+ if(ends){h.err=!!S.error;h.res=S.error?ERR[S.error]:(S.label?S.label.replace('\n',' ')+' ':'')+plain()}
+ H.push(h);render();renderHist(true)}
+document.getElementById('undo').onclick=()=>{if(!UNDO.length)return;S=UNDO.pop();H.pop();render();renderHist(false)};
+document.getElementById('reset').onclick=()=>{UNDO.push(structuredClone(S));S=fresh();H.push({id:'reset',cls:'rst',label:'Reset',res:null,secUsed:false,reset:true});render();renderHist(true)};
+document.getElementById('clear').onclick=()=>{H=[];UNDO=[];renderHist(false)};
+document.getElementById('copy').onclick=async e=>{
+ const lines=[];let line=[];
+ H.forEach(h=>{if(h.reset){if(line.length)lines.push(line.join(' '));lines.push('--- reset ---');line=[];return}line.push('['+h.label.replace(/<sup>b<\/sup>\/<sub>c<\/sub>/,' b/c').replace(/<sup>x<\/sup>/,'x').replace(/<[^>]+>/g,'')+']');if(h.res!=null){line.push(h.res);lines.push(line.join(' '));line=[]}});
+ if(line.length)lines.push(line.join(' '));
+ const btn=e.currentTarget;try{await navigator.clipboard.writeText(lines.join('\n'));btn.textContent='Copied'}catch(_){btn.textContent='Copy failed'}setTimeout(()=>btn.textContent='Copy',1400)};
+
+/* ---------- press animation & input ---------- */
+const keyEl=id=>document.querySelector(`.key[data-k="${id}"]`);
+const downAt=new WeakMap();
+function down(el){el.classList.add('down');downAt.set(el,performance.now())}
+function up(el){const t=downAt.get(el)||0;setTimeout(()=>el.classList.remove('down'),Math.max(0,110-(performance.now()-t)))}
+document.querySelectorAll('.key').forEach(el=>{
+ el.addEventListener('pointerdown',e=>{if(e.button!==0)return;down(el)});
+ el.addEventListener('pointerup',()=>up(el));
+ el.addEventListener('pointerleave',()=>{if(el.classList.contains('down'))up(el)});
+ el.addEventListener('pointercancel',()=>up(el));
+ el.addEventListener('click',()=>{if(!el.classList.contains('down')){down(el);up(el)}press(el.dataset.k)});
+});
+const KB={'0':'0','1':'1','2':'2','3':'3','4':'4','5':'5','6':'6','7':'7','8':'8','9':'9','.':'dot',',':'dot','+':'add','-':'sub','*':'mul','x':'mul','/':'div','^':'pow','(':'lp',')':'rp','=':'eq','Enter':'eq','Backspace':'del','Delete':'del','Escape':'onc','ArrowLeft':'left','ArrowRight':'right','p':'pi'};
+document.addEventListener('keydown',e=>{
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();document.getElementById('undo').click();return}
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ const id=KB[e.key];if(!id)return;e.preventDefault();
+ press(id);const el=keyEl(id);if(el){down(el);up(el)}
+});
+// scale the calculator (same proportions) to the height of the history panel
+function fit(){
+ if(innerWidth<=860){wrapEl.style.zoom='';drawMx();return}
+ wrapEl.style.zoom=1;const h=document.getElementById('calc').offsetHeight+20;
+ wrapEl.style.zoom=Math.max(.6,Math.min(2,histEl.offsetHeight/h)).toFixed(3);drawMx()}
+new ResizeObserver(fit).observe(histEl);addEventListener('resize',fit);
+render();renderHist(false);fit();
+}
+</script>
+</body>
+</html>
