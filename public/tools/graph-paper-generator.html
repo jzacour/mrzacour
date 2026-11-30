@@ -6,6 +6,7 @@
 <title>Graph Paper Generator</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="/sheet-footer.js"></script>
 <style id="pagestyle"></style>
 <style>
 /* VOICE: a quiet drafting-room tool; precise, calm, nothing decorative.
@@ -304,7 +305,7 @@ function svgMarkup(L,attrs){
       :`M${n2(o[1])} ${n2(o[2])}h0.01`).join('');
     body+=`<path d="${d}" stroke="${gr.color}" stroke-width="${gr.w}" fill="none" stroke-linecap="${gr.dot?'round':'square'}" stroke-linejoin="round"/>`;
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${L.W} ${L.H}" ${attrs}><rect width="${L.W}" height="${L.H}" fill="#fff"/>${body}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${L.W} ${L.H}" ${attrs}><rect width="${L.W}" height="${L.H}" fill="#fff"/>${body}${window.mzFooter?mzFooter.svg(L.W,L.H):""}</svg>`;
 }
 
 let cur=null;
@@ -406,6 +407,7 @@ function buildPDF(){
     }
     c+='S\n';
   }
+  if(window.mzFooter)c+=mzFooter.pdf(L.W,H);
   const objs=[
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',

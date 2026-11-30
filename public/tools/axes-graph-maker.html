@@ -6,6 +6,7 @@
 <title>Axes Graph Maker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="/sheet-footer.js"></script>
 <style id="pagestyle"></style>
 <style>
 /* VOICE: a quiet drafting-room tool; precise, calm, nothing decorative.
@@ -272,7 +273,7 @@ function svgMarkup(L,attrs){
     else if(gr.k==='f')b+=`<path d="${gr.ops.map(o=>o[0]==='r'?`M${n2(o[1])} ${n2(o[2])}h${n2(o[3])}v${n2(o[4])}h${n2(-o[3])}z`:'M'+o[1].map(p=>n2(p[0])+' '+n2(p[1])).join('L')+'z').join('')}" fill="${gr.c}"/>`;
     else b+=`<g fill="${gr.c}" font-family="Helvetica,Arial,sans-serif">`+gr.ops.map(o=>`<text x="${n2(o[1])}" y="${n2(o[2])}" font-size="${n2(o[4])}" text-anchor="${o[5]}"${o[6]?' font-style="italic"':''}${o[7]?' font-weight="bold"':''}>${esc(o[3])}</text>`).join('')+'</g>';
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${L.W} ${L.H}" ${attrs}><rect width="${L.W}" height="${L.H}" fill="#fff"/>${b}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${L.W} ${L.H}" ${attrs}><rect width="${L.W}" height="${L.H}" fill="#fff"/>${b}${window.mzFooter?mzFooter.svg(L.W,L.H):""}</svg>`;
 }
 
 let cur=null;
@@ -345,6 +346,7 @@ function buildPDF(){
     else{c+=`${rgb(gr.c)} rg\n`;for(const o of gr.ops){const w=o[7]?boldW(o[3],o[4]):textW(o[3],o[4]),x=o[5]==='end'?o[1]-w:o[5]==='middle'?o[1]-w/2:o[1];
       c+=`BT /${o[7]?'F3':o[6]?'F2':'F1'} ${n(o[4])} Tf ${n(x)} ${n(H-o[2])} Td (${pdfStr(o[3])}) Tj ET\n`;}}
   }
+  if(window.mzFooter)c+=mzFooter.pdf(L.W,H);
   const objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
     `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(L.W)} ${n(L.H)}] /Resources << /Font << /F1 6 0 R /F2 7 0 R /F3 8 0 R >> >> /Contents 4 0 R >>`,
     `<< /Length ${c.length} >>\nstream\n${c}endstream`,'<< /Title (Graphs with axes) /Producer (Axes Graph Maker) >>',

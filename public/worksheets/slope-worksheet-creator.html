@@ -57,6 +57,9 @@ button:disabled{opacity:.55;cursor:progress}
 
 /* ---------- paper ---------- */
 .page{width:816px;height:1056px;background:#fff;margin:0 0 16px;box-shadow:0 2px 10px rgba(0,0,0,.18);padding:40px 52px;color:#111;font-family:"Atkinson Hyperlegible",Arial,sans-serif;font-size:16px;line-height:1.45;overflow:hidden}
+.page{position:relative}
+.page .mz-foot{position:absolute;right:52px;bottom:16px;display:flex;align-items:center;gap:4px;font:9.5px/1 Arial,Helvetica,sans-serif;color:#8f8ca3;letter-spacing:.01em}
+.page .mz-foot img{width:13px;height:13px;display:block}
 .page .body{height:100%;overflow:hidden;display:flex;flex-direction:column}
 .blk{flex:none}
 .page .body>.q,.page .body>.ex{flex:1 0 auto;display:flex;flex-direction:column}
@@ -405,9 +408,14 @@ function exampleBlock(o){
 }
 
 /* ================= layout ================= */
+/* mrzacour.com footer logo as a PNG (html2canvas draws the SVG wrongly) */
+let mzLogo=null;
+(function(){ const im=new Image(); im.onload=()=>{ const c=document.createElement("canvas"); c.width=c.height=96; c.getContext("2d").drawImage(im,0,0,96,96);
+  mzLogo=c.toDataURL("image/png"); document.querySelectorAll(".mz-foot img").forEach(i=>i.src=mzLogo); }; im.src="/z.svg"; })();
 function newPage(){
   const p=document.createElement("div"); p.className="page";
   const b=document.createElement("div"); b.className="body"; p.appendChild(b);
+  const f=document.createElement("div"); f.className="mz-foot"; f.innerHTML='<img src="'+(mzLogo||"/z.svg")+'" alt="">mrzacour.com'; p.appendChild(f);
   $('#pages').appendChild(p); return b;
 }
 const isSlot = el => el.classList.contains("q") || el.classList.contains("ex");
@@ -564,12 +572,19 @@ async function makeDOCX(){
         body+=`<w:p><w:pPr>${brk}<w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${pid}" name="Picture ${pid}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${pid}" name="image${pid}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rImg${pid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
       }
     }
-    const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="600" w:right="780" w:bottom="560" w:left="780" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+    /* small "logo + mrzacour.com" footer (mrzacour.com addition) */
+    const logo=await new Promise(res=>{ const im=new Image(); im.onload=()=>{ const c=document.createElement("canvas"); c.width=c.height=96; c.getContext("2d").drawImage(im,0,0,96,96); c.toBlob(res,"image/png"); }; im.onerror=()=>res(null); im.src="/z.svg"; });
+    const lg=114300; /* 9pt in EMU */
+    const logoRun = logo ? `<w:r><w:rPr><w:position w:val="-3"/></w:rPr><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${lg}" cy="${lg}"/><wp:docPr id="9001" name="mrzacour logo"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="9001" name="mz-logo.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rLogo"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${lg}" cy="${lg}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r><w:r><w:rPr><w:sz w:val="14"/></w:rPr><w:t xml:space="preserve"> </w:t></w:r>` : "";
+    const footer=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:p><w:pPr><w:jc w:val="right"/><w:spacing w:before="0" w:after="0" w:line="200" w:lineRule="exact"/></w:pPr>${logoRun}<w:r><w:rPr><w:color w:val="8F8CA3"/><w:sz w:val="14"/></w:rPr><w:t>mrzacour.com</w:t></w:r></w:p></w:ftr>`;
+    zip.file("word/footer1.xml",footer);
+    if(logo){ zip.file("word/media/mz-logo.png",logo); zip.file("word/_rels/footer1.xml.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/mz-logo.png"/></Relationships>`); }
+    const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body}<w:sectPr><w:footerReference w:type="default" r:id="rFooter"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="600" w:right="780" w:bottom="560" w:left="780" w:header="0" w:footer="260" w:gutter="0"/></w:sectPr></w:body></w:document>`;
     const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial" w:eastAsia="Arial"/><w:sz w:val="22"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`;
-    let rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>`;
+    let rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>`;
     media.forEach((b,i)=>{ zip.file(`word/media/image${i+1}.png`,b); rels+=`<Relationship Id="rImg${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image${i+1}.png"/>`; });
     rels+=`</Relationships>`;
-    zip.file("[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`);
+    zip.file("[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>`);
     zip.file("_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
     zip.file("word/document.xml",doc);
     zip.file("word/styles.xml",styles);

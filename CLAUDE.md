@@ -25,8 +25,9 @@ public/
   index.html         Front page: hero, Tools / Activities / Worksheets cards, About me
   style.css          Shared theme (colours, header, banner, cards, footer)
   z.svg              The logo (also the favicon)
-  zhome.js           Adds the logo home button + rainbow stripe to standalone tool pages
-  tools/             Classroom tools (calculator emulator, random group generator)
+  zhome.js           Adds the logo home button, rainbow stripe and licence line to standalone tool pages
+  sheet-footer.js    Small "logo + mrzacour.com" footer drawn on printable sheets (see below)
+  tools/             Classroom tools (calculator emulator, random group generator, graph paper, axes graphs)
   activities/        Games and activities (battleships, guess the correlation, Plinko)
   worksheets/        Worksheet generators (slope worksheet creator)
   test-pages/        Experiments and logo option pages, not linked from the main nav
@@ -52,7 +53,14 @@ Most tools began as Claude artifacts on his claude.ai account.
 2. Check it works outside Claude: search for `window.claude`. Storage, downloads and other runtime capabilities only work inside Claude. `localStorage` and external CDN or Google Fonts links are fine.
 3. Copy it to the right folder with a short kebab-case name, add the `zhome.js` line, and add a card link on the front page.
 4. Preview locally. Check the home button doesn't cover controls and there are no console errors. Then commit and push.
-5. Site copies don't update when the artifact changes. To update one, re-download it, re-add the `zhome.js` line, and push.
+5. Site copies don't update when the artifact changes. To update one, re-download it, re-add the `zhome.js` line, re-apply any sheet-footer hooks (next section), and push.
+
+## Footer on printable sheets
+
+Every sheet a tool produces (PDF, print, Word) carries a small grey "logo + mrzacour.com" at the bottom-right. These site copies are edited for this, so re-copying one from its artifact loses the hooks:
+
+- **Graph Paper Generator, Axes Graph Maker:** `<script src="/sheet-footer.js"></script>` in the head; `svgMarkup()` appends `mzFooter.svg(L.W,L.H)` before `</svg>`; `buildPDF()` adds `c+=mzFooter.pdf(L.W,H)` to the content stream (it uses font `/F1` = Helvetica).
+- **Slope Worksheet Creator:** `newPage()` adds a `.mz-foot` div (CSS next to `.page`) whose logo is a PNG made from `/z.svg` at load (html2canvas draws the SVG wrongly). `makeDOCX()` writes `word/footer1.xml` with the logo and text, plus its rels, content type and `footerReference`. Comments mark these as mrzacour.com additions.
 
 Note: "Cartesian Battleship" on the site is the artifact named "Integer Battleship".
 
@@ -72,7 +80,7 @@ It's drawn as paths, not text, so it doesn't depend on fonts. Earlier ideas are 
 
 ## Licence and footer
 
-The site is licensed **CC BY-NC 4.0** (see `LICENSE.md`). Every site page's footer has the same `.legal` block: "© 2026 James Zacour · CC BY-NC 4.0 badge (links to creativecommons.org/licenses/by-nc/4.0/) · Free to share and adapt for non-commercial use, with credit", and the disclaimer "These are independent resources, not affiliated with or endorsed by any school board." Copy it from `public/test-sites/index.html` for new site pages.
+The site is licensed **CC BY-NC 4.0** (see `LICENSE.md`). Every site page's footer has the same `.legal` block: "© 2026 James Zacour · CC BY-NC 4.0 badge (links to creativecommons.org/licenses/by-nc/4.0/) · Free to share and adapt for non-commercial use, with credit", and the disclaimer "These are independent resources, not affiliated with or endorsed by any school board." Copy it from `public/test-sites/index.html` for new site pages. Standalone tool pages get a one-line version from `zhome.js` at the bottom of the page (pinned small at bottom-centre on pages that can't scroll, hidden when printing).
 
 ## Conventions
 
