@@ -176,10 +176,10 @@ const PAPERS = {letter:[612,792],legal:[612,1008],a4:[595.28,841.89],tabloid:[79
 const WEIGHTS = {light:0.5,medium:0.9,heavy:1.4};
 const DOTS = {light:1.8,medium:2.6,heavy:3.6};
 const COLORS = ['#4a90d9','#7fb3e0','#5aa469','#e07a7a','#f0a24a','#9a9a9a','#000000'];
-const DEF = {type:'square',units:'metric',paper:'letter',orient:'portrait',majorPt:PT.cm,weight:'light',color:'#4a90d9',
+const DEF = {type:'square',units:'metric',paper:'letter',orient:'portrait',majorPt:PT.cm,weight:'medium',color:'#4a90d9',
   minorOn:false,minorN:5,m:[36,36,36,36],center:true,angle:15,logAxes:'y',cyclesX:2,cyclesY:3,labels:true};
 let S = {...DEF};
-try{const s=JSON.parse(localStorage.getItem('gpg-settings')||'null');if(s)S={...DEF,...s,m:Array.isArray(s.m)?s.m:DEF.m};}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('gpg-settings-v2')||'null');if(s)S={...DEF,...s,m:Array.isArray(s.m)?s.m:DEF.m};}catch(e){}
 
 const $ = id=>document.getElementById(id);
 const uPt = ()=>S.units==='metric'?PT.cm:PT.in;
@@ -320,7 +320,7 @@ function render(){
   sh.innerHTML=svgMarkup(L,'').replace(/^<svg[^>]*>|<\/svg>$/g,'');
   fit();
   $('dims').textContent=L.info||'Nothing fits — reduce the margins or the size.';
-  try{localStorage.setItem('gpg-settings',JSON.stringify(S));}catch(e){}
+  try{localStorage.setItem('gpg-settings-v2',JSON.stringify(S));}catch(e){}
 }
 const roSheet=new ResizeObserver(fit); roSheet.observe($('sheetbox'));
 

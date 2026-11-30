@@ -121,6 +121,10 @@ textarea:focus,input:focus,select:focus,button:focus-visible{outline:3px solid v
 .ph{color:var(--mute);font-size:14px}
 .in.sm{min-height:40px;font-size:15px;padding:6px 10px}
 .err{color:var(--red);font-weight:700;min-height:1px;margin-bottom:8px}
+.etop{position:sticky;top:0;z-index:2;background:var(--panel);margin:-6px -22px 14px;padding:10px 22px 8px;border-bottom:1px solid var(--line)}
+.mbar{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.etop .err{margin:8px 0 0}.etop .err:empty{display:none}
+@media(max-width:520px){.etop{margin:-6px -16px 14px;padding:10px 16px 8px}}
 .mfoot{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:16px}
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}
 .minfo b{display:block;font:600 19px Fredoka,sans-serif}
@@ -172,7 +176,11 @@ main{grid-template-columns:minmax(0,clamp(300px,28vw,400px)) minmax(0,1fr);gap:2
 .ctools .mini{min-height:44px}
 .att{--af:15px;font-size:var(--af);display:block;columns:calc(var(--af)*8.2) auto;column-gap:4px;padding:6px;max-height:none}
 .ck{min-height:calc(var(--af)*1.75);padding:1px 6px;gap:8px;font-weight:600;break-inside:avoid;line-height:1.25}
-.ck input{width:calc(var(--af)*1.1);height:calc(var(--af)*1.1)}
+.ck input{width:calc(var(--af)*1.2);height:calc(var(--af)*1.2);-webkit-appearance:none;appearance:none;border:2px solid light-dark(#8a8a92,#7c7c86);border-radius:5px;background:var(--panel) center/85% no-repeat;cursor:pointer}
+.ck input:checked{background-color:var(--red);border-color:var(--red);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 4l8 8M12 4l-8 8' stroke='white' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E")}
+.ck input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.ck:has(input:checked) span{color:var(--red);opacity:.85}
+.chead .cl .count{color:var(--ink);font-weight:700}
 .res-head{margin-bottom:8px}.res-head h2{font-size:22px}
 #groups{--gf:20;grid-template-columns:repeat(auto-fill,minmax(calc(var(--gf)*10.5px),1fr));gap:calc(var(--gf)*.6px);align-content:start}
 .g{font-size:calc(var(--gf)*1px);padding:.5em .55em .6em;border-radius:.9em}
@@ -321,7 +329,7 @@ body.present #groups{flex:1;min-height:0;overflow:auto}
             <button type="button" id="fzDn" aria-label="Smaller names" title="Smaller names">−</button>
             <button type="button" id="fzUp" aria-label="Bigger names" title="Bigger names">+</button>
           </div>
-          <button type="button" class="mini" id="allHere" title="Untick everyone">Clear</button>
+          <button type="button" class="mini" id="allHere" title="Remove all the X marks">Clear</button>
         </div></div>
       <div class="seg" id="sortSeg" role="radiogroup" aria-label="Sort names">
         <button type="button" role="radio" data-v="entered">No sort</button>
@@ -542,7 +550,7 @@ attRO.observe(document.querySelector('.left'));
 function updateAttCount(){
   const c=curClass();if(!c)return;
   const a=absentSet(c).size;
-  $('attCount').textContent=`${c.students.length-a} here`+(a?` · ${a} absent`:' · tick anyone absent');
+  $('attCount').textContent=`${c.students.length-a} here`+(a?` · ${a} absent`:' · mark anyone absent with an X');
 }
 function updateInfo(){
   const n=currentNames().length,s=clampSize(sizeIn.value);
@@ -552,7 +560,7 @@ function updateInfo(){
 }
 function renderGroups(){
   if(!lastGroups.length){
-    groupsEl.innerHTML=`<div class="empty" style="grid-column:1/-1"><div class="dots">${COLORS.slice(0,5).map(c=>`<i style="background:${c}"></i>`).join('')}</div>${data?'Tick anyone absent, then press <b>Shuffle</b>.':'Paste names on the left and press <b>Shuffle</b>, or press <b>Shuffle</b> now to see demo groups.'}</div>`;
+    groupsEl.innerHTML=`<div class="empty" style="grid-column:1/-1"><div class="dots">${COLORS.slice(0,5).map(c=>`<i style="background:${c}"></i>`).join('')}</div>${data?'Mark anyone absent with an X, then press <b>Shuffle</b>.':'Paste names on the left and press <b>Shuffle</b>, or press <b>Shuffle</b> now to see demo groups.'}</div>`;
     $('resSub').textContent='';return;
   }
   const s=clampSize(sizeIn.value);
@@ -871,6 +879,8 @@ function openEditor({mode:emode,cls,editId,after}){
   while(ed.apart.length<3)ed.apart.push([]);
   openModal(`
   <div class="mhead"><h2>${titles[emode]}</h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
+  <div class="etop"><div class="mbar"><button type="button" class="mini" id="edUndo" disabled>Undo</button><button type="button" class="mini" id="edRestore" disabled style="margin-right:auto" title="Put everything back the way it was when you opened this screen">Restore</button><button type="button" class="mini" data-close>Cancel</button><button type="button" class="go small" id="edSave">Save class</button></div>
+  <div class="err" id="edErr" role="alert"></div></div>
   <div class="field"><label for="edName">Class name</label>
     <input id="edName" class="in" maxlength="30" placeholder="e.g. MTH1W Period 2" value="${esc(cls.name||'')}"></div>
   ${emode==='first'?`<div class="field"><label for="edUser">Your name <span class="opt">(optional — the page will say hello when you come back)</span></label>
@@ -891,8 +901,7 @@ function openEditor({mode:emode,cls,editId,after}){
     <div class="boxes" id="boxes"></div>
     <button type="button" class="mini" id="addBox">Add another box</button>
   </div>
-  <div class="err" id="edErr" role="alert"></div>
-  <div class="mfoot"><button type="button" class="mini" id="edUndo" disabled>Undo</button><button type="button" class="mini" id="edRestore" disabled style="margin-right:auto" title="Put everything back the way it was when you opened this screen">Restore</button><button type="button" class="mini" data-close>Cancel</button><button type="button" class="go small" id="edSave">Save class</button></div>`);
+  `);
 
   const listEl=$('edList'),poolEl=$('pool'),boxesEl=$('boxes'),errEl=$('edErr'),nameEl=$('edName');
   const names=()=>splitNames(listEl.value);
