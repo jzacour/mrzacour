@@ -3,19 +3,47 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Test page · mrzacour.com</title>
+  <title>Click counter · mrzacour.com</title>
+  <link rel="icon" type="image/svg+xml" href="/z.svg">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <main>
-    <h1>Test page</h1>
-    <p>This second page was pushed to GitHub and deployed automatically by Cloudflare.</p>
-    <p>
-      <button id="btn" type="button">Click me</button>
-      <span id="count">0</span> clicks
-    </p>
-    <p><a href="/test-pages/">&larr; Test pages</a></p>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/z.svg" alt=""><span><span class="a">mr</span><span class="b">zacour</span><span class="c">.com</span></span></a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="/#tools">Tools</a></li>
+          <li><a href="/#activities">Activities</a></li>
+          <li><a href="/#worksheets">Worksheets</a></li>
+          <li><a href="/#about">About me</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <div class="banner">
+    <div class="wrap">
+      <h1>Click counter</h1>
+      <p>The first test page, pushed to GitHub and deployed automatically by Cloudflare. <a href="/test-pages/">&larr; Test pages</a></p>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <section class="section">
+      <p style="display:flex;align-items:center;gap:1rem;font-size:1.1rem">
+        <button id="btn" class="btn" type="button">Click me</button>
+        <span><b id="count">0</b> clicks</span>
+      </p>
+    </section>
   </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>&copy; 2026 mrzacour.com</span>
+      <a href="/">Home</a>
+    </div>
+  </footer>
   <script>
     let n = 0;
     document.getElementById("btn").addEventListener("click", () => {
