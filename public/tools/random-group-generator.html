@@ -121,6 +121,18 @@ textarea:focus,input:focus,select:focus,button:focus-visible{outline:3px solid v
 .ph{color:var(--mute);font-size:14px}
 .in.sm{min-height:40px;font-size:15px;padding:6px 10px}
 .err{color:var(--red);font-weight:700;min-height:1px;margin-bottom:8px}
+.privacy{display:flex;align-items:flex-start;gap:8px;margin:-4px 0 10px;font-size:14px;line-height:1.4;color:var(--mute)}
+.privacy svg{width:16px;height:16px;flex:none;margin-top:1px;color:light-dark(#2e9e4f,#5cc47e)}
+.apart{border:2px solid var(--line);border-radius:14px;background:var(--panel)}
+.apart summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:52px;padding:0 14px;font-weight:700;cursor:pointer;border-radius:12px}
+.apart summary::-webkit-details-marker{display:none}
+.apart summary:hover{background:var(--bg)}
+.apart summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.apart .chev{width:20px;height:20px;flex:none;transition:transform .2s ease}
+.apart[open] .chev{transform:rotate(90deg)}
+.apart[open] summary{border-bottom:1px solid var(--line);border-radius:12px 12px 0 0}
+.apartBody{padding:12px 14px 14px}
+@media(prefers-reduced-motion:reduce){.apart .chev{transition:none}}
 .etop{position:sticky;top:0;z-index:2;background:var(--panel);margin:-6px -22px 14px;padding:10px 22px 8px;border-bottom:1px solid var(--line)}
 .mbar{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 .etop .err{margin:8px 0 0}.etop .err:empty{display:none}
@@ -272,8 +284,8 @@ body.present #groups{flex:1;min-height:0;overflow:auto}
   <div class="barIn">
     <div class="cbtns" id="classBtns"></div>
     <div class="barAct">
-      <button type="button" class="actb" id="editCur">Edit class</button>
       <button type="button" class="actb" id="newBtn">New class</button>
+      <button type="button" class="actb" id="editCur">Edit class</button>
       <button type="button" class="actb" id="manageBtn">Manage classes</button>
     </div>
   </div>
@@ -879,6 +891,7 @@ function openEditor({mode:emode,cls,editId,after}){
   while(ed.apart.length<3)ed.apart.push([]);
   openModal(`
   <div class="mhead"><h2>${titles[emode]}</h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
+  <p class="privacy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>All information is stored locally in your browser. No information is stored on this website.</span></p>
   <div class="etop"><div class="mbar"><button type="button" class="mini" id="edUndo" disabled>Undo</button><button type="button" class="mini" id="edRestore" disabled style="margin-right:auto" title="Put everything back the way it was when you opened this screen">Restore</button><button type="button" class="mini" data-close>Cancel</button><button type="button" class="go small" id="edSave">Save class</button></div>
   <div class="err" id="edErr" role="alert"></div></div>
   <div class="field"><label for="edName">Class name</label>
@@ -894,12 +907,15 @@ function openEditor({mode:emode,cls,editId,after}){
     <div id="imp"></div>
   </div>
   <div class="field">
-    <label>Students who can't work together <span class="opt">(optional)</span></label>
+    <details class="apart" id="apartSec">
+    <summary><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>Students who can't work together <span class="opt" id="apartCount">(optional)</span></summary>
+    <div class="apartBody">
     <p class="hint" style="margin-top:0">Each box is a set of students who will always be put in different groups. Drag names into a box, tap a name to add it to the highlighted box, or type a name.</p>
     <div class="pool" id="pool"></div>
     <datalist id="poolList"></datalist>
     <div class="boxes" id="boxes"></div>
     <button type="button" class="mini" id="addBox">Add another box</button>
+    </div></details>
   </div>
   `);
 
@@ -925,6 +941,8 @@ function openEditor({mode:emode,cls,editId,after}){
   }
   function renderBoxes(focusBox){
     const ns=names();
+    const nSets=ed.apart.filter(b=>b.length>=2).length;
+    $('apartCount').textContent=nSets?`(${nSets} set${nSets>1?'s':''})`:'(optional)';
     boxesEl.innerHTML=ed.apart.map((b,bi)=>`<div class="abox${bi===ed.active?' act':''}" data-b="${bi}">
       <div class="ahead"><span>Set ${bi+1}</span><button type="button" class="lnk" data-rmbox="${bi}">Remove box</button></div>
       <div class="achips">${b.length?b.map((n,ni)=>`<span class="chip${ns.includes(n)?'':' gone'}" title="${ns.includes(n)?'':'Not on the class list'}">${esc(n)}<button type="button" data-rm="${bi}:${ni}" aria-label="Remove ${esc(n)}">×</button></span>`).join(''):'<span class="ph">Drop names here</span>'}</div>

@@ -42,6 +42,9 @@
   .cell.origin{background:#2c6296}
   .cell.ship{background:var(--ship)}
   .cell.preview{background:#4f9a6c}
+  #playerBoard.placing{touch-action:none}
+  #playerBoard.placing .cell.ship{cursor:grab}
+  #playerBoard.dragging, #playerBoard.dragging .cell{cursor:grabbing}
   .cell.preview.bad{background:#a5423a}
   .cell.miss::after{content:"";width:28%;height:28%;border-radius:50%;background:var(--miss);opacity:.85}
   .cell.hit{background:var(--hit)}
@@ -123,6 +126,51 @@
   .hint{color:var(--muted);font-size:.85rem;margin-top:6px;text-align:center;max-width:760px}
   .pick{display:flex;align-items:center;gap:6px;color:var(--muted)}
   .toggle input:disabled{cursor:not-allowed}
+  .howbtn{margin:-4px 0 12px;background:transparent;border:1px solid #2f6399;color:var(--accent);font-weight:700;padding:6px 16px}
+  .howbtn:hover{background:#163556!important}
+  #tut{position:fixed;inset:0;background:rgba(5,12,22,.86);display:none;align-items:center;justify-content:center;z-index:40;padding:12px}
+  #tut .tcard{--cell:20px;background:var(--panel);border:1px solid #2b5a8a;border-radius:14px;padding:16px 20px;width:min(700px,100%);max-height:96vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+  #tut .thead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  #tut .tstep{color:var(--muted);font-size:.8rem}
+  #tut h2{margin:2px 0 8px;font-size:1.35rem;color:var(--accent)}
+  #tutClose{flex:none;background:#2a2f3a;font-size:.85rem;padding:6px 12px}
+  #tut .tdemo{position:relative;min-height:300px;display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:center;
+    background:#0d2036;border-radius:10px;padding:14px;overflow:hidden}
+  #tut .ttext{color:var(--text);line-height:1.55;margin:12px 0 10px;min-height:4.6em}
+  #tut .ttext .g,#tut .tmsg .g{color:var(--good)} #tut .ttext .r,#tut .tmsg .r{color:#ff9c8a}
+  #tut .tfoot{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  #tut .tdots{display:flex;gap:6px}
+  #tut .dot{width:11px;height:11px;padding:0;border-radius:50%;background:#2b4d70}
+  #tut .dot.on{background:var(--accent)}
+  .twrap{position:relative}
+  .tcursor{position:absolute;left:0;top:0;width:24px;height:24px;pointer-events:none;z-index:5;transition:left .35s ease,top .35s ease,transform .12s;
+    filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+  .tcursor.press{transform:scale(.78)}
+  .tside{display:flex;flex-direction:column;gap:8px;width:230px;max-width:100%;font-size:.88rem}
+  .tside.wide{width:380px}
+  #tut .fleetline{width:auto;justify-content:flex-start;gap:4px 8px;margin-top:0;flex-wrap:wrap}
+  #tut .fleetline .pip{width:8px;height:8px}
+  #tut .tside{width:260px}
+  #tut .tside.wide{width:min(420px,100%)}
+  .tsmall{color:var(--muted);font-size:.78rem}
+  .trow{display:flex;gap:8px}
+  .tinput{flex:1;min-height:34px;padding:6px 8px;border-radius:8px;border:1px solid #2b5a8a;background:#0e2238;font-family:Georgia,"Times New Roman",serif;font-size:1rem;display:flex;align-items:center}
+  .tinput:empty::after{content:"y = mx + b";color:#5f7894}
+  .tbtn{padding:7px 12px;border-radius:8px;background:#244d78;text-align:center;font-weight:600;transition:transform .1s}
+  .tbtn.primary{background:var(--accent);color:#1b1300}
+  .tbtn.down{transform:translateY(2px) scale(.96);filter:brightness(1.15)}
+  .tmsg{min-height:2.6em;line-height:1.35}
+  .tturn{font-size:1rem}
+  .kbd{display:inline-block;border:1px solid #4a6e94;border-bottom-width:3px;border-radius:6px;padding:0 6px;font-weight:700;background:#0e2238;font-size:.85em}
+  .kbd.big{font-size:1.05rem;padding:6px 12px;text-align:center;transition:background .15s,color .15s,transform .15s}
+  .kbd.on{background:var(--accent);color:#1b1300;transform:scale(1.08)}
+  .tnote{position:absolute;right:14px;bottom:10px;color:var(--good);font-weight:700}
+  .tbanner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:2.6rem;font-weight:800;color:var(--good);
+    background:rgba(11,26,43,.85);padding:10px 28px;border-radius:14px;border:2px solid var(--good);animation:bannerpop .35s ease-out}
+  @keyframes bannerpop{from{transform:translate(-50%,-50%) scale(.4);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+  .board.flash{animation:flash .9s ease-out}
+  @keyframes flash{0%{box-shadow:0 0 0 0 rgba(242,184,75,.9)}100%{box-shadow:0 0 0 18px rgba(242,184,75,0)}}
+  @media (prefers-reduced-motion: reduce){.tcursor{transition:none}.board.flash{animation:none}}
   #cover{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;z-index:30;padding:20px}
   #cover .card{background:var(--panel);border:1px solid #2b5a8a;border-radius:14px;padding:28px 34px;text-align:center;max-width:460px}
   #cover h2{margin:0 0 8px;font-size:1.8rem;color:var(--accent)}
@@ -173,11 +221,12 @@ return Object.assign({tone,noise},P);})();
   <h1>EQUATION OF A LINE BATTLESHIP</h1>
   <p class="sub">Fire any line — <i>y = mx + b</i>, <i>y = b</i> or <i>x = a</i>. Every whole-number point on it is a shot.<br>After you use a slope, you can use it again 5 turns later (used on turn 1 → free on turn 6).</p>
 
+  <button id="howBtn" class="howbtn" type="button">How to play</button>
   <div id="status">Place your fleet.</div>
 
   <div class="controls">
     <button id="rotateBtn">Rotate (R / RMB): Horizontal</button>
-    <button id="randomBtn">Random placement</button>
+    <button id="randomBtn">New placement</button>
     <button id="clearBtn">Clear</button>
     <label class="pick">Players
       <select id="mode">
@@ -225,8 +274,23 @@ return Object.assign({tone,noise},P);})();
       </div>
     </div>
   </div>
-  <div class="hint" id="hint">Pick a ship from the row under your grid, then click your grid to place it. Right-click (RMB), press R, or use the button to rotate.</div>
+  <div class="hint" id="hint">Your fleet starts in random spots. Drag a ship to move it. Press R or right-click to rotate a ship, either while dragging it or when it's already placed.</div>
   <div class="stats" id="stats"></div>
+
+  <!-- How to play -->
+  <div id="tut" role="dialog" aria-modal="true" aria-labelledby="tutTitle"><div class="tcard">
+    <div class="thead">
+      <div><div class="tstep" id="tutStep"></div><h2 id="tutTitle"></h2></div>
+      <button id="tutClose" type="button" aria-label="Exit the tutorial">✕ Exit tutorial</button>
+    </div>
+    <div class="tdemo" id="tutDemo"></div>
+    <p class="ttext" id="tutText"></p>
+    <div class="tfoot">
+      <button id="tutPrev" type="button">← Back</button>
+      <div class="tdots" id="tutDots"></div>
+      <button id="tutNext" type="button" class="primary">Next →</button>
+    </div>
+  </div></div>
 
   <!-- pass-and-play cover: hides both boards while the device changes hands -->
   <div id="cover"><div class="card">
@@ -426,7 +490,7 @@ return Object.assign({tone,noise},P);})();
     el.innerHTML="";
     for(let r=0;r<N;r++) for(let c=0;c<N;c++){
       const d=document.createElement("div");
-      d.className="cell"; d.title=pt(c-H, H-r);
+      d.className="cell"; d.title=pt(c-H, H-r); d.dataset.r=r; d.dataset.c=c;
       if(onClick) d.addEventListener("click",()=>onClick(r,c));
       if(onHover) d.addEventListener("mouseenter",()=>onHover(r,c));
       el.appendChild(d);
@@ -499,6 +563,7 @@ return Object.assign({tone,noise},P);})();
     $("eqInput").disabled = !myTurn;
     drawAim(pb, lastAiLine, "ai-line", lastAiLine ? lastAiLine.pts.map(([x,y])=>[x,y,"ai"]) : []);
     if(!myTurn || !$("eqInput").value.trim()) drawAim(eb, lastPlayerLine, "fired-line", []);
+    $("playerBoard").classList.toggle("placing", phase==="placing");
     renderFleets();
     renderSlopeLog();
     $("startBtn").disabled = !(phase==="placing" && player.ships.every(s=>s.placed));
@@ -540,13 +605,14 @@ return Object.assign({tone,noise},P);})();
   function onPlayerCellClick(r,c){
     if(phase!=="placing") return;
     const existing=player.grid[r][c];
-    if(existing>=0 && selectedShip===-1){ unplace(player,existing); selectedShip=existing; render(); onPlayerHover(r,c); return; }
+    if(Date.now()<swallowUntil) return;                   // the same click that just picked the ship up
+    if(existing>=0 && selectedShip===-1) return;
     if(selectedShip<0) return;
     const s=player.ships[selectedShip], cells=shipCells(r,c,s.len,horizontal);
     if(!canPlace(player,cells)){ SFX.wrong(); setStatus(`That spot doesn't fit your <b>${s.name}</b>. Try another square or rotate.`); return; }
     place(player,selectedShip,cells); SFX.place();
     selectedShip=player.ships.findIndex(s=>!s.placed);
-    if(selectedShip===-1) setStatus("Fleet ready! Press <b>Start battle</b> — or click a ship to move it.");
+    if(selectedShip===-1) setStatus(READY_MSG());
     else setStatus(`Place your <b>${player.ships[selectedShip].name}</b> (${player.ships[selectedShip].len} squares).`);
     render(); onPlayerHover(r,c);
   }
@@ -560,10 +626,94 @@ return Object.assign({tone,noise},P);})();
     cells.forEach(([rr,cc])=>{ if(inBounds(rr,cc)){ const el=cellEl(pb,rr,cc); el.classList.add("preview"); if(!ok) el.classList.add("bad"); }});
   }
   function toggleRotate(){
+    if(drag){ drag.horiz=!drag.horiz; drag.turned=true; SFX.click(); drawDrag(); return; }
+    const [hr,hc]=hoverRC;
+    if(selectedShip<0 && hr!==null && player.grid[hr][hc]>=0){ rotateShipAt(hr,hc); return; }
     horizontal=!horizontal; SFX.click();
     $("rotateBtn").textContent=`Rotate (R / RMB): ${horizontal?"Horizontal":"Vertical"}`;
     onPlayerHover(...hoverRC);
   }
+
+  // ---------- Drag and drop ----------
+  const READY_MSG = () => `${mode==="pvp"?`<b>${meName()}</b>: d`:"D"}rag ships to move them; <b>R</b> or <b>right-click</b> rotates. Press <b>${mode==="pvp"?"Done":"Start battle"}</b> when you're ready.`;
+  let drag=null, lastChordRotate=0, swallowUntil=0;
+  const dragOpen = () => phase==="placing" && $("cover").style.display!=="flex" && !tutOpen();
+  function cellAt(x,y){
+    const el=document.elementFromPoint(x,y), cell=el && el.closest ? el.closest("#playerBoard .cell") : null;
+    return cell ? [+cell.dataset.r, +cell.dataset.c] : null;
+  }
+  const isHoriz = s => s.cells.length<2 || s.cells[0][0]===s.cells[1][0];
+  function dragCells(){
+    const [r,c]=drag.at, len=player.ships[drag.si].len;
+    return drag.horiz ? shipCells(r, c-drag.grab, len, true) : shipCells(r-drag.grab, c, len, false);
+  }
+  function drawDrag(){
+    const pb=$("playerBoard");
+    pb.querySelectorAll(".preview").forEach(el=>el.classList.remove("preview","bad"));
+    if(!drag) return;
+    const cells=dragCells(), ok=canPlace(player,cells);
+    cells.forEach(([r,c])=>{ if(inBounds(r,c)){ const el=cellEl(pb,r,c); el.classList.add("preview"); if(!ok) el.classList.add("bad"); }});
+  }
+  function endDrag(commit){
+    if(!drag) return;
+    const d=drag, cells=dragCells(); drag=null;
+    $("playerBoard").classList.remove("dragging");
+    if(commit && canPlace(player,cells)){ place(player,d.si,cells); SFX.place(); }
+    else { place(player,d.si,d.orig); if(commit) { SFX.wrong(); setStatus(`That spot doesn't fit your <b>${player.ships[d.si].name}</b>. It went back where it was.`); } }
+    render(); drawDrag();
+  }
+  // a click without dragging picks the ship up; it follows the pointer until the next click places it
+  function selectByClick(){
+    const d=drag; drag=null;
+    $("playerBoard").classList.remove("dragging");
+    selectedShip=d.si; horizontal=d.horiz; swallowUntil=Date.now()+250;
+    $("rotateBtn").textContent=`Rotate (R / RMB): ${horizontal?"Horizontal":"Vertical"}`;
+    const s=player.ships[d.si];
+    setStatus(`<b>${s.name}</b> selected (${s.len} squares). Click where you want it. <b>R</b> or <b>right-click</b> rotates.`);
+    render(); onPlayerHover(...d.start);
+  }
+  // turn a placed ship 90° around the square that was clicked
+  function rotateShipAt(r,c){
+    const si=player.grid[r][c], s=player.ships[si], orig=s.cells.slice(), k=orig.findIndex(([a,b])=>a===r&&b===c), nh=!isHoriz(s);
+    unplace(player,si);
+    const tries=[ nh?shipCells(r,c-k,s.len,true):shipCells(r-k,c,s.len,false),
+                  nh?shipCells(orig[0][0],orig[0][1],s.len,true):shipCells(orig[0][0],orig[0][1],s.len,false) ];
+    const fit=tries.find(t=>canPlace(player,t));
+    if(fit){ place(player,si,fit); SFX.click(); }
+    else { place(player,si,orig); SFX.wrong(); setStatus(`Not enough room to turn your <b>${s.name}</b> there.`); }
+    render();
+  }
+  const pbEl=$("playerBoard");
+  pbEl.addEventListener("pointerdown",e=>{
+    if(!dragOpen() || e.button!==0 || selectedShip>=0) return;   // a picked-up ship is placed by clicking
+    const cell=e.target.closest(".cell"); if(!cell) return;
+    const r=+cell.dataset.r, c=+cell.dataset.c, si=player.grid[r][c];
+    if(si<0) return;
+    e.preventDefault();
+    const s=player.ships[si];
+    drag={si, grab:s.cells.findIndex(([a,b])=>a===r&&b===c), horiz:isHoriz(s), orig:s.cells.slice(), at:[r,c], start:[r,c], moved:false, turned:false, rmb:false};
+    unplace(player,si); selectedShip=-1;
+    try{ pbEl.setPointerCapture(e.pointerId); }catch(err){}
+    pbEl.classList.add("dragging"); SFX.select();
+    render(); drawDrag();
+  });
+  pbEl.addEventListener("pointermove",e=>{
+    if(!drag) return;
+    // right button pressed while dragging = rotate
+    const rmb=(e.buttons & 2)!==0;
+    if(rmb && !drag.rmb){ drag.horiz=!drag.horiz; drag.turned=true; lastChordRotate=Date.now(); SFX.click(); }
+    drag.rmb=rmb;
+    const rc=cellAt(e.clientX,e.clientY);
+    if(rc && (rc[0]!==drag.at[0] || rc[1]!==drag.at[1])){ drag.at=rc; drag.moved=true; }
+    drawDrag();
+  });
+  pbEl.addEventListener("pointerup",e=>{
+    if(!drag || e.button!==0) return;
+    if(!drag.moved && !drag.turned){ selectByClick(); return; }    // a plain click: pick the ship up
+    endDrag(true);
+  });
+  pbEl.addEventListener("pointercancel",()=>endDrag(false));
+  pbEl.addEventListener("lostpointercapture",()=>{ if(drag) (drag.moved||drag.turned) ? endDrag(true) : selectByClick(); });
 
   // ---------- Firing a line ----------
   function fireLine(side, pts){
@@ -622,7 +772,7 @@ return Object.assign({tone,noise},P);})();
         if(left<1 || left>SLOTS) continue;
         const anim = seen[key]===undefined ? "enter" : seen[key]>left ? "slide" : "";
         now[key]=left;
-        slots[left-1]=`<div class="sl ${anim}" title="Slope ${slopeName(key)} · used ${rec.uses} time${rec.uses===1?"":"s"} so far">m = ${slopeName(key)}</div>`;
+        slots[left-1]=`<div class="sl ${anim}" title="Slope ${slopeName(key)} · used ${rec.uses} time${rec.uses===1?"":"s"} so far">${key==="undef"?"undefined":"m = "+slopeName(key)}</div>`;
       }
       queueSeen[who]=now;
       const hist=lineHistory[who];
@@ -842,7 +992,8 @@ return Object.assign({tone,noise},P);})();
     $("cover").style.display="none"; $("passBtn").style.display="none";
     player=makeSide(); enemy=makeSide();
     if(mode==="cpu") randomize(enemy);
-    phase="placing"; horizontal=true; selectedShip=0; turn="player";
+    randomize(player);
+    phase="placing"; horizontal=true; selectedShip=-1; turn="player"; drag=null;
     aiLines=0; playerLines=0; lastPlayerLine=null; lastAiLine=null; slopeLog={player:{}, ai:{}}; lineHistory={player:[], ai:[]}; queueSeen={player:{}, ai:{}};
     $("eqInput").value="";
     $("rotateBtn").textContent="Rotate (R / RMB): Horizontal";
@@ -851,7 +1002,7 @@ return Object.assign({tone,noise},P);})();
     $("newBtn").style.display="none";
     $("overlay").style.display="none";
     $("hint").style.display="";
-    setStatus(`${mode==="pvp"?"<b>Player 1</b>: place":"Place"} your <b>${player.ships[0].name}</b> (${player.ships[0].len} squares). Or hit <b>Random placement</b>.`);
+    setStatus(READY_MSG());
     render(); updateStats();
   }
   function startBattle(){
@@ -860,9 +1011,9 @@ return Object.assign({tone,noise},P);})();
       // Player 1 is done placing: hide the board and hand over to Player 2
       SFX.place();
       showCover("Player 2: place your fleet", "Player 1, pass the device to Player 2 and don't peek!", "I'm Player 2 — start placing", ()=>{
-        swapSeats(); selectedShip=0; horizontal=true;
+        swapSeats(); randomize(player); selectedShip=-1; horizontal=true;
         $("rotateBtn").textContent="Rotate (R / RMB): Horizontal";
-        setStatus(`<b>Player 2</b>: place your <b>${player.ships[0].name}</b> (${player.ships[0].len} squares). Or hit <b>Random placement</b>.`);
+        setStatus(READY_MSG());
         render(); updateStats();
       });
       return;
@@ -902,7 +1053,7 @@ return Object.assign({tone,noise},P);})();
   $("fireBtn").addEventListener("click", playerFire);
   $("eqInput").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); playerFire(); } });
   $("rotateBtn").onclick=toggleRotate;
-  $("randomBtn").onclick=()=>{ randomize(player); SFX.place(); selectedShip=-1; setStatus("Fleet ready! Press <b>Start battle</b> — or click a ship to move it."); render(); };
+  $("randomBtn").onclick=()=>{ randomize(player); SFX.place(); selectedShip=-1; setStatus(READY_MSG()); render(); };
   $("clearBtn").onclick=()=>{ player=makeSide(); selectedShip=0; setStatus(`Place your <b>${player.ships[0].name}</b> (${player.ships[0].len} squares).`); render(); };
   $("startBtn").onclick=startBattle;
   $("passBtn").onclick=()=>{
@@ -920,12 +1071,263 @@ return Object.assign({tone,noise},P);})();
   $("difficulty").addEventListener("change", ()=>render());
   $("newBtn").onclick=newGame;
   $("playAgain").onclick=newGame;
-  $("playerBoard").addEventListener("contextmenu",e=>{ if(phase==="placing"){ e.preventDefault(); toggleRotate(); } });
+  $("playerBoard").addEventListener("contextmenu",e=>{
+    if(phase!=="placing") return;
+    e.preventDefault();
+    if(!dragOpen() || Date.now()-lastChordRotate<800) return;   // already rotated by the right-button chord
+    if(drag || selectedShip>=0){ toggleRotate(); return; }   // rotate the ship being moved
+    const cell=e.target.closest(".cell");
+    if(cell && player.grid[+cell.dataset.r][+cell.dataset.c]>=0) rotateShipAt(+cell.dataset.r, +cell.dataset.c);
+    else toggleRotate();
+  });
   document.addEventListener("keydown",e=>{
-    if((e.key==="r"||e.key==="R") && phase==="placing" && document.activeElement!==$("eqInput") && $("cover").style.display!=="flex") toggleRotate();
+    if((e.key==="r"||e.key==="R") && dragOpen() && document.activeElement!==$("eqInput")) toggleRotate();
+  });
+
+  // ---------- How to play: an animated, step-by-step tutorial ----------
+  const tutEl = $("tut");
+  const tutOpen = () => tutEl.style.display==="flex";
+  let tutIdx=0, tutToken=0;
+  const TCELL=20;                                         // mini-board cell size (matches .tut --cell)
+  const rcOf = (x,y) => [H-y, x+H];
+
+  function stopTut(){ tutToken++; }
+  // sleep that throws once the step changes or the tutorial closes, so every demo stops cleanly
+  const waiter = tok => ms => new Promise((res,rej)=>setTimeout(()=> tok===tutToken ? res() : rej("stop"), ms));
+
+  function el(tag, cls, html){ const e=document.createElement(tag); if(cls) e.className=cls; if(html!==undefined) e.innerHTML=html; return e; }
+
+  // A small copy of the game board (same look, same axes) with an animated pointer
+  function miniBoard(parent){
+    const wrap=el("div","twrap"), b=el("div","board");
+    for(let i=0;i<N*N;i++) b.appendChild(el("div","cell"));
+    b.insertAdjacentHTML("beforeend", axesSVG() + `<svg class="overlay aim" viewBox="0 0 ${N} ${N}" preserveAspectRatio="none" aria-hidden="true"></svg>`);
+    wrap.appendChild(b); parent.appendChild(wrap);
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++){ const ax=r===H||c===H?(r===H&&c===H?"origin":"axis"):""; if(ax) b.children[r*N+c].classList.add(ax); }
+    const cell=(r,c)=>b.children[r*N+c];
+    return { wrap, b, cell, aim:b.querySelector(".aim"),
+      set:(cells,cls,on=true)=>cells.forEach(([r,c])=>{ if(r>=0&&r<N&&c>=0&&c<N) cell(r,c).classList.toggle(cls,on); }) };
+  }
+  function pointer(stage){
+    const p=el("div","tcursor",`<svg viewBox="0 0 24 24" width="24" height="24"><path d="M3 2l7 19 2.6-7.4L20 11z" fill="#fff" stroke="#0b1a2b" stroke-width="1.6" stroke-linejoin="round"/></svg>`);
+    stage.appendChild(p);
+    const to=target=>{ const s=stage.getBoundingClientRect(), t=target.getBoundingClientRect();
+      p.style.left=(t.left-s.left+t.width/2)+"px"; p.style.top=(t.top-s.top+t.height/2)+"px"; };
+    const press=async w=>{ p.classList.add("press"); await w(160); p.classList.remove("press"); };
+    return {p,to,press};
+  }
+  // draw a line on a mini board, left to right (vertical: bottom to top), rings popping as it passes
+  async function miniLine(m, L, cls, ringCls, w, steps=26){
+    const X=x=>x+H+0.5, Y=y=>H-y+0.5, E=H+1.5;
+    let sx,sy,ex,ey,f;
+    if(L.v){ const c=fval(L.c); sx=ex=X(c); sy=Y(-E); ey=Y(E); f=(x,y)=>(y+E)/(2*E); }
+    else { const mm=fval(L.m), bb=fval(L.b); sx=X(-E); sy=Y(-mm*E+bb); ex=X(E); ey=Y(mm*E+bb); f=x=>(x+E)/(2*E); }
+    m.aim.innerHTML=`<line class="${cls}" x1="${sx}" y1="${sy}" x2="${sx}" y2="${sy}"/>`;
+    const seg=m.aim.firstChild, pend=linePoints(L).map(([x,y])=>({x,y,k:f(x,y)})).sort((a,b)=>a.k-b.k);
+    for(let i=1;i<=steps;i++){
+      const k=1-Math.pow(1-i/steps,2);
+      seg.setAttribute("x2",sx+(ex-sx)*k); seg.setAttribute("y2",sy+(ey-sy)*k);
+      while(pend.length && pend[0].k<=k){ const q=pend.shift(); m.aim.insertAdjacentHTML("beforeend",`<circle class="${ringCls} pop" cx="${X(q.x)}" cy="${Y(q.y)}" r="0.36"/>`); }
+      await w(32);
+    }
+  }
+  async function typeInto(box, text, w){ box.textContent=""; for(const ch of text){ box.textContent+=ch; await w(70); } }
+  const fleetRow = (ships) => `<div class="fleetline">${ships.map(s=>`<span class="grp ${s.hits>=s.len?"sunk":""}"><span class="n">${s.len}</span><span class="pips">${
+      Array.from({length:s.len},(_,k)=>`<span class="pip ${k<s.hits?"h":""}"></span>`).join("")}</span></span>`).join("")}</div>`;
+
+  // demo fleet used on the "your waters" mini boards (row, col, length, horizontal)
+  const DEMO_FLEET=[[1,1,5,true],[3,7,4,false],[7,1,3,true],[8,6,3,true],[5,3,2,false]];
+  const fleetCells = ([r,c,len,h]) => shipCells(r,c,len,h);
+
+  const TUT_STEPS = [
+    { title:"Drag and drop your ships",
+      text:"Your fleet starts in random spots on your grid. To move a ship, grab it, slide it and let go. A <b class='g'>green</b> outline means it fits, and a <b class='r'>red</b> one means it doesn't, so the ship goes back where it was. <b>New placement</b> shuffles the whole fleet. You can also click a ship once to pick it up, then click where you want it.",
+      demo: async (stage,w)=>{
+        const m=miniBoard(stage), ptr=pointer(stage);
+        DEMO_FLEET.forEach((f,i)=>{ if(i!==1) m.set(fleetCells(f),"ship"); });
+        let cur=fleetCells(DEMO_FLEET[1]); m.set(cur,"ship");
+        ptr.to(m.cell(9,9)); await w(500);
+        ptr.to(m.cell(4,7)); await w(600); await ptr.press(w);
+        m.set(cur,"ship",false);
+        // slide the 4-square ship (grabbed by its 2nd square) to a new spot, passing over a spot that doesn't fit
+        const path=[[4,7],[4,6],[4,5],[4,4],[4,3],[5,3],[6,3],[6,4],[6,5],[6,6],[6,8],[6,9],[5,9]];
+        for(const [r,c] of path){
+          const cells=shipCells(r-1,c,4,false), ok=cells.every(([a,b])=>a>=0&&a<N&&b>=0&&b<N && !m.cell(a,b).classList.contains("ship"));
+          m.b.querySelectorAll(".preview").forEach(e=>e.classList.remove("preview","bad"));
+          m.set(cells,"preview"); if(!ok) m.set(cells,"bad");
+          ptr.to(m.cell(r,c)); await w(ok?260:520);
+        }
+        m.b.querySelectorAll(".preview").forEach(e=>e.classList.remove("preview","bad"));
+        cur=shipCells(4,9,4,false); m.set(cur,"ship"); await w(300);
+        stage.appendChild(el("div","tnote","Dropped! ✓")); await w(1400);
+      }},
+    { title:"Rotate with R or right-click",
+      text:"Press <span class='kbd'>R</span> or <span class='kbd'>right-click</span> to turn a ship between horizontal and vertical. It works while you're dragging a ship, or on a ship that's already placed (hover over it and press R, or right-click it).",
+      demo: async (stage,w)=>{
+        const m=miniBoard(stage), ptr=pointer(stage);
+        const side=el("div","tside"); stage.appendChild(side);
+        const kR=el("div","kbd big","R"), kM=el("div","kbd big","Right-click");
+        side.append(el("div","tsmall","Turn a ship with"), kR, el("div","tsmall","or"), kM);
+        const H1=shipCells(5,3,4,true), V1=shipCells(3,4,4,false);   // pivot on the square at (5,4)
+        m.set(H1,"ship"); ptr.to(m.cell(9,9)); await w(400);
+        ptr.to(m.cell(5,4)); await w(700);
+        kR.classList.add("on"); await w(250); m.set(H1,"ship",false); m.set(V1,"ship"); SFXdemo(); await w(500); kR.classList.remove("on");
+        await w(900);
+        kM.classList.add("on"); await ptr.press(w); m.set(V1,"ship",false); m.set(H1,"ship"); SFXdemo(); await w(500); kM.classList.remove("on");
+        await w(1000);
+      }},
+    { title:"Press Done when you're ready",
+      text:"When your fleet is where you want it, press <b>Start battle</b>. In 2-player mode the button says <b>Done — pass to Player 2</b>. A cover hides your board while you hand over the device, so the other player can place their ships in secret.",
+      demo: async (stage,w)=>{
+        const m=miniBoard(stage), ptr=pointer(stage);
+        DEMO_FLEET.forEach(f=>m.set(fleetCells(f),"ship"));
+        const side=el("div","tside"); stage.appendChild(side);
+        const rnd=el("div","tbtn","New placement"), go=el("div","tbtn primary","Start battle"), msg=el("div","tmsg","");
+        side.append(rnd, go, msg);
+        ptr.to(m.cell(9,9)); await w(500);
+        ptr.to(go); await w(800); go.classList.add("down"); await ptr.press(w); go.classList.remove("down");
+        msg.innerHTML="<b>Battle stations!</b><br>Your turn: type a line and fire.";
+        m.b.classList.add("flash"); await w(1800);
+      }},
+    { title:"Type a line to fire",
+      text:"Type the equation of a line and press <b>Fire</b>. Every point on the line with whole-number coordinates is a shot at your opponent's grid: <b>y = 2x − 1</b> hits (−2, −5), (−1, −3), (0, −1), (1, 1), (2, 3) and (3, 5). A red ✕ is a hit and a dot is a miss. You can use <i>y = mx + b</i>, <i>y = b</i> or <i>x = a</i>.",
+      demo: async (stage,w)=>{
+        const m=miniBoard(stage), ptr=pointer(stage);
+        const side=el("div","tside"); stage.appendChild(side);
+        const row=el("div","trow"), box=el("div","tinput",""), fire=el("div","tbtn primary","Fire"), msg=el("div","tmsg","");
+        row.append(box,fire); side.append(el("div","tsmall","Opponent's waters ➜ ships are hidden"), row, msg);
+        const L={v:false,m:frac(2,1),b:frac(-1,1)}, pts=linePoints(L);
+        const enemyShips=[[[0,1],[1,1],[2,1]],[[-1,-2],[-1,-3],[-1,-4]]];   // demo ships, in (x, y)
+        const isShip=(x,y)=>enemyShips.some(s=>s.some(([a,b])=>a===x&&b===y));
+        ptr.to(box); await w(500);
+        await typeInto(box,"y = 2x − 1",w);
+        // preview: dashed line + circles
+        drawMiniPreview(m,L); msg.innerHTML=`<span class="g">y = 2x − 1</span> · ${pts.length} points`;
+        await w(1000);
+        ptr.to(fire); await w(600); fire.classList.add("down"); await ptr.press(w); fire.classList.remove("down");
+        box.textContent=""; msg.textContent="Firing…";
+        await miniLine(m,L,"fired-line","new",w);
+        let hits=0;
+        for(const [x,y] of pts){ const [r,c]=rcOf(x,y); if(isShip(x,y)){ hits++; m.cell(r,c).classList.add("hit"); } else m.cell(r,c).classList.add("miss"); await w(120); }
+        msg.innerHTML=`${pts.length} new points, <b class="r">${hits} hits</b> at (−1, −3) and (1, 1).`;
+        await w(2400);
+      }},
+    { title:"Slopes cool down",
+      text:"After you use a slope, you have to wait 5 turns to use it again. Each used slope enters the queue on the right and slides one slot left every turn. When it drops off the end, it's free again. If you try it too soon, the game asks for a different slope.",
+      demo: async (stage,w)=>{
+        const side=el("div","tside wide"); stage.appendChild(side);
+        const turnEl=el("div","tturn",""), row=el("div","trow"), box=el("div","tinput",""), fire=el("div","tbtn primary","Fire"), msg=el("div","tmsg","");
+        const q=el("div","queue"), ql=el("div","slotlbl", [1,2,3,4].map(i=>`<span>free in ${i}</span>`).join(""));
+        for(let i=0;i<4;i++) q.appendChild(el("div","slot"));
+        row.append(box,fire);
+        side.append(turnEl,row,msg,el("div","tsmall","Your slopes cooling down"),q,ql);
+        const used=[]; let seen={};
+        const drawQ=t=>{
+          const now={}; [...q.children].forEach(s=>s.innerHTML="");
+          for(const u of used){ const left=u.t+COOLDOWN-t; if(left<1||left>4) continue;
+            const anim=seen[u.m]===undefined?"enter":seen[u.m]>left?"slide":""; now[u.m]=left;
+            q.children[left-1].innerHTML=`<div class="sl ${anim}">${u.m==="undefined"?"undefined":"m = "+u.m}</div>`; }
+          seen=now;
+        };
+        const plan=[
+          {eq:"y = 2x − 1", m:"2"},
+          {eq:"y = −x + 3", m:"−1"},
+          {tryEq:"y = 2x + 4", eq:"x = 2", m:"undefined"},
+          {eq:"y = 3", m:"0"},
+          {eq:"y = (1/2)x", m:"1/2"},
+          {free:true, eq:"y = 2x + 4", m:"2"}
+        ];
+        for(let i=0;i<plan.length;i++){
+          const t=i+1, p=plan[i];
+          turnEl.innerHTML=`Turn <b>${t}</b>`; drawQ(t); msg.textContent="";
+          await w(700);
+          if(p.free){ msg.innerHTML=`<span class="g">Slope 2 dropped off the queue: it's free again!</span>`; await w(1500); }
+          if(p.tryEq){
+            await typeInto(box,p.tryEq,w); await w(300);
+            msg.innerHTML=`<span class="r">Slope 2 is cooling down until turn 6.</span>`;
+            fire.classList.add("down"); await w(160); fire.classList.remove("down");
+            await w(1700); box.textContent=""; msg.textContent="Choose a different slope…"; await w(600);
+          }
+          await typeInto(box,p.eq,w); await w(250);
+          fire.classList.add("down"); await w(160); fire.classList.remove("down");
+          msg.innerHTML=`Fired <b>${p.eq}</b> (slope ${p.m})`; box.textContent="";
+          used.push({m:p.m,t}); await w(900);
+        }
+        turnEl.innerHTML=`Turn <b>7</b>`; drawQ(7); await w(2200);
+      }},
+    { title:"Sink every ship to win",
+      text:"Keep firing until every ship in your opponent's fleet is sunk. The row of squares under each board shows which ships are still afloat, and a sunk ship's number is crossed out. The first player to sink all five ships wins!",
+      demo: async (stage,w)=>{
+        const m=miniBoard(stage);
+        const side=el("div","tside"); stage.appendChild(side);
+        const msg=el("div","tmsg",""), fl=el("div","");
+        side.append(el("div","tsmall","Opponent's fleet"), fl, msg);
+        // ships in (x, y); the first three are already sunk
+        const ships=[
+          {len:5, cells:[[-4,4],[-3,4],[-2,4],[-1,4],[0,4]], hits:5},
+          {len:4, cells:[[1,1],[2,1],[3,1],[4,1]], hits:4},
+          {len:3, cells:[[-3,-2],[-3,-3],[-3,-4]], hits:3},
+          {len:3, cells:[[2,-1],[3,-1],[4,-1]], hits:2},
+          {len:2, cells:[[4,-4],[4,-5]], hits:1}];
+        const mark=()=>{ for(const s of ships) s.cells.forEach(([x,y],k)=>{ const [r,c]=rcOf(x,y), e=m.cell(r,c);
+            e.classList.remove("hit","sunk"); const hit = k<s.hits;
+            if(hit) e.classList.add(s.hits>=s.len?"sunk":"hit"); });
+          fl.innerHTML=fleetRow(ships); };
+        // a few earlier misses for realism
+        [[-5,0],[0,0],[1,-3],[-1,2],[3,3],[-4,-1]].forEach(([x,y])=>{ const [r,c]=rcOf(x,y); m.cell(r,c).classList.add("miss"); });
+        mark(); await w(900);
+        msg.innerHTML="Two ships left…"; await w(900);
+        await miniLine(m,{v:false,m:frac(1,2),b:frac(-3,1)},"fired-line","new",w);
+        ships[3].hits=3; mark(); msg.innerHTML="<b>y = (1/2)x − 3</b>: you sank a 3-square ship!"; await w(1500);
+        await miniLine(m,{v:true,c:frac(4,1)},"fired-line","new",w);
+        ships[4].hits=2; mark(); msg.innerHTML="<b>x = 4</b>: last ship sunk!"; await w(500);
+        stage.appendChild(el("div","tbanner","Victory!")); await w(2400);
+      }}
+  ];
+  function drawMiniPreview(m,L){
+    const X=x=>x+H+0.5, Y=y=>H-y+0.5, E=H+1.5, mm=fval(L.m), bb=fval(L.b);
+    m.aim.innerHTML=`<line class="preview-line" x1="${X(-E)}" y1="${Y(-mm*E+bb)}" x2="${X(E)}" y2="${Y(mm*E+bb)}"/>`+
+      linePoints(L).map(([x,y])=>`<circle class="new" cx="${X(x)}" cy="${Y(y)}" r="0.36"/>`).join("");
+  }
+  function SFXdemo(){ try{ SFX.click(); }catch(e){} }
+
+  function showTutStep(i){
+    stopTut(); tutIdx=i;
+    const st=TUT_STEPS[i], tok=tutToken, w=waiter(tok);
+    $("tutStep").textContent=`Step ${i+1} of ${TUT_STEPS.length}`;
+    $("tutTitle").textContent=st.title;
+    $("tutText").innerHTML=st.text;
+    $("tutPrev").disabled = i===0;
+    $("tutNext").textContent = i===TUT_STEPS.length-1 ? "Start playing" : "Next";
+    $("tutDots").innerHTML=TUT_STEPS.map((_,k)=>`<button class="dot ${k===i?"on":""}" data-k="${k}" aria-label="Step ${k+1}"></button>`).join("");
+    $("tutDots").querySelectorAll(".dot").forEach(d=>d.onclick=()=>showTutStep(+d.dataset.k));
+    // each demo loops until the step changes or the tutorial closes
+    (async()=>{
+      try{
+        for(;;){
+          const stage=$("tutDemo"); stage.innerHTML="";
+          await st.demo(stage,w);
+          await w(600);
+        }
+      }catch(e){ if(e!=="stop") console.error(e); }
+    })();
+  }
+  function openTut(i=0){ if(drag) endDrag(false); tutEl.style.display="flex"; showTutStep(i); $("tutNext").focus(); }
+  function closeTut(){ stopTut(); tutEl.style.display="none"; $("tutDemo").innerHTML=""; try{ localStorage.setItem("lineBattleshipTutSeen","1"); }catch(e){} }
+  $("howBtn").onclick=()=>openTut(0);
+  $("tutClose").onclick=closeTut;
+  $("tutPrev").onclick=()=>{ if(tutIdx>0) showTutStep(tutIdx-1); };
+  $("tutNext").onclick=()=>{ if(tutIdx<TUT_STEPS.length-1) showTutStep(tutIdx+1); else closeTut(); };
+  document.addEventListener("keydown",e=>{
+    if(!tutOpen()) return;
+    if(e.key==="Escape"){ e.preventDefault(); closeTut(); }
+    else if(e.key==="ArrowRight") $("tutNext").click();
+    else if(e.key==="ArrowLeft") $("tutPrev").click();
   });
 
   newGame();
+  // first visit: open the tutorial automatically (once)
+  try{ if(!localStorage.getItem("lineBattleshipTutSeen")) openTut(0); }catch(e){}
 
   // expose pure helpers for testing
   window.__lineBattleship = {parseEquation, linePoints, lineText, slopeKey, CANDIDATES, slopeLog: () => slopeLog};

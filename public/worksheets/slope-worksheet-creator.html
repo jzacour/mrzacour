@@ -15,48 +15,51 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--table);color:var(--ink);font:15px/1.45 "Atkinson Hyperlegible",Arial,sans-serif;overflow:hidden}
-.app{display:grid;grid-template-columns:minmax(0,1fr) 330px;height:100vh}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 320px;height:100vh}
 #preview{overflow:auto;padding:16px;position:relative}
-#scaler{transform-origin:top left;width:816px}
-#pages{width:816px}
-aside{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:18px 18px 28px;display:flex;flex-direction:column;gap:16px}
-aside h1{font-size:20px;margin:0;line-height:1.15}
+#scaler{transform-origin:top left}
+#pages{display:flex;flex-wrap:wrap;gap:16px;align-content:flex-start}
+aside{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:10px 14px;display:flex;flex-direction:column;gap:8px;font-size:14px}
+aside h1{font-size:17px;margin:0;line-height:1.15}
 aside .back{display:inline-block;font-size:13px;color:var(--acc);text-decoration:none;margin-bottom:6px}
 aside .back:hover{text-decoration:underline}
-aside .sub{margin:2px 0 0;color:var(--soft);font-size:13px}
-fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-legend,.lbl{font-weight:700;font-size:13px;margin-bottom:4px;padding:0}
+aside .sub{display:none}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+legend,.lbl{font-weight:700;font-size:12.5px;margin-bottom:2px;padding:0;display:block}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
-.seg label{display:flex;align-items:center;justify-content:center;min-height:40px;cursor:pointer;font-size:14px;border-left:1px solid var(--line);text-align:center;padding:0 4px}
+.seg label{display:flex;align-items:center;justify-content:center;min-height:34px;cursor:pointer;font-size:13.5px;border-left:1px solid var(--line);text-align:center;padding:0 4px}
 .seg label:first-child{border-left:0}
 .seg input{position:absolute;opacity:0;pointer-events:none}
 .seg input:checked+span{font-weight:700}
 .seg label:has(input:checked){background:var(--acc);color:#fff}
 .seg label:has(input:focus-visible){outline:2px solid var(--acc);outline-offset:-3px}
-.checks{display:flex;flex-wrap:wrap;gap:6px}
-.chip{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:20px;background:#fff;cursor:pointer;font-size:14px}
+.checks{display:flex;flex-wrap:nowrap;gap:5px}
+.chip{display:flex;align-items:center;gap:5px;min-height:32px;padding:0 9px;border:1px solid var(--line);border-radius:20px;background:#fff;cursor:pointer;font-size:13px}
 .chip:has(input:checked){background:var(--accSoft);border-color:var(--acc)}
 .chip input{accent-color:var(--acc);width:16px;height:16px;margin:0}
-.row2{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
-select,input[type=text],input[type=number]{font:inherit;font-size:16px;min-height:42px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);width:100%}
+.row2{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center}
+select,input[type=text],input[type=number]{font:inherit;font-size:14px;min-height:34px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);width:100%}
 select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
-.levels{margin:4px 0 0;padding:0;list-style:none;font-size:12.5px;color:var(--soft);display:flex;flex-direction:column;gap:2px}
-.levels li{padding:3px 8px;border-radius:6px}
+.levels{margin:2px 0 0;padding:0;list-style:none;font-size:11.5px;line-height:1.3;color:var(--soft);display:flex;flex-direction:column;gap:0}
+.levels li{padding:2px 6px;border-radius:5px}
 .levels li.on{background:var(--accSoft);color:var(--ink)}
 .levels b{color:var(--ink)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.tog{display:flex;align-items:center;gap:8px;font-size:14px;min-height:36px;cursor:pointer}
-.tog input{accent-color:var(--acc);width:18px;height:18px;margin:0}
-button{font:inherit;font-size:15px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;padding:0 14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.il{display:flex;align-items:center;gap:8px;font-size:13px}
+.il>span{flex:none;width:48px;color:var(--soft)}
+.grid2 .il>span{width:auto}
+.tog{display:flex;align-items:center;gap:7px;font-size:13px;min-height:26px;cursor:pointer}
+.tog input{accent-color:var(--acc);width:16px;height:16px;margin:0}
+button{font:inherit;font-size:14px;min-height:36px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;padding:0 14px}
 button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 button:disabled{opacity:.55;cursor:progress}
-.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:sticky;bottom:-28px;background:var(--panel);padding:10px 0 4px;border-top:1px solid var(--line)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}
 .actions .wide{grid-column:1/-1}
-#status{font-size:13px;color:var(--soft);min-height:18px;grid-column:1/-1;margin:0}
+#status{font-size:12px;color:var(--soft);min-height:16px;grid-column:1/-1;margin:0}
 .dim{opacity:.45;pointer-events:none}
 
 /* ---------- paper ---------- */
-.page{width:816px;height:1056px;background:#fff;margin:0 0 16px;box-shadow:0 2px 10px rgba(0,0,0,.18);padding:40px 52px;color:#111;font-family:"Atkinson Hyperlegible",Arial,sans-serif;font-size:16px;line-height:1.45;overflow:hidden}
+.page{width:816px;height:1056px;flex:none;background:#fff;margin:0;box-shadow:0 2px 10px rgba(0,0,0,.18);padding:40px 52px;color:#111;font-family:"Atkinson Hyperlegible",Arial,sans-serif;font-size:16px;line-height:1.45;overflow:hidden}
 .page{position:relative}
 .page .mz-foot{position:absolute;right:52px;bottom:16px;display:flex;align-items:center;gap:4px;font:9.5px/1 Arial,Helvetica,sans-serif;color:#8f8ca3;letter-spacing:.01em}
 .page .mz-foot img{width:13px;height:13px;display:block}
@@ -126,6 +129,8 @@ i{font-family:"Times New Roman",Times,serif;font-size:1.08em}
 
 @media(max-width:900px){
   body{overflow:auto}
+  select,input[type=text],input[type=number]{font-size:16px;min-height:42px}
+  button,.seg label{min-height:44px}
   .app{grid-template-columns:minmax(0,1fr);height:auto}
   #preview{height:70vh}
   aside{border-left:0;border-top:1px solid var(--line)}
@@ -161,7 +166,7 @@ i{font-family:"Times New Roman",Times,serif;font-size:1.08em}
         <label><input type="radio" name="method" value="table" checked><span>Mini table</span></label>
         <label><input type="radio" name="method" value="formula"><span>Formula</span></label>
       </div>
-      <label class="tog" id="scafWrap"><input type="checkbox" id="scaffold" checked> Fade scaffolding (Q1 filled in, Q2 partly)</label>
+      <label class="tog" id="scafWrap"><input type="checkbox" id="scaffold" checked> Fade scaffolding (Q1 done, Q2 partly)</label>
     </fieldset>
 
     <fieldset>
@@ -169,19 +174,15 @@ i{font-family:"Times New Roman",Times,serif;font-size:1.08em}
       <div class="checks">
         <label class="chip"><input type="checkbox" name="clue" value="steps" checked> Steps</label>
         <label class="chip"><input type="checkbox" name="clue" value="formula"> Formula</label>
-        <label class="chip"><input type="checkbox" name="clue" value="example"> Worked example</label>
+        <label class="chip"><input type="checkbox" name="clue" value="example"> Example</label>
       </div>
       <label class="tog"><input type="checkbox" id="hints" checked> Hint under each question</label>
     </fieldset>
 
     <fieldset>
       <legend>Difficulty range</legend>
-      <div class="row2">
-        <select id="lo" aria-label="Lowest difficulty"></select>
-        <span aria-hidden="true">→</span>
-        <select id="hi" aria-label="Highest difficulty"></select>
-      </div>
-      <ul class="levels" id="levels"></ul>
+      <label class="il"><span>From</span><select id="lo" aria-label="Lowest difficulty"></select></label>
+      <label class="il"><span>To</span><select id="hi" aria-label="Highest difficulty"></select></label>
     </fieldset>
 
     <fieldset>
@@ -196,18 +197,18 @@ i{font-family:"Times New Roman",Times,serif;font-size:1.08em}
     <fieldset>
       <legend>Worksheet</legend>
       <div class="grid2">
-        <label><span class="lbl">Questions</span><input type="number" id="count" min="1" max="15" value="5"></label>
-        <label><span class="lbl">Version</span><input type="text" id="version" placeholder="A" maxlength="12"></label>
+        <label class="il"><span>Questions</span><input type="number" id="count" min="1" max="15" value="5"></label>
+        <label class="il"><span>Version</span><input type="text" id="version" placeholder="A" maxlength="12"></label>
       </div>
-      <label><span class="lbl">Title</span><input type="text" id="title" value="Slope Between Two Points"></label>
-      <label><span class="lbl">Course line</span><input type="text" id="course" value="MTH1W · Linear Relations"></label>
+      <label class="il"><span>Title</span><input type="text" id="title" value="Slope Between Two Points"></label>
+      <label class="il"><span>Course</span><input type="text" id="course" value="MTH1W · Linear Relations"></label>
     </fieldset>
 
     <div class="actions">
-      <button class="wide" id="regen" type="button">New numbers</button>
+      <button id="regen" type="button">New numbers</button>
+      <button id="print" type="button">Print</button>
       <button id="pdf" class="primary" type="button">Download PDF</button>
       <button id="docx" class="primary" type="button">Download Word</button>
-      <button class="wide" id="print" type="button">Print</button>
       <p id="status" role="status"></p>
     </div>
   </aside>
@@ -238,11 +239,11 @@ const sgn = ()=> rnd()<.5?-1:1;
 
 /* ================= levels ================= */
 const LEVELS = [
-  ["1","Small positive values, small positive integer slopes"],
-  ["2","Positive integer values, some negative slopes"],
-  ["3","Positive and negative values; integer, fraction, zero or undefined slopes"],
-  ["4","Large values and large slopes"],
-  ["5","Points can include fractions"]
+  ["1","Small positive values"],
+  ["2","Some negative slopes"],
+  ["3","±, fractions, 0, undefined"],
+  ["4","Large values and slopes"],
+  ["5","Fractions in the points"]
 ];
 
 function makeQ(level, kind){
@@ -453,7 +454,6 @@ function layout(){
     pour([headerBlock(o,true), ...set.map((q,i)=>`<div class="blk q">${solution(q,o,qText(q,i+1))}</div>`)]);
   }
   $('#scafWrap').classList.toggle('dim', o.method==="none");
-  $$('#levels li').forEach((li,k)=>li.classList.toggle('on', k+1>=o.lo && k+1<=o.hi));
 }
 function generate(){
   const o=opts();
@@ -463,19 +463,24 @@ function generate(){
   render();
 }
 function fit(){
-  const pv=$('#preview'), sc=$('#scaler');
-  const s=Math.min(2,(pv.clientWidth-32)/816);
+  const pv=$('#preview'), sc=$('#scaler'), pg=$('#pages');
+  const W=pv.clientWidth-32, Hh=pv.clientHeight-32;
+  const n=pg.children.length||1;
+  // largest scale where a whole page fits the height; then show as many pages across as fit
+  let s=Math.min(Hh/1056, W/816);
+  let across=Math.max(1,Math.min(n,Math.floor((W+16*s)/((816+16)*s))));
+  if(n>across){ const s2=W/((across+1)*816+across*16); if(s2>=s*0.85){ across++; s=s2; } }
+  const innerW=across*816+(across-1)*16;
+  pg.style.width=innerW+"px";
   sc.style.transform=`scale(${s})`;
-  sc.style.marginLeft=Math.max(0,(pv.clientWidth-32-816*s)/2)+"px";
-  sc.style.height=($('#pages').scrollHeight*s)+"px";
-  sc.style.width=(816*s)+"px";
-  $('#pages').style.width="816px";
+  sc.style.width=(innerW*s)+"px";
+  sc.style.height=(pg.scrollHeight*s)+"px";
+  sc.style.marginLeft=Math.max(0,(W-innerW*s)/2)+"px";
 }
 new ResizeObserver(fit).observe($('#preview'));
 
 /* ================= controls ================= */
-for(const id of ["lo","hi"]) $('#'+id).innerHTML = LEVELS.map(l=>`<option value="${l[0]}">${l[0]}</option>`).join("");
-$('#levels').innerHTML = LEVELS.map(l=>`<li><b>${l[0]}</b> · ${l[1]}</li>`).join("");
+for(const id of ["lo","hi"]) $('#'+id).innerHTML = LEVELS.map(l=>`<option value="${l[0]}">${l[0]} · ${l[1]}</option>`).join("");
 function load(){
   try{ const s=JSON.parse(localStorage.getItem("slopeCreator")||"null"); if(!s) {$('#lo').value=1;$('#hi').value=3;return;}
     $$('input[name=method]').forEach(r=>r.checked=r.value===s.method);

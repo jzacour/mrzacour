@@ -27,9 +27,9 @@ public/
   z.svg              The logo (also the favicon)
   zhome.js           Adds the logo home button, rainbow stripe and licence line to standalone tool pages
   sheet-footer.js    Small "logo + mrzacour.com" footer drawn on printable sheets (see below)
-  tools/             Classroom tools (calculator emulator, random group generator, graph paper, axes graphs)
+  tools/             Classroom tools (calculator emulator, random group generator, graph paper, axes graphs, Markdown to Google Doc)
   activities/        Games and activities (battleships, guess the correlation, Plinko)
-  worksheets/        Worksheet generators (slope worksheet creator)
+  worksheets/        Worksheet generators (slope worksheet creator, math maze maker)
   test-pages/        Experiments and logo option pages, not linked from the main nav
   test-sites/        Placeholder for larger multi-page test sites
 ```
@@ -60,7 +60,8 @@ Most tools began as Claude artifacts on his claude.ai account.
 Every sheet a tool produces (PDF, print, Word) carries a small grey "logo + mrzacour.com" at the bottom-right. These site copies are edited for this, so re-copying one from its artifact loses the hooks:
 
 - **Graph Paper Generator, Axes Graph Maker:** `<script src="/sheet-footer.js"></script>` in the head; `svgMarkup()` appends `mzFooter.svg(L.W,L.H)` before `</svg>`; `buildPDF()` adds `c+=mzFooter.pdf(L.W,H)` to the content stream (it uses font `/F1` = Helvetica).
-- **Slope Worksheet Creator:** `newPage()` adds a `.mz-foot` div (CSS next to `.page`) whose logo is a PNG made from `/z.svg` at load (html2canvas draws the SVG wrongly). `makeDOCX()` writes `word/footer1.xml` with the logo and text, plus its rels, content type and `footerReference`. Comments mark these as mrzacour.com additions.
+- **Math Maze Maker:** `<script src="/sheet-footer.js"></script>` before `</head>`; `renderPage()` appends `mzFooter.svg(PW,PH)` before `</svg>` (print and PDF both use that SVG).
+- **Slope Worksheet Creator:** also has the `.back` link to `/#worksheets` above its `<h1>` and uses `data-pos="left"` on the zhome script. `newPage()` adds a `.mz-foot` div (CSS next to `.page`) whose logo is a PNG made from `/z.svg` at load (html2canvas draws the SVG wrongly). `makeDOCX()` writes `word/footer1.xml` with the logo and text, plus its rels, content type and `footerReference`. Comments mark these as mrzacour.com additions.
 
 Note: "Cartesian Battleship" on the site is the artifact named "Integer Battleship".
 
