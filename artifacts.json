@@ -1,0 +1,69 @@
+{
+ "site": "mrzacour",
+ "url": "https://mrzacour.com",
+ "home": "zhome.js",
+ "sections": [
+  "tools",
+  "activities",
+  "worksheets"
+ ],
+ "items": {
+  "binomial-plinko": {
+   "file": "activities/binomial-plinko.html",
+   "slug": "9e20a7ab-2324-432b-8a47-54f19b1ab3e4"
+  },
+  "cartesian-battleship": {
+   "file": "activities/cartesian-battleship.html",
+   "slug": "d650bdae-fa31-4097-83de-2ca0be82bb88",
+   "note": "artifact \"Integer Battleship\""
+  },
+  "equation-of-a-line-battleship": {
+   "file": "activities/equation-of-a-line-battleship.html",
+   "slug": "fb0ee8b6-d216-4fca-b45b-46a63a087afb"
+  },
+  "guess-the-correlation": {
+   "file": "activities/guess-the-correlation.html",
+   "slug": "0431789f-aa5f-4322-82c2-f7b23114ffd3"
+  },
+  "axes-graph-maker": {
+   "file": "tools/axes-graph-maker.html",
+   "slug": "7e0a6947-3b0b-453c-ab1e-aa7d78e7513a",
+   "hooks": true
+  },
+  "calculator-emulator": {
+   "file": "tools/calculator-emulator.html",
+   "slug": "1f282f79-b01e-4d59-b0dd-43c80ff5c26c",
+   "note": "artifact \"SHARP EL-510RT Emulator\""
+  },
+  "graph-paper-generator": {
+   "file": "tools/graph-paper-generator.html",
+   "slug": "82a1676d-813d-4516-9c77-286ac794beed",
+   "hooks": true
+  },
+  "markdown-to-google-doc": {
+   "file": "tools/markdown-to-google-doc.html",
+   "slug": "ecbda096-3722-4ce1-b10f-f817b2c46a4a"
+  },
+  "python-playground": {
+   "file": "tools/python-playground/",
+   "slug": "8ffe2dd3-6381-4df5-83d8-3a8c73d6c90d",
+   "folder": true,
+   "note": "pyodide/pyodide.asm.wasm is over the 4 MB read_file limit: get it from https://cdn.jsdelivr.net/pyodide/v<version>/full/ and check its sha256 against list_files"
+  },
+  "random-group-generator": {
+   "file": "tools/random-group-generator.html",
+   "slug": "f4a6bb8c-65ba-477e-a35f-82057bd87eab"
+  },
+  "math-maze-maker": {
+   "file": "worksheets/math-maze-maker.html",
+   "slug": "8f25068a-ed90-488f-814d-70d6936810b4",
+   "hooks": true
+  },
+  "slope-worksheet-creator": {
+   "file": "worksheets/slope-worksheet-creator.html",
+   "slug": "dd484708-7662-4c4e-a0e8-2dcfec18e577",
+   "hooks": true,
+   "pos": "left"
+  }
+ }
+}
