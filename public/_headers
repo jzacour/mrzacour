@@ -1,0 +1,4 @@
+# Python Playground: cross-origin isolation lets input() pause the program (SharedArrayBuffer).
+/tools/python-playground/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: credentialless

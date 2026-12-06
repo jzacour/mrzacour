@@ -27,7 +27,7 @@ public/
   z.svg              The logo (also the favicon)
   zhome.js           Adds the logo home button, rainbow stripe and licence line to standalone tool pages
   sheet-footer.js    Small "logo + mrzacour.com" footer drawn on printable sheets (see below)
-  tools/             Classroom tools (calculator emulator, random group generator, graph paper, axes graphs, Markdown to Google Doc)
+  tools/             Classroom tools (calculator emulator, random group generator, graph paper, axes graphs, Markdown to Google Doc, Python Playground)
   activities/        Games and activities (battleships, guess the correlation, Plinko)
   worksheets/        Worksheet generators (slope worksheet creator, math maze maker)
   test-pages/        Experiments and logo option pages, not linked from the main nav
@@ -64,6 +64,10 @@ Every sheet a tool produces (PDF, print, Word) carries a small grey "logo + mrza
 - **Slope Worksheet Creator:** also has the `.back` link to `/#worksheets` above its `<h1>` and uses `data-pos="left"` on the zhome script. `newPage()` adds a `.mz-foot` div (CSS next to `.page`) whose logo is a PNG made from `/z.svg` at load (html2canvas draws the SVG wrongly). `makeDOCX()` writes `word/footer1.xml` with the logo and text, plus its rels, content type and `footerReference`. Comments mark these as mrzacour.com additions.
 
 Note: "Cartesian Battleship" on the site is the artifact named "Integer Battleship".
+
+## Python Playground (multi-file tool)
+
+`tools/python-playground/` is a folder, not one file: the "Python Playground" artifact's `index.html`, `worker.js`, `codemirror/` and `pyodide/` (Pyodide 0.26.4, run locally, no CDN). Link to it with the trailing slash (`/tools/python-playground/`), since its files load by relative path. To update it, download every file with read_file `paths`. `pyodide/pyodide.asm.wasm` (10 MB) is too big for that tool, so it came from `https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.asm.wasm`, checked against the artifact's sha256 in list_files. `public/_headers` gives this folder cross-origin isolation (COOP same-origin, COEP credentialless) so `input()` truly pauses. Without it, the page falls back to re-running the program after each answer, and Safari always falls back.
 
 ## Theme
 

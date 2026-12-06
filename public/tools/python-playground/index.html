@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python Playground</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="codemirror/codemirror.css">
+<link rel="stylesheet" href="codemirror/foldgutter.css">
+<style>
+/* VOICE: a calm, capable classroom IDE — clear for students, quick for teachers
+   IDEA: a real code editor: dark editing surface beside a paper-white console
+   PICTURE: the two working panes themselves fill the screen
+   COLOUR and TYPE: Python blue #2f5f8f + Python yellow #ffd43b accent; IBM Plex Sans/Mono
+   LAYOUT: toolbar, then editor | output side by side; stacked under 760px */
+:root{color-scheme:light dark;--bg:light-dark(#eef2f6,#0d1520);--ink:light-dark(#14202c,#e6edf5);--mut:light-dark(#5a6b7c,#93a4b6);--pane:light-dark(#ffffff,#121d2a);--line:light-dark(#d5dee8,#22324a);--ed:#16222f;--edink:#e8eef5;--gut:#5f7389;--blue:#2f5f8f;--yel:#ffd43b;--err:light-dark(#b42318,#ff8a7a);--ok:light-dark(#1d7a46,#6fd39a);--echo:light-dark(#2f5f8f,#8fbaf0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+code,textarea,pre,.mono{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+button,select{font:inherit;font-size:15px;min-height:44px;border-radius:8px;cursor:pointer}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px max(2vw,12px);background:var(--blue);color:#fff}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.2px}
+.status{font-size:13px;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.14);white-space:nowrap}
+.status.ready{background:#ffd43b;color:#14202c}
+.status.bad{background:#ffb4a8;color:#4a0d06}
+.bar select{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.35);padding:0 10px}
+.bar select option{color:#14202c}
+.btn{border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;padding:0 16px;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{background:rgba(255,255,255,.12)}
+.run{background:var(--yel);color:#14202c;border-color:var(--yel);font-weight:700}
+.run:hover{background:#ffe27a}
+.btn:disabled{opacity:.45;cursor:default}
+.kbd{font-size:12px;opacity:.7;font-weight:500}
+</style>
+<header class="bar">
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M15.8 2c-6.6 0-6.2 2.9-6.2 2.9v3h6.3v.9H7.1S3 8.3 3 14.9s3.6 6.4 3.6 6.4h2.1v-3.1s-.1-3.6 3.5-3.6h6.1s3.4.1 3.4-3.3V5.6S22.2 2 15.8 2zm-3.4 2a1.1 1.1 0 110 2.2 1.1 1.1 0 010-2.2z" fill="#fff"/><path d="M16.2 30c6.6 0 6.2-2.9 6.2-2.9v-3h-6.3v-.9h8.8s4.1.5 4.1-6.1-3.6-6.4-3.6-6.4h-2.1v3.1s.1 3.6-3.5 3.6h-6.1s-3.4-.1-3.4 3.3v5.7S9.8 30 16.2 30zm3.4-2a1.1 1.1 0 110-2.2 1.1 1.1 0 010 2.2z" fill="#ffd43b"/></svg>
+    <h1>Python Playground</h1>
+    <span class="status" id="status">Loading Python…</span>
+  </div>
+  <select id="examples" aria-label="Load an example"></select>
+  <button class="btn run" id="run">▶ Run <span class="kbd">Ctrl+Enter</span></button>
+  <button class="btn" id="stop" disabled>■ Stop</button>
+  <button class="btn" id="clear">Clear output</button>
+</header>
+
+<style>
+.work{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;padding:14px max(2vw,12px);min-height:0}
+.pane{display:flex;flex-direction:column;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--pane);min-height:0;box-shadow:0 1px 0 rgba(0,0,0,.04),0 8px 24px -16px rgba(20,32,44,.35)}
+.ph{display:flex;align-items:center;gap:10px;padding:8px 14px;font-size:14px;font-weight:700;border-bottom:1px solid var(--line)}
+.ph{flex-wrap:wrap}.ph .sp{margin-left:auto;font-weight:500;color:var(--mut);font-size:13px;white-space:nowrap}
+.ph button{min-height:34px;font-size:13px;padding:0 12px;border:1px solid var(--line);background:transparent;color:inherit}
+.code .ph{background:#0f1923;color:#cfdae6;border-color:#0b131b}
+.code .ph .sp{color:#7f93a8}
+.code .ph button{border-color:#2a3b4f}
+.code .ph button:hover{background:#1b2a3a}
+.edwrap{flex:1;display:flex;background:var(--ed);min-height:320px;overflow:hidden}
+.edwrap:focus-within{box-shadow:inset 0 0 0 2px rgba(255,212,59,.5)}
+.ed{flex:1;position:relative}
+#code{position:absolute;inset:0;width:100%;height:100%;border:0;resize:none;background:var(--ed);color:var(--edink);font-size:15px;line-height:1.6;padding:14px;tab-size:4;white-space:pre}
+.ed .CodeMirror{position:absolute;inset:0;height:auto;background:var(--ed);color:var(--edink);font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;font-size:15px;line-height:1.6}
+.CodeMirror-lines{padding:12px 0}
+.CodeMirror pre.CodeMirror-line,.CodeMirror pre.CodeMirror-line-like{padding:0 14px 0 8px}
+.CodeMirror-gutters{background:#121c27;border-right:1px solid #22324a}
+.CodeMirror-linenumber{color:var(--gut);padding:0 4px 0 10px}
+.CodeMirror-cursor{border-left:2px solid var(--yel)}
+.CodeMirror-selected,.CodeMirror-focused .CodeMirror-selected{background:rgba(120,170,230,.28)!important}
+.CodeMirror-activeline-background{background:rgba(255,255,255,.045)}
+.CodeMirror-activeline-gutter .CodeMirror-linenumber{color:#cfdae6}
+.CodeMirror-matchingbracket{color:#ffd43b!important;outline:1px solid rgba(255,212,59,.5)}
+.CodeMirror-foldgutter{width:18px}
+.CodeMirror-foldgutter-open,.CodeMirror-foldgutter-folded{color:#7f93a8;cursor:pointer;font-size:11px;text-align:center;line-height:24px}
+.CodeMirror-foldgutter-open::after{content:"▼"}.CodeMirror-foldgutter-folded::after{content:"▶";color:var(--yel)}
+.CodeMirror-foldgutter-open:hover,.CodeMirror-foldgutter-folded:hover{color:#fff}
+.CodeMirror-foldmarker{color:#14202c;background:var(--yel);border-radius:4px;padding:0 6px;margin:0 4px;font-family:inherit;text-shadow:none;cursor:pointer;font-size:12px}
+.cm-s-py .cm-keyword{color:#ff9e64}.cm-s-py .cm-builtin{color:#7dcfff}.cm-s-py .cm-string,.cm-s-py .cm-string-2{color:#b5e48c}.cm-s-py .cm-comment{color:#7f93a8;font-style:italic}.cm-s-py .cm-number{color:#f7b2d9}.cm-s-py .cm-def{color:#ffd43b}.cm-s-py .cm-meta{color:#c3a6ff}.cm-s-py .cm-operator{color:#9fb1c4}.cm-s-py .cm-property,.cm-s-py .cm-variable{color:#e8eef5}.cm-s-py .cm-variable-2{color:#e0c9ff}.cm-s-py .cm-atom{color:#ff9e64}.cm-s-py .cm-bracket{color:#cfdae6}.cm-s-py .cm-error{color:#ff8a7a;text-decoration:underline wavy}
+/* indent guides + whitespace dots */
+.cm-guide,.cm-ws{background-image:radial-gradient(circle,rgba(143,164,190,.42) 1px,transparent 1.4px);background-size:1ch 100%;background-repeat:repeat-x}
+.cm-guide{box-shadow:inset 1px 0 0 rgba(143,170,200,.24)}
+.cm-tab{position:relative;box-shadow:inset 1px 0 0 rgba(143,170,200,.24)}
+.cm-tab::before{content:"→";position:absolute;left:1px;color:rgba(255,158,100,.75)}
+.nows .cm-guide,.nows .cm-ws{background-image:none}.nows .cm-tab::before{content:none}
+.noguides .cm-guide,.noguides .cm-tab{box-shadow:none}
+.tgl{display:flex;gap:6px}
+.code .ph .tgl button[aria-pressed=true]{background:#24384e;border-color:#3d5878;color:#fff}
+.code .ph .tgl button[aria-pressed=false]{color:#7f93a8}
+#out .inl{font:inherit;font-size:inherit;line-height:inherit;color:var(--echo);font-weight:600;background:transparent;border:0;padding:0;margin:0;outline:none;caret-color:var(--ink);width:min(70%,40ch);vertical-align:baseline}
+#out.waiting{cursor:text}
+#out{flex:1;margin:0;padding:14px 16px;font-size:15px;line-height:1.6;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;min-height:320px}
+#out .err{color:var(--err)}
+#out .echo{color:var(--echo);font-weight:600}
+#out .meta{color:var(--mut);font-size:13px}
+#out .meta.ok{color:var(--ok)}
+.empty{color:var(--mut)}
+@media(max-width:760px){html,body{height:auto}.work{grid-template-columns:minmax(0,1fr);flex:none}.edwrap{min-height:380px;flex:none}#out{min-height:240px}.kbd{display:none}.brand{width:100%}}
+</style>
+<main class="work">
+  <section class="pane code" aria-label="Code editor">
+    <div class="ph">main.py <span class="tgl"><button id="tws" aria-pressed="true" title="Show spaces as · and tabs as →">· Whitespace</button><button id="tgd" aria-pressed="true" title="Show indent guides">┆ Guides</button><button id="tfold" title="Fold or unfold every block">Fold all</button></span><span class="sp" id="pos">Ln 1, Col 1</span><button id="copycode">Copy code</button></div>
+    <div class="edwrap" id="edwrap">
+      <div class="ed">
+        <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Python code"></textarea>
+      </div>
+    </div>
+  </section>
+  <section class="pane" aria-label="Output">
+    <div class="ph">Output <span class="sp" id="time"></span><button id="copy">Copy output</button></div>
+    <pre id="out" aria-live="polite"><span class="empty">Your program's output will appear here. Press Run (or Ctrl+Enter).</span></pre>
+  </section>
+</main>
+
+<script src="codemirror/codemirror.js"></script>
+<script src="codemirror/python.js"></script>
+<script src="codemirror/foldcode.js"></script>
+<script src="codemirror/foldgutter.js"></script>
+<script src="codemirror/indent-fold.js"></script>
+<script src="codemirror/matchbrackets.js"></script>
+<script src="codemirror/active-line.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const out=$('out'),status=$('status'),runB=$('run');
+
+const EX={
+'Hello, world':`# Welcome! Edit this code and press Run.\nname = "world"\nprint(f"Hello, {name}!")\n\nfor i in range(1, 6):\n    print(i, "squared is", i ** 2)\n`,
+'Ask for input':`# Press Run, then type your answers in the Output window.\nname = input("What is your name? ")\nage = int(input("How old are you? "))\nprint(f"Hi {name}! In 5 years you'll be {age + 5}.")\n`,
+'Quadratic solver':`import math\n\ndef solve(a, b, c):\n    d = b**2 - 4*a*c\n    if d < 0:\n        return "No real roots"\n    r1 = (-b + math.sqrt(d)) / (2*a)\n    r2 = (-b - math.sqrt(d)) / (2*a)\n    return r1, r2\n\nprint("x^2 - 5x + 6 = 0  ->", solve(1, -5, 6))\nprint("x^2 + 2x + 5 = 0  ->", solve(1, 2, 5))\n`,
+'Statistics':`import statistics as st\nimport random\n\nrandom.seed(4)\nmarks = [random.randint(55, 100) for _ in range(25)]\nprint("Marks:", sorted(marks))\nprint("Mean:  ", round(st.mean(marks), 2))\nprint("Median:", st.median(marks))\nprint("Mode:  ", st.mode(marks))\nprint("Std dev:", round(st.stdev(marks), 2))\n\n# Simple text histogram\nfor lo in range(50, 100, 10):\n    n = sum(lo <= m < lo + 10 for m in marks)\n    print(f"{lo}-{lo+9}: {'#' * n}")\n`,
+'Dice simulation':`import random\nfrom collections import Counter\n\nrolls = [random.randint(1, 6) + random.randint(1, 6) for _ in range(10000)]\ncounts = Counter(rolls)\nfor total in range(2, 13):\n    p = counts[total] / len(rolls)\n    print(f"{total:>2}: {p:.3f} {'█' * round(p * 200)}")\n`,
+'Classes':`class Student:\n    def __init__(self, name, marks):\n        self.name = name\n        self.marks = marks\n\n    def average(self):\n        return sum(self.marks) / len(self.marks)\n\nclass_list = [Student("Ava", [88, 92, 79]), Student("Ben", [71, 85, 90])]\nfor s in class_list:\n    print(f"{s.name}: {s.average():.1f}")\n`,
+'Error example':`numbers = [1, 2, 3]\nprint("Third item:", numbers[2])\nprint("Fourth item:", numbers[3])  # oops!\n`
+};
+$('examples').innerHTML='<option value="">Examples…</option>'+Object.keys(EX).map(k=>`<option>${k}</option>`).join('');
+
+/* ---------- editor (CodeMirror, with a plain-textarea fallback) ---------- */
+let saved=null;try{saved=localStorage.getItem('pyplay-code')}catch(e){}
+const start=saved??EX['Hello, world'];
+const ta=$('code');ta.value=start;
+function save(v){try{localStorage.setItem('pyplay-code',v)}catch(e){}}
+let ed;
+if(window.CodeMirror&&CodeMirror.fold&&CodeMirror.fold.indent){
+  const cm=CodeMirror.fromTextArea(ta,{
+    mode:{name:'python',version:3},theme:'py',lineNumbers:true,indentUnit:4,tabSize:4,indentWithTabs:false,
+    matchBrackets:true,styleActiveLine:true,foldGutter:true,
+    foldOptions:{rangeFinder:CodeMirror.fold.indent,widget:'⋯',minFoldSize:1},
+    gutters:['CodeMirror-linenumbers','CodeMirror-foldgutter'],
+    extraKeys:{
+      'Ctrl-Enter':()=>run(),'Cmd-Enter':()=>run(),
+      Tab:c=>{if(c.somethingSelected())c.indentSelection('add');else c.replaceSelection('    ','end')},
+      'Shift-Tab':c=>c.indentSelection('subtract'),
+      'Ctrl-Q':c=>c.foldCode(c.getCursor())
+    }
+  });
+  /* overlay: leading 4-space groups become indent guides; every other space gets a dot */
+  cm.addOverlay({token(st){
+    const lead=/^\s*$/.test(st.string.slice(0,st.pos));
+    if(lead){
+      if(st.match('    '))return 'guide';
+      if(st.peek()==='\t'){st.next();return null}
+      if(st.match(/^ +/))return 'ws';
+    }
+    if(st.match(/^ +/))return 'ws';
+    if(st.match(/^[^ ]+/))return null;
+    st.next();return null;
+  }});
+  cm.on('change',()=>save(cm.getValue()));
+  cm.on('cursorActivity',()=>{const p=cm.getCursor();$('pos').textContent=`Ln ${p.line+1}, Col ${p.ch+1}`});
+  if(document.fonts)document.fonts.ready.then(()=>cm.refresh());
+  new ResizeObserver(()=>cm.refresh()).observe($('edwrap'));
+  ed={get:()=>cm.getValue(),set:v=>{cm.setValue(v);cm.clearHistory();cm.focus()},cm};
+}else{
+  ta.addEventListener('input',()=>save(ta.value));
+  ta.addEventListener('keydown',e=>{
+    if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();run()}
+    else if(e.key==='Tab'){e.preventDefault();ta.setRangeText('    ',ta.selectionStart,ta.selectionEnd,'end');save(ta.value)}
+  });
+  ['tws','tgd','tfold'].forEach(id=>$(id).hidden=true);
+  ed={get:()=>ta.value,set:v=>{ta.value=v;save(v)}};
+}
+$('examples').onchange=e=>{const k=e.target.value;if(k){ed.set(EX[k]);e.target.value=''}};
+
+function toggle(btn,cls){const on=btn.getAttribute('aria-pressed')!=='true';btn.setAttribute('aria-pressed',on);$('edwrap').classList.toggle(cls,!on)}
+$('tws').onclick=()=>toggle($('tws'),'nows');
+$('tgd').onclick=()=>toggle($('tgd'),'noguides');
+let allFolded=false;
+$('tfold').onclick=()=>{
+  if(!ed.cm)return;const cm=ed.cm;allFolded=!allFolded;
+  cm.operation(()=>{for(let l=cm.lastLine();l>=cm.firstLine();l--)cm.foldCode(CodeMirror.Pos(l,0),null,allFolded?'fold':'unfold')});
+  $('tfold').textContent=allFolded?'Unfold all':'Fold all';
+};
+
+/* ---------- output ---------- */
+function add(t,cls){
+  const em=out.querySelector('.empty');if(em)em.remove();
+  if(cls){const sp=document.createElement('span');sp.className=cls;sp.textContent=t;out.appendChild(sp)}
+  else out.appendChild(document.createTextNode(t));
+  out.scrollTop=out.scrollHeight;
+}
+$('clear').onclick=()=>{out.innerHTML='<span class="empty">Output cleared.</span>';$('time').textContent=''};
+async function copyText(btn,text,label){
+  try{await navigator.clipboard.writeText(text);btn.textContent='Copied ✓'}
+  catch(e){ // fallback for browsers that refuse the clipboard API
+    const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+    let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();btn.textContent=ok?'Copied ✓':'Copy blocked';
+  }
+  setTimeout(()=>btn.textContent=label,1400);
+}
+$('copy').onclick=()=>copyText($('copy'),out.innerText,'Copy output');
+$('copycode').onclick=()=>copyText($('copycode'),ed.get(),'Copy code');
+
+/* ---------- Python (Pyodide) ---------- */
+let worker=null,ready=false,running=false,pending=false,waiting=false,mode='replay';
+let ctrl=null,data=null,ib=null;
+const ISO=self.crossOriginIsolated===true&&typeof SharedArrayBuffer!=='undefined';
+const stopB=$('stop');
+function setStatus(t,cls){status.textContent=t;status.className='status'+(cls?' '+cls:'')}
+
+/* Output counter for "replay" mode: after each answer the program re-runs from the top,
+   and output that is already on screen is skipped. Random numbers are seeded the same each time. */
+let answers=[],seed=0,shown=0,emitted=0,runMs=0,t0=0,src='';
+function emit(t,cls){
+  if(!t)return;
+  if(mode==='live'){add(t,cls);return}
+  const start=emitted;emitted+=t.length;
+  if(emitted<=shown)return;
+  add(start<shown?t.slice(shown-start):t,cls);shown=emitted;
+}
+
+function startWorker(){
+  ready=false;setStatus('Loading Python…');runB.disabled=false;
+  worker=new Worker('worker.js');
+  const init={t:'init'};
+  if(ISO){
+    ctrl=new Int32Array(new SharedArrayBuffer(8));data=new Uint8Array(new SharedArrayBuffer(65536));ib=new Uint8Array(new SharedArrayBuffer(1));
+    Object.assign(init,{ctrl:ctrl.buffer,data:data.buffer,ib:ib.buffer});
+  }
+  worker.onmessage=e=>{
+    const m=e.data;
+    if(m.t==='progress')setStatus('Loading Python… '+m.s);
+    else if(m.t==='ready'){ready=true;mode=m.s;setStatus('Python ready','ready');if(pending){pending=false;run()}}
+    else if(m.t==='fail'){setStatus('Python failed to load','bad');out.innerHTML='';add('Could not start Python: '+m.s+'\nTry reloading the page.\n','err')}
+    else if(m.t==='out')emit(m.s);
+    else if(m.t==='err')emit(m.s,'err');
+    else if(m.t==='echo')emit(m.s,'echo');
+    else if(m.t==='input')askInput();
+    else if(m.t==='done')done(m.state);
+  };
+  worker.onerror=e=>{e.preventDefault();if(!ready){setStatus('Python failed to load','bad');add('Could not start Python ('+(e.message||'worker error')+').\n','err')}};
+  worker.postMessage(init);
+}
+
+function run(){
+  if(running||waiting&&mode==='live')return;
+  removeInput();
+  if(!ready){
+    if(status.classList.contains('bad'))return;
+    pending=true;out.innerHTML='';add('Python is still loading — your code will run as soon as it is ready…\n','meta');return;
+  }
+  answers=[];seed=Math.floor(Math.random()*2**31);shown=0;runMs=0;src=ed.get();
+  out.innerHTML='';$('time').textContent='';
+  execute();
+}
+function execute(){
+  running=true;waiting=false;runB.disabled=true;stopB.disabled=false;setStatus('Running…');emitted=0;t0=performance.now();
+  worker.postMessage({t:'run',src,answers,seed});
+}
+function done(state){
+  runMs+=performance.now()-t0;
+  running=false;runB.disabled=false;
+  if(state===2){askInput();return}           // replay mode: paused for an answer
+  stopB.disabled=true;waiting=false;removeInput();clearTimeout(killT);
+  $('time').textContent=`${(runMs/1000).toFixed(2)} s`;
+  add((out.textContent.endsWith('\n')||!out.textContent?'':'\n'));
+  if(state===3)add('■ Stopped\n','err');
+  else add(state===1?'— finished with an error —\n':'— program finished —\n',state===1?'meta':'meta ok');
+  setStatus('Python ready','ready');
+}
+
+let box=null;
+function removeInput(){if(box){box.remove();box=null}out.classList.remove('waiting')}
+function askInput(){
+  waiting=true;stopB.disabled=false;
+  if(mode==='live')runMs+=performance.now()-t0;
+  setStatus('Waiting for input…','ready');
+  const em=out.querySelector('.empty');if(em)em.remove();
+  box=document.createElement('input');
+  box.className='inl';box.type='text';box.autocomplete='off';box.spellcheck=false;box.setAttribute('autocapitalize','off');
+  box.setAttribute('aria-label','Type your answer and press Enter');
+  out.appendChild(box);out.classList.add('waiting');out.scrollTop=out.scrollHeight;box.focus({preventScroll:true});
+  box.addEventListener('keydown',e=>{
+    if(e.key!=='Enter')return;
+    e.preventDefault();const v=box.value;removeInput();waiting=false;
+    if(mode==='live'){
+      add(v+'\n','echo');setStatus('Running…');t0=performance.now();
+      const bytes=new TextEncoder().encode(v).slice(0,65536);
+      data.set(bytes);ctrl[1]=bytes.length;Atomics.store(ctrl,0,1);Atomics.notify(ctrl,0);
+    }else{answers.push(v);execute()}
+  });
+}
+out.addEventListener('click',()=>{if(box&&!window.getSelection().toString())box.focus({preventScroll:true})});
+
+let killT=0;
+function hardStop(){
+  worker.terminate();removeInput();running=false;waiting=false;stopB.disabled=true;runB.disabled=false;
+  add((out.textContent.endsWith('\n')||!out.textContent?'':'\n')+'■ Stopped\n','err');$('time').textContent='';
+  startWorker();
+}
+stopB.onclick=()=>{
+  if(!running&&!waiting)return;
+  if(mode==='live'){
+    ib[0]=2;                                   // ask Python for a KeyboardInterrupt
+    if(waiting){removeInput();waiting=false;Atomics.store(ctrl,0,2);Atomics.notify(ctrl,0)}
+    clearTimeout(killT);killT=setTimeout(()=>{if(running)hardStop()},1500);
+  }else hardStop();
+};
+startWorker();
+runB.onclick=run;
+}
+</script>
+<script src="/zhome.js"></script>
+</body>
+</html>
