@@ -2,6 +2,8 @@
 
 James Zacour's site of math and science resources and activities for teachers and students (MTH1W, MDM4U and more). Plain static HTML, CSS and JS: no framework, no build step.
 
+**Adding or updating tools, activities and worksheets:** use the `update-site` skill (`D:\claude\.claude\skills\update-site`) and the helper `node D:\claude\site-tools\site.mjs`. `artifacts.json` in this repo maps every page to its artifact slug, home-button side and special handling (`hooks` = sheet-footer edits to re-apply, `folder` = multi-file tool). The helper's `add` command keeps it current.
+
 ## How it's hosted
 
 - Code: GitHub, `jzacour/mrzacour`, branch `main`.
