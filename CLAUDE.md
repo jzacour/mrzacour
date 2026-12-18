@@ -95,3 +95,4 @@ The site is licensed **CC BY-NC 4.0** (see `LICENSE.md`). Every site page's foot
 - Keep "About me" text as James wrote it unless he asks for changes.
 - Commit messages: short and plain-English.
 - `zhome.js` pins the licence line small on side-by-side pages (body is a flex row or grid, like MathSheets) so it does not squeeze them.
+- The front-page boxes and the `/more/` category pages are built by `node D:\claude\site-tools\front-pages.mjs` for both this site and jzacour.github.io (see D:\claude\teacher-tools\CLAUDE.md, "Front-page boxes").
