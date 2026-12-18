@@ -34,9 +34,13 @@
     l.innerHTML = '&copy; 2026 James Zacour &middot; <a href="/">mrzacour.com</a> &middot; ' +
       '<a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license">CC BY-NC 4.0</a> &middot; ' +
       'Independent resource, not affiliated with or endorsed by any school board.';
+    /* side-by-side layouts (body is a flex row or grid) would be squeezed by a full-width line, so pin it small instead */
+    var sideBySide = function () { var b = getComputedStyle(document.body); return (b.display.indexOf("flex") >= 0 && b.flexDirection.indexOf("row") === 0) || b.display.indexOf("grid") >= 0; };
+    if (sideBySide()) l.classList.add("fixed");
     document.body.appendChild(l);
     /* pages that fill the screen and can't scroll would hide it, so pin it small at the bottom instead */
     function check() {
+      if (sideBySide()) { l.classList.add("fixed"); return; }
       var ov = function (el) { var s = getComputedStyle(el); return s.overflowY === "hidden" || s.overflowY === "clip" || s.overflow === "hidden"; };
       var noScroll = ov(document.documentElement) || ov(document.body);
       l.classList.remove("fixed"); /* measure where it sits normally */
