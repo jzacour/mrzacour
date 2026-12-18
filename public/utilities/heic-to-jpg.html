@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HEIC to JPG converter</title>
+<meta name="claude:search" content="A simple converter that turns HEIC photos from an iPhone into JPG images, right in the browser. Drop one or many .heic files, choose a quality, then download each JPG or all of them as a zip. Clean single-screen tool with a drop zone and a list of image thumbnails. Also known as an iPhone photo converter or HEIF to JPEG tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--card:light-dark(#fff,#0d3242);--ink:light-dark(#06222e,#e6f5fa);--mute:light-dark(#4a6773,#9cc0cc);--line:light-dark(#b9dbe6,#1d4a5c);--hot:#ff2e7e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2{font-family:"Space Grotesk",system-ui,sans-serif;font-weight:600;line-height:1.05;margin:0}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:10px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.main{background:var(--hot);border-color:var(--hot);color:#fff}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,label:focus-within{outline:3px solid var(--hot);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:1000px;margin:0 auto;padding:28px 16px 48px}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;margin-bottom:20px}
+h1{font-size:clamp(32px,6vw,48px)}
+header p{margin:6px 0 0;color:var(--mute)}
+#drop{display:grid;place-items:center;text-align:center;gap:10px;min-height:260px;padding:28px;border:3px dashed var(--line);border-radius:18px;background:var(--card);cursor:pointer;transition:border-color .15s,transform .15s}
+#drop.over{border-color:var(--hot);transform:scale(1.01)}
+#drop svg{width:72px;height:72px}
+#drop strong{font-family:"Space Grotesk",sans-serif;font-size:24px}
+#drop span{color:var(--mute)}
+#drop input{position:absolute;opacity:0;width:1px;height:1px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin:20px 0 12px}
+.bar label{display:flex;align-items:center;gap:10px;font-weight:500}
+.bar input[type=range]{width:160px;accent-color:var(--hot)}
+.bar .grow{flex:1}
+#note{font-size:14px;color:var(--mute);margin:0}
+</style>
+<main>
+<header>
+<div>
+<h1>HEIC → JPG</h1>
+<p>Turn iPhone photos into JPGs. Everything happens in your browser; nothing is uploaded.</p>
+</div>
+</header>
+
+<label id="drop" tabindex="0">
+<input id="pick" type="file" accept=".heic,.heif,image/heic,image/heif" multiple>
+<svg viewBox="0 0 72 72" aria-hidden="true"><rect x="8" y="14" width="56" height="44" rx="8" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="26" cy="30" r="6" fill="#ff2e7e"/><path d="M12 54l16-16 10 10 8-8 14 14" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg>
+<strong>Drop HEIC photos here</strong>
+<span>or click to choose files — you can pick lots at once</span>
+</label>
+
+<div class="bar">
+<label>JPG quality <input id="q" type="range" min="50" max="100" value="92"> <b id="qv">92%</b></label>
+<span class="grow"></span>
+<button id="clear" disabled>Clear</button>
+<button id="all" class="main" disabled>Download all (.zip)</button>
+</div>
+<p id="note">The first photo takes a few seconds while the converter loads.</p>
+
+<style>
+#list{list-style:none;padding:0;margin:16px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:14px}
+#list li{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.thumb{aspect-ratio:4/3;background:var(--line);display:grid;place-items:center;color:var(--mute);font-size:14px}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.info{padding:10px 12px 12px;display:grid;gap:8px}
+.name{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta{font-size:13px;color:var(--mute)}
+.err{color:var(--hot)}
+.info button{min-height:40px;font-size:14px}
+.spin{width:28px;height:28px;border:3px solid var(--mute);border-top-color:var(--hot);border-radius:50%;animation:s 0.8s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+</style>
+<ul id="list"></ul>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/iife/heic-to.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const drop=$('#drop'),pick=$('#pick'),list=$('#list'),q=$('#q'),qv=$('#qv'),allBtn=$('#all'),clearBtn=$('#clear'),note=$('#note');
+const items=[];let dl=null,queue=Promise.resolve();
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.round(n/1024)+' KB';
+const jpgName=n=>n.replace(/\.(heic|heif)$/i,'')+'.jpg';
+
+if(window.claude&&claude.use){claude.use('downloads').then(d=>{dl=d;refresh()}).catch(()=>{})}
+
+q.addEventListener('input',()=>qv.textContent=q.value+'%');
+
+function refresh(){
+  const done=items.filter(i=>i.blob);
+  allBtn.disabled=!done.length||!dl;
+  clearBtn.disabled=!items.length;
+  document.querySelectorAll('.one').forEach(b=>b.hidden=!dl);
+  if(!dl&&done.length)note.textContent='Saving isn’t available in this view — right-click (or long-press) a picture and choose “Save image”.';
+}
+
+function render(it){
+  let li=it.el;
+  if(!li){li=document.createElement('li');it.el=li;list.prepend(li)}
+  const thumb=it.url?`<img src="${it.url}" alt="">`:it.error?'<span class="err">Couldn’t convert</span>':'<div class="spin"></div>';
+  const meta=it.blob?`${kb(it.file.size)} → ${kb(it.blob.size)}`:it.error?`<span class="err">${esc(it.error)}</span>`:'Converting…';
+  li.innerHTML=`<div class="thumb">${thumb}</div><div class="info"><div class="name" title="${esc(it.out)}">${esc(it.out)}</div><div class="meta">${meta}</div>${it.blob?'<button class="one">Download JPG</button>':''}</div>`;
+  const b=li.querySelector('.one');
+  if(b)b.addEventListener('click',()=>save(it.out,it.blob,b));
+  refresh();
+}
+
+async function sniff(f){
+  const b=new Uint8Array(await f.slice(0,12).arrayBuffer());
+  if(b[0]===0xFF&&b[1]===0xD8)return 'jpeg';
+  if(b[0]===0x89&&b[1]===0x50)return 'png';
+  return 'heic';
+}
+function canvasJpg(src){
+  return new Promise((res,rej)=>{
+    const img=new Image();
+    img.onload=()=>{const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0);URL.revokeObjectURL(img.src);c.toBlob(b=>b?res(b):rej(new Error('Could not encode JPG')),'image/jpeg',q.value/100)};
+    img.onerror=()=>rej(new Error('Browser could not read this file'));
+    img.src=URL.createObjectURL(src);
+  });
+}
+async function convert(it){
+  try{
+    const kind=await sniff(it.file);
+    let out;
+    if(kind==='jpeg')out=it.file.slice(0,it.file.size,'image/jpeg'); // already a JPG inside
+    else if(kind==='png')out=await canvasJpg(it.file);
+    else{
+      try{out=await HeicTo({blob:it.file,type:'image/jpeg',quality:q.value/100})}
+      catch(e){out=await canvasJpg(it.file)} // Safari can decode HEIC itself
+    }
+    it.blob=out;it.url=URL.createObjectURL(out);
+  }catch(e){it.error='This file couldn’t be decoded. It may be damaged or not a photo.'}
+  render(it);
+}
+
+function add(files){
+  const heic=[...files].filter(f=>/\.(heic|heif)$/i.test(f.name)||/hei[cf]/.test(f.type));
+  if(!heic.length){note.textContent='Those didn’t look like HEIC files — choose files ending in .heic.';return}
+  note.textContent='Converting '+heic.length+' photo'+(heic.length>1?'s':'')+'…';
+  for(const f of heic){
+    const it={file:f,out:jpgName(f.name)};items.push(it);render(it);
+    queue=queue.then(()=>convert(it));
+  }
+  queue.then(()=>{if(!items.some(i=>!i.blob&&!i.error))note.textContent='Done. '+items.filter(i=>i.blob).length+' JPG(s) ready.';refresh()});
+}
+
+async function save(name,data,btn){
+  if(!dl)return;
+  const t=btn.textContent;btn.disabled=true;
+  try{await dl.save({filename:name,data});btn.textContent='Saved ✓'}
+  catch(e){btn.textContent=e&&e.code==='declined'?t:'Couldn’t save'}
+  btn.disabled=false;setTimeout(()=>btn.textContent=t,2000);
+}
+
+allBtn.addEventListener('click',async()=>{
+  const done=items.filter(i=>i.blob);if(!done.length)return;
+  allBtn.textContent='Zipping…';
+  const zip=new JSZip(),used={};
+  for(const i of done){let n=i.out;if(used[n]){n=n.replace(/\.jpg$/,`-${used[n]}.jpg`)}used[i.out]=(used[i.out]||0)+1;zip.file(n,i.blob)}
+  const blob=await zip.generateAsync({type:'blob'});
+  allBtn.textContent='Download all (.zip)';
+  save('converted-jpgs.zip',blob,allBtn);
+});
+
+clearBtn.addEventListener('click',()=>{items.forEach(i=>i.url&&URL.revokeObjectURL(i.url));items.length=0;list.innerHTML='';note.textContent='Cleared.';refresh()});
+
+pick.addEventListener('change',()=>{add(pick.files);pick.value=''});
+drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick.click()}});
+['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>add(e.dataTransfer.files));
+}
+</script>
+<script src="/zhome.js"></script>
+</body>
+</html>

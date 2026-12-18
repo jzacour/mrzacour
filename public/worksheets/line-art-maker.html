@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Line Art Maker</title>
+<meta name="claude:search" content="A coordinate-plane line art worksheet maker: students graph line segments from equations to reveal a picture. Pick a picture, show or hide the guide, and copy or export the grid as PNG or PDF. Gridlines can be light, medium or dark, and start at medium so they print.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* VOICE classroom tool, same family as Worksheet Grapher: exact, quiet, print-minded
+   IDEA the grapher's datasheet look, cut down to straight lines and a picture to match
+   COLOUR white ground, ink #0d1220, cobalt #1240e0 strip and actions, pale #eef2ff zones, green #0a8f4d for matches
+   TYPE Space Grotesk 600 display + Inter text; diagram text in Arial so PDF metrics match
+   LAYOUT laptop: controls left, sticky graph right; phone: title, graph, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0d1220,#e8ecf8);--zone:light-dark(#eef2ff,#111934);--line:light-dark(#d3daf0,#2a355c);--muted:light-dark(#4a5578,#a3aed0);--field:light-dark(#ffffff,#0d1328);--cob:#1240e0;--cobH:light-dark(#0d32b8,#3d64ff);--bad:light-dark(#c01c28,#ff7b84);--ok:light-dark(#0a8f4d,#4fd18b);--okz:light-dark(#e3f6ea,#0f2d1d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+.top{background:var(--cob);color:#fff;padding:14px max(16px,3vw);display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px}
+.top h1{font:600 30px/1.05 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;margin:0}
+.top p{margin:0;opacity:.88;font-size:14px;max-width:70ch}
+.app{display:grid;grid-template-columns:clamp(340px,42vw,700px) minmax(0,1fr);grid-template-areas:"panel stage";align-items:start}
+.panel{grid-area:panel;border-right:1px solid var(--line);padding:6px 0 40px}
+.stage{grid-area:stage;position:sticky;top:0;padding:14px max(16px,2vw) 18px;display:flex;flex-direction:column;gap:10px;max-height:100vh}
+.tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button{font:500 14px Inter,sans-serif;min-height:38px;padding:0 13px;border-radius:7px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--cob)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--cob);outline-offset:1px}
+button.pri{background:var(--cob);border-color:var(--cob);color:#fff}
+button.pri:hover{background:var(--cobH)}
+button.ghost{border-color:transparent;background:none;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:36px;padding:0 11px;font-size:13px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--cob);color:#fff}
+.gl{font-size:13px;color:var(--muted)}
+.goal{display:flex;align-items:center;gap:12px;background:var(--zone);border-radius:9px;padding:8px 12px;font-size:14px}
+.goal[hidden]{display:none}
+.goal b{font:600 16px "Space Grotesk",Inter,sans-serif}
+.bar{flex:1;height:8px;border-radius:4px;background:light-dark(#d6ddf3,#22305a);overflow:hidden;min-width:60px}
+.bar i{display:block;height:100%;width:0;background:var(--cob);transition:width .25s}
+.goal.done{background:var(--okz)}
+.goal.done .bar i{background:var(--ok)}
+.goal .cnt{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+.paper{background:var(--zone);border-radius:10px;padding:clamp(10px,2vw,22px);display:grid;place-items:center;overflow:auto;min-height:280px;flex:1}
+#cv{display:block;max-width:100%;height:auto;background:#fff;box-shadow:0 1px 2px rgba(10,20,60,.18),0 6px 18px rgba(10,20,60,.10);cursor:crosshair;touch-action:none}
+.status{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+details{border-bottom:1px solid var(--line);padding:0 16px}
+summary{font:600 17px "Space Grotesk",Inter,sans-serif;padding:13px 0;cursor:pointer;list-style-position:inside}
+details[open]>summary{padding-bottom:8px}
+.sec{padding-bottom:16px;display:grid;gap:10px}
+label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+input,select{font:16px Inter,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.hint{margin:0;font-size:13px;color:var(--muted)}
+.hint code{background:var(--zone);padding:0 4px;border-radius:4px;font-size:12.5px}
+details.help{border:0;padding:0}
+details.help>summary{font:500 14px Inter,sans-serif;color:var(--muted);padding:4px 0;min-height:30px}
+details.help .hint{margin-bottom:8px}
+/* gallery */
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.card{display:grid;gap:2px;padding:6px 6px 8px;min-height:0;text-align:left;border-radius:9px;background:var(--field)}
+.card svg{width:100%;height:auto;display:block;background:#fff;border-radius:5px;border:1px solid light-dark(#e3e7f2,#2a355c)}
+.card .nmc{font:600 14px "Space Grotesk",Inter,sans-serif;margin-top:3px}
+.card .lv{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px}
+.card .lv i{width:8px;height:8px;border-radius:50%;flex:none}
+.card[aria-pressed=true]{border:2px solid var(--cob);padding:5px 5px 7px;background:var(--zone)}
+.card .free{aspect-ratio:1;display:grid;place-items:center;background:#fff;border:1px dashed var(--line);border-radius:5px;color:#4a5578;font-size:28px}
+.card .tick{color:var(--ok);font-weight:700}
+.card .best{font-size:12px;color:var(--ink);font-variant-numeric:tabular-nums}.card .best:empty{display:none}
+.card:disabled{opacity:.45;cursor:not-allowed}
+summary .now{font:500 14px Inter,sans-serif;color:var(--muted);margin-left:8px}
+.goal{flex-wrap:wrap}.goal .th{width:44px;height:44px;flex:none;background:#fff;border-radius:5px;border:1px solid var(--line);display:block}.goal .th[hidden]{display:none}
+.goal .tm{font:600 20px "Space Grotesk",Inter,sans-serif;font-variant-numeric:tabular-nums;min-width:62px}.goal .tm:empty{display:none}
+.goal button{min-height:34px}.goal button[hidden]{display:none}
+.locked{font-size:14px;margin:0;padding:10px 12px;border-radius:8px;background:var(--zone)}.locked[hidden]{display:none}
+.res{text-align:center}.res .big{font:600 52px/1 "Space Grotesk",Inter,sans-serif;color:var(--cob)}
+.res .stars{font-size:34px;letter-spacing:6px;color:#e0a100}.res .stars s{color:var(--line);text-decoration:none}
+.res table{margin:0 auto;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.res td{padding:3px 10px;text-align:left}.res td+td{text-align:right}
+.res .nb{color:var(--ok);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px}.legend i{width:8px;height:8px;border-radius:50%}
+/* line rows */
+.lhead,.ln{display:grid;grid-template-columns:30px 50px minmax(80px,1fr) 58px 52px 58px 22px 30px;gap:5px;align-items:center}
+.lhead{font-size:12px;color:var(--muted);padding:0 9px 0 11px}
+.lhead span:nth-child(3){grid-column:3}.lhead span:nth-child(4){grid-column:4/7;text-align:center}
+.ln{border:1px solid var(--line);border-left:4px solid var(--c,#1240e0);border-radius:8px;padding:6px 6px 6px 7px;background:var(--field)}
+.ln.ok{background:var(--okz);border-color:light-dark(#9fd8b5,#1f6b44);border-left-color:var(--c)}
+.ln input{font-size:15px;padding:5px 6px}
+.ln .eq{font:500 16px "Space Grotesk",Inter,sans-serif;height:36px}
+.ln .lo,.ln .hi{text-align:center;height:36px}
+.ln .mid{text-align:center;font:italic 15px "Cambria Math","Times New Roman",serif;color:var(--ink);white-space:nowrap}
+button.sw{width:30px;min-height:30px;padding:0;border-radius:50%;border:2px solid var(--field);box-shadow:0 0 0 1px var(--line)}
+button.nm{min-height:36px;padding:0 4px;font:500 16px "Space Grotesk",Inter,sans-serif;border-style:dashed;white-space:nowrap}
+button.del{min-height:30px;width:30px;padding:0;border-color:transparent;background:none;color:var(--muted);font-size:18px}
+button.del:hover{color:var(--bad);border-color:var(--line)}
+.st{color:var(--ok);font-weight:700;text-align:center;font-size:16px}
+.ln.bad{background:light-dark(#fdecee,#34141a);border-color:light-dark(#f0b4ba,#7a2a33);border-left-color:var(--c)}
+.ln.bad .st{color:var(--bad)}
+.err{grid-column:2/-1;color:var(--bad);font-size:13px}.err:empty{display:none}
+#lines{display:grid;gap:6px}
+.empty{color:var(--muted);font-size:14px;margin:0}
+.key{margin:0;padding-left:22px;font:15px/1.7 "Space Grotesk",Inter,sans-serif}
+.key small{font-family:Inter,sans-serif;color:var(--muted);font-size:13px}
+.key[hidden]{display:none}
+#modal,.modalw{position:fixed;inset:0;background:rgba(5,10,30,.55);display:grid;place-items:center;padding:16px;z-index:9}
+#modal[hidden],.modalw[hidden]{display:none}
+.mbox{background:var(--bg);border-radius:12px;padding:18px;max-width:min(720px,100%);max-height:100%;overflow:auto;display:grid;gap:12px}
+.mbox img{max-width:100%;height:auto;border:1px solid var(--line);background:#fff}
+.mbox p{margin:0}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+#toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+@media (max-width:860px){.app{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "panel"}.stage{position:static;max-height:none}.panel{border-right:0}}
+@media (max-width:520px){
+  .lhead{display:none}
+  .ln{grid-template-columns:30px 50px minmax(0,1fr) 30px;grid-template-areas:"sw nm eq del" "st lo lo lo"}
+  .ln .sw{grid-area:sw}.ln .nm{grid-area:nm}.ln .eq{grid-area:eq}.ln .del{grid-area:del}.ln .st{grid-area:st}
+  .ln .dom{grid-area:lo;display:grid;grid-template-columns:minmax(0,1fr) 52px minmax(0,1fr);gap:5px;align-items:center}
+  .err{grid-column:1/-1}
+  .g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:521px){.ln .dom{display:contents}}
+</style>
+</head>
+<body>
+<header class="top"><h1>Line Art Maker</h1><p>Draw pictures with straight lines. Type each line’s equation and its domain (or its range, for a vertical line). Copy one of 27 pictures, race the clock in Game mode, or make your own.</p></header>
+<main class="app">
+<section class="stage">
+  <div class="tools">
+    <div class="grp"><div class="seg" role="group" aria-label="Mode" id="mode"><button data-m="practice">Practice</button><button data-m="game">Game</button></div><button id="bUndo" title="Undo (Ctrl+Z)">Undo</button>
+      <span class="gl">Picture guide</span>
+      <div class="seg" role="group" aria-label="Picture guide"><button data-g="faint">Faint</button><button data-g="dark">Dark</button><button data-g="off">Off</button></div></div>
+    <div class="grp"><button id="bCopy" class="pri">Copy image</button><button id="bPng">PNG</button><button id="bPdf">PDF</button></div>
+  </div>
+  <div class="goal" id="goal"><span class="th" id="gThumb" hidden></span><b id="gName"></b><span class="tm" id="gTime"></span><div class="bar"><i id="gBar"></i></div><span class="cnt" id="gCnt"></span><button id="gBtn" class="pri" hidden>Start</button></div>
+  <div class="paper"><canvas id="cv" width="520" height="520" aria-label="Graph of your lines"></canvas></div>
+  <div class="status"><span id="coord">Point at the grid to read a coordinate</span><span id="extra"></span></div>
+</section>
+
+<aside class="panel">
+  <details open id="dPick"><summary>Pick a picture<span class="now" id="pickNow"></span></summary><div class="sec">
+    <div class="gal" id="gal"></div>
+    <p class="hint" id="gameHint" hidden><strong>Game mode:</strong> pick a picture, press Start, and enter every line as fast as you can. Score: 100 points per line, plus a time bonus for finishing under par (40 seconds a line). Turn the picture guide off for the whole game to earn 1.5× points.</p>
+    <div class="legend"><span><i style="background:#0a8f4d"></i>Horizontal and vertical lines only</span><span><i style="background:#e07a00"></i>Whole-number slopes</span><span><i style="background:#d62828"></i>Fraction slopes</span></div>
+  </div></details>
+
+  <details open><summary>Lines</summary><div class="sec">
+    <div class="lhead" aria-hidden="true"><span></span><span></span><span>Equation</span><span>Domain (or range)</span></div>
+    <p class="locked" id="locked" hidden>Press <strong>Start</strong> above the graph to begin. The clock starts when you do.</p>
+    <div id="lines"></div>
+    <div class="row"><button id="addLn">+ Line</button><button id="clrLn" class="ghost">Clear all</button></div>
+    <details class="help" open id="help"><summary>Typing help</summary>
+      <p class="hint">Type the right side of the equation: <code>2x + 1</code>, <code>-x + 7</code>, <code>1/2x - 3</code>, <code>x/2 + 4</code>, or just <code>5</code> for a horizontal line.</p>
+      <p class="hint">For a vertical line, click <strong>y =</strong> to switch it to <strong>x =</strong> (or type <code>x = 3</code>). The boxes then set the range of y instead of the domain.</p>
+      <p class="hint">Leave a box empty and the line runs off the grid with an arrow. Press Enter to jump to the next box; Enter in the last box adds a new line.</p>
+    </details>
+  </div></details>
+
+  <details id="dKey"><summary>Answer key</summary><div class="sec">
+    <p class="hint" id="keyHint">The equations for the picture you picked.</p>
+    <div class="row"><button id="bKey">Show equations</button><button id="bFill" class="ghost" title="Replace your lines with the answer lines">Fill in all lines</button></div>
+    <ol class="key" id="key" hidden></ol>
+  </div></details>
+
+  <details><summary>More settings</summary><div class="sec">
+    <div class="g3">
+      <label>Line thickness<select data-s="lw"><option value="2">Thin</option><option value="3">Medium</option><option value="4.5">Thick</option></select></label>
+      <label>Axis numbers<select data-s="nums"><option value="1">Every 1</option><option value="2">Every 2</option><option value="5">Every 5</option><option value="0">Off</option></select></label>
+      <label>Grid lines<select data-s="tone"><option value="light">Light</option><option value="medium">Medium</option><option value="dark">Dark</option></select></label>
+      <label>Size px<select data-s="size"><option value="400">400 × 400</option><option value="520">520 × 520</option><option value="640">640 × 640</option><option value="800">800 × 800</option></select></label>
+      <label>Copy resolution<select data-s="copyScale"><option value="2">2× (smaller file)</option><option value="3">3× (sharp)</option><option value="4">4× (very sharp)</option></select></label>
+      <label>PDF page<select data-s="pdfPage"><option value="fit">Graph size</option><option value="letter">Letter, at top</option></select></label>
+      <label>File name<input data-s="name"></label>
+    </div>
+    <p class="hint">To make a handout, set the picture guide to Dark, clear the lines, and use Copy image or PDF.</p>
+  </div></details>
+</aside>
+</main>
+
+<div id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <p id="mt"><strong>Copy this image</strong></p>
+  <p id="mmsg"></p>
+  <img id="mimg" alt="Graph image to copy">
+  <div class="row"><button id="mclose" class="pri">Done</button></div>
+</div></div>
+<div id="rmodal" class="modalw" hidden><div class="mbox res" role="dialog" aria-modal="true" aria-labelledby="rt">
+  <p id="rt"><strong></strong></p><div class="stars" id="rStars"></div><div class="big" id="rScore"></div><table id="rTab"></table><p id="rBest"></p>
+  <div class="row" style="justify-content:center"><button id="rAgain" class="pri">Play again</button><button id="rPick">Pick another picture</button><button id="rClose" class="ghost">Close</button></div>
+</div></div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const XMIN=-10,XMAX=10,YMIN=-10,YMAX=10;
+
+/* ---------- pictures: each line is [x1,y1,x2,y2] ---------- */
+const PICS=[
+ {id:'castle',name:'Castle',s:[[-7,-6,7,-6],[-7,-6,-7,4],[7,-6,7,4],[-7,4,-5,4],[-1,4,1,4],[5,4,7,4],[-5,2,-1,2],[1,2,5,2],[-5,2,-5,4],[-1,2,-1,4],[1,2,1,4],[5,2,5,4],[-2,-6,-2,-3],[2,-6,2,-3],[-2,-3,2,-3]]},
+ {id:'robot',name:'Robot',s:[[-3,8,3,8],[-3,3,3,3],[-3,3,-3,8],[3,3,3,8],[0,8,0,10],[-2,6,-1,6],[1,6,2,6],[-1,2,-1,3],[1,2,1,3],[-4,2,4,2],[-4,-5,4,-5],[-4,-5,-4,2],[4,-5,4,2],[-7,0,-4,0],[4,0,7,0]]},
+ {id:'house',name:'House',s:[[-6,-6,6,-6],[-6,-6,-6,1],[6,-6,6,1],[-6,1,6,1],[-6,1,0,7],[0,7,6,1],[-1,-6,-1,-2],[1,-6,1,-2],[-1,-2,1,-2],[2,-1,4,-1],[2,-3,4,-3],[2,-3,2,-1],[4,-3,4,-1]]},
+ {id:'sun',name:'Sun',s:[[-2,-2,2,-2],[-2,2,2,2],[-2,-2,-2,2],[2,-2,2,2],[3,0,6,0],[-6,0,-3,0],[0,3,0,6],[0,-6,0,-3],[3,3,5,5],[-5,-5,-3,-3],[3,-3,5,-5],[-5,5,-3,3]]},
+ {id:'tree',name:'Pine tree',s:[[-1,-8,-1,-5],[1,-8,1,-5],[-1,-8,1,-8],[-6,-5,6,-5],[-6,-5,0,1],[0,1,6,-5],[-5,-1,5,-1],[-5,-1,0,4],[0,4,5,-1],[-4,2,4,2],[-4,2,0,6],[0,6,4,2]]},
+ {id:'cat',name:'Cat',s:[[-5,-5,5,-5],[-5,-5,-5,3],[5,-5,5,3],[-1,3,1,3],[-5,3,-3,7],[-3,7,-1,3],[1,3,3,7],[3,7,5,3],[-1,-1,1,-1],[-1,-1,0,-2],[0,-2,1,-1],[-8,-2,-2,-2],[2,-2,8,-2],[-3,1,-1,1],[1,1,3,1]]},
+ {id:'rocket',name:'Rocket',s:[[-2,-5,-2,4],[2,-5,2,4],[-2,4,0,8],[0,8,2,4],[-4,-5,4,-5],[-4,-5,-2,-1],[2,-1,4,-5],[-1,1,1,1],[-1,3,1,3],[-1,1,-1,3],[1,1,1,3],[-1,-5,0,-8],[0,-8,1,-5]]},
+ {id:'icecream',name:'Ice cream',s:[[-4,0,0,-8],[0,-8,4,0],[-4,0,4,0],[-4,0,-4,3],[4,0,4,3],[-4,3,4,3],[-4,3,0,7],[0,7,4,3],[0,7,0,9],[-2,-4,2,-4],[-1,-6,1,-6]]},
+ {id:'boat',name:'Sailboat',s:[[-4,-5,4,-5],[-7,-2,-4,-5],[4,-5,7,-2],[-7,-2,7,-2],[0,-2,0,10],[0,8,6,-1],[-4,-1,0,7],[-4,-1,6,-1],[0,10,2,9],[2,9,0,8],[-10,-8,10,-8]]},
+ {id:'car',name:'Car',s:[[-8,-3,8,-3],[-8,-3,-8,0],[8,-3,8,0],[-8,0,8,0],[-4,0,-2,3],[-2,3,2,3],[2,3,4,0],[0,0,0,3],[-6,-5,-4,-5],[-6,-5,-6,-3],[-4,-5,-4,-3],[4,-5,6,-5],[4,-5,4,-3],[6,-5,6,-3]]},
+ {id:'fish',name:'Fish',s:[[-4,0,0,4],[0,4,4,0],[4,0,0,-4],[0,-4,-4,0],[4,0,8,3],[4,0,8,-3],[8,-3,8,3],[-2,0,-1,0],[-2,1,-1,1],[-2,0,-2,1],[-1,0,-1,1],[0,4,2,6],[2,2,2,6]]},
+ {id:'heart',name:'Heart & arrow',s:[[-6,0,0,-6],[0,-6,6,0],[-6,0,-4,4],[-4,4,-2,4],[-2,4,0,2],[0,2,2,4],[2,4,4,4],[4,4,6,0],[-8,-3,8,5],[6,5,8,5],[8,3,8,5],[-10,-3,-8,-3],[-8,-5,-8,-3]]},
+ {id:"alien",name:"Space alien",s:[[-2,9,2,9],[2,9,2,7],[2,7,6,7],[6,7,6,5],[6,5,10,5],[10,5,10,-5],[10,-5,6,-5],[6,-5,6,-9],[6,-9,2,-9],[2,-9,2,-5],[2,-5,-2,-5],[-2,-5,-2,-9],[-2,-9,-6,-9],[-6,-9,-6,-5],[-6,-5,-10,-5],[-10,-5,-10,5],[-10,5,-6,5],[-6,5,-6,7],[-6,7,-2,7],[-2,7,-2,9],[-6,1,-2,1],[2,1,6,1]]},
+ {id:"skyline",name:"City skyline",s:[[-9,-8,-9,0],[-9,0,-7,0],[-7,0,-7,5],[-7,5,-3,5],[-3,5,-3,-2],[-3,-2,0,-2],[0,-2,0,8],[0,8,3,8],[3,8,3,2],[3,2,6,2],[6,2,6,-3],[6,-3,9,-3],[9,-3,9,-8],[-10,-8,10,-8],[1,8,1,10],[-7,5,-5,7],[-5,7,-3,5],[1,6,2,6],[1,4,2,4],[1,2,2,2],[1,0,2,0],[-6,3,-4,3],[-6,1,-4,1],[7,-5,8,-5]]},
+ {id:"cactus",name:"Cactus",s:[[-1,-7,-1,7],[1,-7,1,7],[-1,7,1,7],[-1,0,-4,0],[-4,0,-4,5],[-4,5,-3,5],[-3,5,-3,1],[-3,1,-1,1],[1,2,4,2],[4,2,4,6],[4,6,3,6],[3,6,3,3],[3,3,1,3],[-4,-7,4,-7],[-3,-9,-3,-7],[3,-9,3,-7],[-3,-9,3,-9]]},
+ {id:"train",name:"Train",s:[[-8,-3,8,-3],[-8,-3,-8,2],[-8,2,2,2],[2,-3,2,5],[2,5,8,5],[8,5,8,-3],[4,1,6,1],[6,1,6,3],[6,3,4,3],[4,3,4,1],[-6,2,-6,5],[-6,5,-4,5],[-4,5,-4,2],[-8,-3,-10,-5],[-10,-5,10,-5],[-7,-3,-6,-5],[-6,-5,-5,-3],[-3,-3,-2,-5],[-2,-5,-1,-3],[3,-3,4,-5],[4,-5,5,-3],[6,-3,7,-5],[7,-5,8,-3]]},
+ {id:"crown",name:"Crown",s:[[-6,5,-4,1],[-4,1,-2,5],[-2,5,0,1],[0,1,2,5],[2,5,4,1],[4,1,6,5],[-6,-4,-6,5],[6,-4,6,5],[-6,-4,6,-4],[-6,-1,6,-1],[-5,-3,-3,-3],[-3,-3,-3,-2],[-3,-2,-5,-2],[-5,-2,-5,-3],[-1,-3,1,-3],[1,-3,1,-2],[1,-2,-1,-2],[-1,-2,-1,-3],[3,-3,5,-3],[5,-3,5,-2],[5,-2,3,-2],[3,-2,3,-3]]},
+ {id:"windmill",name:"Windmill",s:[[-3,-8,-1,0],[3,-8,1,0],[-3,-8,3,-8],[-1,0,0,2],[0,2,1,0],[-5,-3,5,7],[-5,7,5,-3],[1,5,4,8],[1,5,2,4],[4,8,5,7],[-1,5,-4,8],[-1,5,-2,4],[-4,8,-5,7],[3,1,6,-2],[2,0,3,1],[5,-3,6,-2],[-3,1,-6,-2],[-2,0,-3,1],[-5,-3,-6,-2],[-1,-8,-1,-5],[1,-8,1,-5],[-1,-5,1,-5]]},
+ {id:"ufo",name:"UFO",s:[[-9,0,-6,2],[-6,2,6,2],[6,2,9,0],[9,0,6,-2],[6,-2,-6,-2],[-6,-2,-9,0],[-9,0,9,0],[-4,2,-2,6],[-2,6,2,6],[2,6,4,2],[0,6,0,8],[-3,0,-3,2],[0,0,0,2],[3,0,3,2],[-3,-2,-6,-8],[3,-2,6,-8],[-6,-8,6,-8]]},
+ {id:"lighthouse",name:"Lighthouse",s:[[-4,-8,-2,0],[4,-8,2,0],[-10,-8,10,-8],[-2,0,2,0],[-2,0,-2,4],[2,0,2,4],[-3,4,3,4],[-3,4,0,7],[0,7,3,4],[0,7,0,9],[2,2,10,6],[2,2,10,-2],[-2,2,-10,6],[-2,2,-10,-2],[-3,-4,3,-4],[-1,-8,-1,-6],[1,-8,1,-6],[-1,-6,1,-6]]},
+ {id:"camp",name:"Campsite",s:[[-8,-6,-4,2],[-4,2,0,-6],[-4,-2,-5,-6],[-4,-2,-3,-6],[-10,-6,10,-6],[-4,2,-4,4],[-4,4,-2,3],[-2,3,-4,2],[4,-6,8,-4],[8,-6,4,-4],[4,-4,5,0],[5,0,6,-3],[6,-3,7,1],[7,1,8,-4],[-8,7,-6,7],[-7,6,-7,8],[-1,8,1,8],[0,7,0,9],[5,9,7,7],[7,7,5,5]]},
+ {id:"mountains",name:"Mountains",s:[[-10,-6,-5,4],[-5,4,-2,-2],[-2,-2,3,8],[3,8,10,-6],[-10,-6,10,-6],[-6,2,-4,2],[1,4,2,3],[2,3,3,4],[3,4,4,3],[4,3,5,4],[-8,6,-6,6],[-6,6,-6,8],[-6,8,-8,8],[-8,8,-8,6],[-7,9,-7,10],[-7,4,-7,5],[-10,7,-9,7],[-5,7,-4,7],[-2,7,-1,6],[-1,6,0,7]]},
+ {id:"owl",name:"Owl",s:[[-5,-6,-5,4],[5,-6,5,4],[-5,-6,5,-6],[-5,4,-4,7],[-4,7,-2,4],[2,4,4,7],[4,7,5,4],[-2,4,2,4],[-4,0,-1,0],[-1,0,-1,3],[-1,3,-4,3],[-4,3,-4,0],[1,0,4,0],[4,0,4,3],[4,3,1,3],[1,3,1,0],[-1,0,0,-2],[0,-2,1,0],[-2,-3,0,-4],[0,-4,2,-3],[-9,-7,9,-7],[-2,-7,-2,-6],[2,-7,2,-6]]},
+ {id:"snowman",name:"Snowman",s:[[-5,-8,5,-8],[5,-8,5,-2],[5,-2,-5,-2],[-5,-2,-5,-8],[-4,-2,-4,4],[4,-2,4,4],[-4,4,4,4],[-3,4,-3,9],[3,4,3,9],[-4,9,4,9],[0,7,3,6],[0,5,3,6],[-4,1,-8,4],[4,1,8,4],[-1,0,1,0],[-1,2,1,2],[-1,-4,1,-4],[-1,-6,1,-6],[-2,8,-1,8],[1,8,2,8]]},
+ {id:"butterfly",name:"Butterfly",s:[[0,2,-6,8],[-6,8,-8,2],[-8,2,0,0],[0,0,-6,-2],[-6,-2,-4,-6],[-4,-6,0,-2],[0,2,6,8],[6,8,8,2],[8,2,0,0],[0,0,6,-2],[6,-2,4,-6],[4,-6,0,-2],[0,-5,0,5],[0,5,-2,8],[0,5,2,8]]},
+ {id:"plane",name:"Airplane",s:[[-2,2,-10,-2],[-2,0,-10,-4],[-10,-4,-10,-2],[2,2,10,-2],[2,0,10,-4],[10,-4,10,-2],[-2,-8,-2,5],[2,-8,2,5],[-2,5,0,9],[0,9,2,5],[-2,-5,-5,-8],[2,-5,5,-8],[-5,-8,5,-8],[-1,4,0,6],[0,6,1,4],[-1,4,1,4],[-6,-4,-6,-2],[6,-4,6,-2]]},
+ {id:"gem",name:"Diamond",s:[[-8,2,-4,6],[-4,6,4,6],[4,6,8,2],[-8,2,8,2],[-8,2,0,-6],[8,2,0,-6],[-4,2,0,-6],[4,2,0,-6],[-4,6,-6,2],[-4,6,-2,2],[0,6,-2,2],[0,6,2,2],[4,6,2,2],[4,6,6,2],[0,2,0,-6],[7,8,9,8],[8,7,8,9]]}];
+const LEVEL=[['#0a8f4d','Easy'],['#e07a00','Medium'],['#d62828','Harder']];
+for(const p of PICS){let lv=0;for(const[a,b,c,d]of p.s){if(a===c||b===d)continue;const m=(d-b)/(c-a);lv=Math.max(lv,Number.isInteger(m)?1:2)}p.lv=lv}
+PICS.sort((a,b)=>a.lv-b.lv||a.s.length-b.s.length);
+
+/* ---------- fractions and equations ---------- */
+function frac(v){
+  if(Math.abs(v-Math.round(v))<1e-9)return String(Math.round(v));
+  for(let d=2;d<=12;d++){const n=v*d;if(Math.abs(n-Math.round(n))<1e-9)return Math.round(n)+'/'+d}
+  return String(+v.toFixed(3))}
+const nice=s=>s.replace(/-/g,'−');
+function answer(seg){ // typeable answer for a picture line
+  let[x1,y1,x2,y2]=seg;
+  if(x1===x2){const[a,b]=[Math.min(y1,y2),Math.max(y1,y2)];return{vert:true,eq:frac(x1),lo:frac(a),hi:frac(b)}}
+  if(x1>x2)[x1,y1,x2,y2]=[x2,y2,x1,y1];
+  const m=(y2-y1)/(x2-x1),b=y1-m*x1;
+  let e='';
+  if(Math.abs(m)<1e-12)e=frac(b);
+  else{e=(m===1?'':m===-1?'-':frac(m))+'x';if(Math.abs(b)>1e-12)e+=(b>0?' + ':' - ')+frac(Math.abs(b))}
+  return{vert:false,eq:e,lo:frac(x1),hi:frac(x2)}}
+
+/* ---------- parsing what students type ---------- */
+function parseNum(s){
+  s=String(s??'').trim().replace(/[−–]/g,'-').replace(/\s+/g,'');
+  if(!s)return null;
+  const m=s.match(/^\(?([+-]?)(\d+\.?\d*|\.\d+)(?:\/(\d+\.?\d*|\.\d+))?\)?$/);
+  if(!m)return NaN;
+  const v=parseFloat(m[2])/(m[3]?parseFloat(m[3]):1);
+  return(m[1]==='-'?-1:1)*v}
+function parseEq(raw,vert){
+  let s=String(raw).toLowerCase().replace(/[−–]/g,'-').replace(/\s+/g,'').replace(/[*·×]/g,'').replace(/÷/g,'/');
+  s=s.replace(/\+-/g,'-').replace(/-\+/g,'-').replace(/--/g,'+').replace(/^\+/,'');
+  if(!s)return{empty:true};
+  if(vert){const v=parseNum(s);if(!Number.isFinite(v))return{err:'For a vertical line, type a number, like x = 3'};return{vert:true,v}}
+  if(s.includes('y'))return{err:'Type only the right side, like 2x + 1'};
+  const terms=s.match(/[+-]?[^+-]+/g);
+  if(!terms||terms.join('')!==s)return{err:'Check the + and − signs'};
+  let m=0,b=0;
+  for(const t of terms){
+    if(t.includes('x')){
+      const q=t.match(/^([+-]?)\(?(\d*\.?\d*)(?:\/(\d+\.?\d*))?\)?x(?:\/(\d+\.?\d*))?$/);
+      if(!q||(q[3]&&!q[2]))return{err:'I can’t read “'+t.replace(/^\+/,'')+'”. Try 2x, -x, 1/2x or x/3'};
+      let c=q[2]===''||q[2]==='.'?1:parseFloat(q[2]);
+      if(q[3])c/=parseFloat(q[3]);if(q[4])c/=parseFloat(q[4]);
+      if(!Number.isFinite(c))return{err:'Check the slope'};
+      m+=(q[1]==='-'?-1:1)*c}
+    else{const v=parseNum(t);if(!Number.isFinite(v))return{err:'I can’t read “'+t.replace(/^\+/,'')+'”'};b+=v}}
+  return{m,b}}
+// a line as drawn: exact endpoints if both bounds set; clipped piece and arrow flags for drawing
+function lineGeom(L){
+  const c=parseEq(L.eq,L.vert);
+  if(c.empty)return{empty:true};
+  if(c.err)return{err:c.err};
+  let lo=parseNum(L.lo),hi=parseNum(L.hi);
+  const v=L.vert?'y':'x';
+  if(Number.isNaN(lo)||Number.isNaN(hi))return{err:'The '+(L.vert?'range':'domain')+' boxes need numbers, like -3, 2 or 1/2'};
+  if(lo!==null&&hi!==null&&lo>hi)[lo,hi]=[hi,lo];
+  if(lo!==null&&hi!==null&&lo===hi)return{err:'The two '+v+' values are the same, so the line has no length'};
+  const BIG=1e4,a=lo??-BIG,b=hi??BIG;
+  const P=t=>c.vert?[c.v,t]:[t,c.m*t+c.b];
+  const p0=P(a),p1=P(b),cl=clip(p0,p1);
+  return{p0,p1,exact:lo!==null&&hi!==null,cl,ar0:lo===null,ar1:hi===null}}
+function clip(p,q){ // Liang–Barsky to the window
+  let t0=0,t1=1;const dx=q[0]-p[0],dy=q[1]-p[1];
+  for(const[pp,qq]of[[-dx,p[0]-XMIN],[dx,XMAX-p[0]],[-dy,p[1]-YMIN],[dy,YMAX-p[1]]]){
+    if(pp===0){if(qq<0)return null;continue}
+    const r=qq/pp;if(pp<0){if(r>t1)return null;if(r>t0)t0=r}else{if(r<t0)return null;if(r<t1)t1=r}}
+  if(t1-t0<1e-9)return null;
+  return[[p[0]+t0*dx,p[1]+t0*dy],[p[0]+t1*dx,p[1]+t1*dy],t0>0,t1<1]}
+const same=(a,b)=>Math.abs(a[0]-b[0])<1e-6&&Math.abs(a[1]-b[1])<1e-6;
+const matches=(g,seg)=>{if(!g||!g.exact)return false;const A=[seg[0],seg[1]],B=[seg[2],seg[3]];return(same(g.p0,A)&&same(g.p1,B))||(same(g.p0,B)&&same(g.p1,A))};
+
+/* ---------- state ---------- */
+const COLORS=['#1240e0','#d62828','#0a8f4d','#e07a00','#7a3cc4','#0e8a9a','#111111','#c2185b'];
+const newLn=(o={})=>Object.assign({eq:'',vert:false,lo:'',hi:'',color:'#1240e0'},o);
+const DEF={mode:'practice',best:{},pic:'house',work:{},guide:'faint',tone:'medium',lw:'3',nums:'2',size:'520',copyScale:'3',pdfPage:'fit',name:'line-art',help:true};
+const KEY='line-art-maker-v1';
+let S=JSON.parse(JSON.stringify(DEF));
+try{const j=localStorage.getItem(KEY);if(j)S=Object.assign(S,JSON.parse(j))}catch(e){}
+const pic=()=>PICS.find(p=>p.id===S.pic)||null;
+const wkey=()=>(S.mode==='game'?'game:':'')+S.pic;
+const lines=()=>{const k=wkey();if(!S.work[k])S.work[k]=[newLn()];return S.work[k]};
+let G=null; // current game: {id,t0,running,guideOff,result}
+const locked=()=>S.mode==='game'&&!!pic()&&!(G&&G.running&&G.id===S.pic);
+const hist=[JSON.stringify(S)];
+function commit(){const j=JSON.stringify(S);if(hist[hist.length-1]!==j){hist.push(j);if(hist.length>80)hist.shift()}try{localStorage.setItem(KEY,j)}catch(e){}}
+function undo(){if(G&&G.running){toast('Undo is off during a game. Delete a line with ×.');return}if(hist.length<2){toast('Nothing to undo');return}hist.pop();S=JSON.parse(hist[hist.length-1]);try{localStorage.setItem(KEY,hist[hist.length-1])}catch(e){}buildAll();draw()}
+{const h=$('#help');h.open=S.help!==false;h.addEventListener('toggle',()=>{S.help=h.open;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}})}
+
+/* ---------- scene ---------- */
+const mctx=document.createElement('canvas').getContext('2d');
+const FONT='Arial, Helvetica, sans-serif';
+function meas(s,size,it){mctx.font=(it?'italic ':'')+size+'px '+FONT;return mctx.measureText(s).width}
+function txt(ops,s,x,y,o){
+  const size=o.size,w=meas(s,size,o.it);
+  const lx=o.al==='center'?x-w/2:o.al==='right'?x-w:x;
+  const by=o.bl==='top'?y+size*.76:o.bl==='middle'?y+size*.36:o.bl==='bottom'?y-size*.22:y;
+  if(o.halo)ops.push({t:'rect',x:lx-2,y:by-size*.8,w:w+4,h:size*1.02,fill:'#ffffff'});
+  ops.push({t:'text',s,x:lx,y:by,size,it:!!o.it,color:o.color||'#111111',w})}
+function head(ops,tip,dx,dy,len,hw,color){
+  const m=Math.hypot(dx,dy)||1;dx/=m;dy/=m;
+  const bx=tip[0]-dx*len,by=tip[1]-dy*len;
+  ops.push({t:'poly',pts:[tip,[bx-dy*hw,by+dx*hw],[bx+dy*hw,by-dx*hw]],fill:color})}
+let V=null,OPS=[],GEOM=[];
+function view(){const W=+S.size||520,pd=14;const L=pd,T=pd,R=W-pd,B=W-pd;
+  return{W,H:W,L,T,R,B,X:x=>L+(x-XMIN)/(XMAX-XMIN)*(R-L),Y:y=>B-(y-YMIN)/(YMAX-YMIN)*(B-T)}}
+function scene(V){
+  const ops=[],{X,Y,L,T,R,B}=V,fs=V.W>=640?13:12,AX='#111111';
+  ops.push({t:'rect',x:0,y:0,w:V.W,h:V.H,fill:'#ffffff'});
+  const GT={light:['#aab0b9',1.1],medium:['#80868f',1.4],dark:['#5a606a',1.6]}[S.tone]||['#80868f',1.4];
+  for(let i=XMIN;i<=XMAX;i++)ops.push({t:'line',pts:[[X(i),T],[X(i),B]],stroke:GT[0],lw:GT[1]});
+  for(let i=YMIN;i<=YMAX;i++)ops.push({t:'line',pts:[[L,Y(i)],[R,Y(i)]],stroke:GT[0],lw:GT[1]});
+  // picture guide (under everything else)
+  const P=pic(),lw=+S.lw||3;
+  if(P&&S.guide!=='off'){
+    for(const seg of P.s){
+      const hit=GEOM.some(g=>matches(g,seg));
+      const pts=[[X(seg[0]),Y(seg[1])],[X(seg[2]),Y(seg[3])]];
+      if(S.guide==='dark')ops.push({t:'line',pts,stroke:'#111111',lw:2.2,cap:'round'});
+      else{const ax=(seg[0]===0&&seg[2]===0)||(seg[1]===0&&seg[3]===0); // guides on an axis keep the stronger shade so the black axis doesn't hide them
+        ops.push({t:'line',pts,stroke:hit?(ax?'#b7e3c6':'#cdeed8'):(ax?'#cdd3e0':'#dfe3eb'),lw:lw+5,cap:'round'})}}}
+  // axes
+  const X0=X(0),Y0=Y(0),al=8,ah=3.6;
+  ops.push({t:'line',pts:[[L+al*.6,Y0],[R-al*.6,Y0]],stroke:AX,lw:1.3});head(ops,[R,Y0],1,0,al,ah,AX);head(ops,[L,Y0],-1,0,al,ah,AX);
+  ops.push({t:'line',pts:[[X0,B-al*.6],[X0,T+al*.6]],stroke:AX,lw:1.3});head(ops,[X0,T],0,-1,al,ah,AX);head(ops,[X0,B],0,1,al,ah,AX);
+  for(let i=XMIN+1;i<XMAX;i++)if(i){ops.push({t:'line',pts:[[X(i),Y0-3],[X(i),Y0+3]],stroke:AX,lw:1});ops.push({t:'line',pts:[[X0-3,Y(i)],[X0+3,Y(i)]],stroke:AX,lw:1})}
+  const ev=+S.nums;
+  if(ev){for(let i=XMIN+1;i<XMAX;i++){if(!i||i%ev)continue;const s=String(i).replace('-','−');
+      txt(ops,s,X(i),Y0+6,{size:fs,al:'center',bl:'top',halo:true});
+      txt(ops,s,X0-6,Y(i),{size:fs,al:'right',bl:'middle',halo:true})}
+    txt(ops,'0',X0-5,Y0+5,{size:fs,al:'right',bl:'top',halo:true})}
+  txt(ops,'x',R-2,Y0-7,{size:fs+1,al:'right',bl:'bottom',it:true,halo:true});
+  txt(ops,'y',X0+8,T+1,{size:fs+1,al:'left',bl:'top',it:true,halo:true});
+  // student lines
+  ops.push({t:'clip',x:L,y:T,w:R-L,h:B-T});
+  const slw=lw*1.3; // drawn lines are 30% thicker than the setting's base width
+  lines().forEach((Ln,i)=>{const g=GEOM[i];if(!g||!g.cl)return;const lw=slw;
+    const col=Ln.color,[a,b,c0,c1]=g.cl;let p=[X(a[0]),Y(a[1])],q=[X(b[0]),Y(b[1])];
+    const len=7+lw*2.4,hw=3+lw*1.3,dx=q[0]-p[0],dy=q[1]-p[1],D=Math.hypot(dx,dy);
+    const arS=g.ar0&&c0&&D>3*len,arE=g.ar1&&c1&&D>3*len;
+    if(arE){head(ops,q,dx,dy,len,hw,col);q=[q[0]-dx/D*len*.7,q[1]-dy/D*len*.7]}
+    if(arS){head(ops,p,-dx,-dy,len,hw,col);p=[p[0]+dx/D*len*.7,p[1]+dy/D*len*.7]}
+    ops.push({t:'line',pts:[p,q],stroke:col,lw,cap:arS||arE?'butt':'round'})});
+  ops.push({t:'unclip'});
+  return ops}
+
+/* ---------- renderers (same engine as Worksheet Grapher) ---------- */
+function paint(ctx,ops,k){
+  ctx.setTransform(k,0,0,k,0,0);ctx.lineJoin='round';
+  for(const o of ops){
+    if(o.t==='rect'){if(o.fill){ctx.fillStyle=o.fill;ctx.fillRect(o.x,o.y,o.w,o.h)}}
+    else if(o.t==='line'){ctx.beginPath();o.pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.setLineDash([]);ctx.lineCap=o.cap||'butt';ctx.strokeStyle=o.stroke;ctx.lineWidth=o.lw;ctx.stroke()}
+    else if(o.t==='poly'){ctx.beginPath();o.pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=o.fill;ctx.fill()}
+    else if(o.t==='text'){ctx.font=(o.it?'italic ':'')+o.size+'px '+FONT;ctx.fillStyle=o.color;ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillText(o.s,o.x,o.y)}
+    else if(o.t==='clip'){ctx.save();ctx.beginPath();ctx.rect(o.x,o.y,o.w,o.h);ctx.clip()}
+    else if(o.t==='unclip')ctx.restore()}}
+const f2=v=>String(Math.round(v*100)/100);
+function pdfStr(codes){return'('+codes.map(b=>b===40||b===41||b===92?'\\'+String.fromCharCode(b):b<32||b>126?'\\'+b.toString(8).padStart(3,'0'):String.fromCharCode(b)).join('')+')'}
+function toPDF(ops,V){
+  const k=.75;let pw=V.W*k,ph=V.H*k,sc=k,tx=0,ty=ph;
+  if(S.pdfPage==='letter'){pw=612;ph=792;sc=k*Math.min(1,540/(V.W*k),720/(V.H*k));tx=(612-V.W*sc)/2;ty=756}
+  const col=h=>{const m=h.replace('#','');return[0,2,4].map(i=>f2(parseInt(m.slice(i,i+2),16)/255)).join(' ')};
+  const path=pts=>pts.map((p,i)=>f2(p[0])+' '+f2(p[1])+(i?' l':' m')).join(' ');
+  let c=`q ${f2(sc*1000)/1000} 0 0 ${-f2(sc*1000)/1000} ${f2(tx)} ${f2(ty)} cm 1 j\n`;
+  for(const o of ops){
+    if(o.t==='rect'){if(o.fill)c+=`${col(o.fill)} rg ${f2(o.x)} ${f2(o.y)} ${f2(o.w)} ${f2(o.h)} re f\n`}
+    else if(o.t==='line')c+=`${col(o.stroke)} RG ${f2(o.lw)} w ${o.cap==='round'?1:0} J [] 0 d ${path(o.pts)} S\n`;
+    else if(o.t==='poly')c+=`${col(o.fill)} rg ${path(o.pts)} h f\n`;
+    else if(o.t==='text'){
+      const codes=[...o.s].map(ch=>ch==='−'?45:(()=>{const n=ch.charCodeAt(0);return n>=32&&n<=126?n:63})());
+      c+=`BT ${col(o.color)} rg /${o.it?'F2':'F1'} ${o.size} Tf 1 0 0 -1 ${f2(o.x)} ${f2(o.y)} Tm ${pdfStr(codes)} Tj ET\n`}
+    else if(o.t==='clip')c+=`q ${f2(o.x)} ${f2(o.y)} ${f2(o.w)} ${f2(o.h)} re W n\n`;
+    else if(o.t==='unclip')c+='Q\n'}
+  c+='Q';
+  const objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${f2(pw)} ${f2(ph)}] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>`,
+    `<< /Length ${c.length} >>\nstream\n${c}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>'];
+  let out='%PDF-1.4\n';const off=[];
+  objs.forEach((o,i)=>{off.push(out.length);out+=`${i+1} 0 obj\n${o}\nendobj\n`});
+  const xr=out.length;
+  out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+off.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF\n`;
+  return out}
+
+/* ---------- draw ---------- */
+const cv=$('#cv');let hover=null,wasDone=false;
+function draw(){
+  GEOM=lines().map(lineGeom);
+  V=view();OPS=scene(V);
+  const dpr=Math.max(1,window.devicePixelRatio||1);
+  cv.width=Math.round(V.W*dpr);cv.height=Math.round(V.H*dpr);cv.style.width=V.W+'px';
+  const ctx=cv.getContext('2d');paint(ctx,OPS,dpr);
+  if(hover){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.beginPath();ctx.arc(V.X(hover[0]),V.Y(hover[1]),5,0,Math.PI*2);ctx.strokeStyle='#1240e0';ctx.lineWidth=2;ctx.stroke()}
+  // row status
+  const P=pic();
+  rowStatus();
+  // progress
+  $('#goal').hidden=!P;
+  document.querySelectorAll('.seg button[data-g]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.g===S.guide);b.disabled=!P});
+  if(P){
+    const n=P.s.filter(seg=>GEOM.some(g=>matches(g,seg))).length,tot=P.s.length,done=n===tot;
+    $('#gName').textContent=P.name;$('#gBar').style.width=(100*n/tot)+'%';
+    $('#gCnt').textContent=done?'Complete! All '+tot+' lines match':n+' of '+tot+' lines match';
+    $('#goal').classList.toggle('done',done);
+    if(S.mode==='game'){if(done&&G&&G.running)finishGame();}
+    else if(done&&!wasDone)toast('Picture complete! Nice work.');
+    wasDone=done;
+    const extra=GEOM.filter(g=>g&&!g.empty&&!g.err&&!P.s.some(seg=>matches(g,seg))).length;
+    $('#extra').textContent=extra?extra+(extra===1?' line doesn’t':' lines don’t')+' match the picture yet':''}
+  else{wasDone=false;const n=GEOM.filter(g=>g&&g.cl).length;$('#extra').textContent=n+(n===1?' line':' lines')}
+  gameBar()}
+
+// ✓ for a line that matches the picture; ✗ for a line the student has moved on from (a later line exists
+// and they are not editing it) that isn't part of the picture
+function rowStatus(){
+  const P=pic(),rows=document.querySelectorAll('#lines .ln'),act=document.activeElement;
+  rows.forEach((el,i)=>{const g=GEOM[i];
+    el.querySelector('.err').textContent=g&&g.err||'';
+    const ok=!!P&&!!g&&P.s.some(seg=>matches(g,seg));
+    const bad=!!P&&!ok&&!!g&&!g.empty&&i<rows.length-1&&!el.contains(act);
+    el.classList.toggle('ok',ok);el.classList.toggle('bad',bad);
+    const st=el.querySelector('.st');st.textContent=ok?'✓':bad?'✗':'';
+    st.title=ok?'This line matches the picture':bad?'This line isn’t part of the picture. Check the equation and the '+(lines()[i]&&lines()[i].vert?'range':'domain'):''})}
+/* ---------- gallery ---------- */
+function thumb(p){
+  const g=[];for(let i=-10;i<=10;i+=2)g.push(`<line x1="${i}" y1="-10" x2="${i}" y2="10"/><line x1="-10" y1="${i}" x2="10" y2="${i}"/>`);
+  return`<svg viewBox="-11 -11 22 22" aria-hidden="true"><g stroke="#e6e9f0" stroke-width=".12">${g.join('')}</g><g transform="scale(1,-1)" stroke="#0d1220" stroke-width=".55" stroke-linecap="round">${p.s.map(s=>`<line x1="${s[0]}" y1="${s[1]}" x2="${s[2]}" y2="${s[3]}"/>`).join('')}</g></svg>`}
+function buildGallery(){
+  const game=S.mode==='game';
+  $('#gal').innerHTML=`<button class="card" data-p="free" aria-pressed="${S.pic==='free'}"${game?' disabled title="Freeform has nothing to race against. Switch to Practice to use it."':''}><span class="free">✎</span><span class="nmc">Freeform</span><span class="lv">Make your own</span></button>`
+   +PICS.map(p=>`<button class="card" data-p="${p.id}" aria-pressed="${S.pic===p.id}">${thumb(p)}<span class="nmc">${p.name} <span class="tick" title="Completed"></span></span><span class="lv"><i style="background:${LEVEL[p.lv][0]}"></i>${LEVEL[p.lv][1]} · ${p.s.length} lines</span><span class="best"></span></button>`).join('');
+  ticks()}
+const stars=n=>'★'.repeat(n)+'<s>'+'★'.repeat(3-n)+'</s>';
+function ticks(){ // update marks in place so a click on a card is never lost to a redraw
+  const game=S.mode==='game';
+  document.querySelectorAll('#gal [data-p]').forEach(b=>{const t=b.querySelector('.tick'),bs=b.querySelector('.best');if(!t)return;const id=b.dataset.p,p=PICS.find(q=>q.id===id),w=S.work[id];
+    const ok=!game&&!!p&&!!w&&(()=>{const G2=w.map(lineGeom);return p.s.every(seg=>G2.some(g=>matches(g,seg)))})();t.textContent=ok?'✓':'';
+    const be=S.best&&S.best[id];bs.textContent=game&&be?'Best '+be.score.toLocaleString()+' · '+'★'.repeat(be.stars):''})}
+$('#gal').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b||b.disabled)return;if(G&&G.running&&b.dataset.p!==G.id)toast('Game stopped');if(!G||G.id!==b.dataset.p||!G.running)G=null;S.pic=b.dataset.p;wasDone=true;$('#dPick').open=false;
+  $('#key').hidden=true;$('#bKey').textContent='Show equations';buildAll();draw();wasDone=!!pic()&&pic().s.every(seg=>GEOM.some(g=>matches(g,seg)));commit();
+  if(window.innerWidth<=860)$('#cv').scrollIntoView({behavior:'smooth',block:'center'})});
+
+/* ---------- line rows ---------- */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function row(L,i){
+  const v=L.vert?'y':'x';
+  return`<div class="ln" data-i="${i}" style="--c:${esc(L.color)}">
+  <button class="sw" data-act="col" style="background:${esc(L.color)}" title="Click to change colour" aria-label="Change colour"></button>
+  <button class="nm" data-act="nm" title="Switch between y = (a slanted or horizontal line) and x = (a vertical line)">${L.vert?'x =':'y ='}</button>
+  <input class="eq" data-k="eq" value="${esc(L.eq)}" placeholder="${L.vert?'3':'2x + 1'}" spellcheck="false" autocomplete="off" aria-label="Line ${i+1} equation">
+  <span class="dom"><input class="lo" data-k="lo" value="${esc(L.lo)}" placeholder="min" inputmode="text" aria-label="Line ${i+1} smallest ${v}"><span class="mid">≤ ${v} ≤</span><input class="hi" data-k="hi" value="${esc(L.hi)}" placeholder="max" aria-label="Line ${i+1} largest ${v}"></span>
+  <span class="st" aria-live="polite"></span>
+  <button class="del" data-act="del" title="Remove line" aria-label="Remove line ${i+1}">×</button>
+  <div class="err"></div></div>`}
+function buildLines(){const ls=lines(),lk=locked();$('#lines').innerHTML=lk?'':ls.length?ls.map(row).join(''):'<p class="empty">No lines yet. Add one to start.</p>';
+  $('#locked').hidden=!lk;$('#addLn').disabled=$('#clrLn').disabled=lk}
+function buildKey(){
+  const P=pic();
+  $('#bKey').disabled=$('#bFill').disabled=!P;
+  $('#keyHint').textContent=P?'The '+P.s.length+' equations for the '+P.name.toLowerCase()+'. Students can check their work here, or you can hide this section.':'Pick a picture to see its equations. Freeform has no answer key.';
+  $('#key').innerHTML=P?P.s.map(seg=>{const a=answer(seg),v=a.vert?'y':'x';return`<li>${a.vert?'x':'y'} = ${nice(a.eq)}  <small>for ${nice(a.lo)} ≤ ${v} ≤ ${nice(a.hi)}</small></li>`}).join(''):''}
+function buildAll(){buildGallery();buildLines();buildKey();
+  const game=S.mode==='game',P=pic();
+  document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode));
+  $('#dKey').hidden=game;$('#gameHint').hidden=!game;
+  $('#pickNow').textContent=P?'· '+P.name:S.pic==='free'?'· Freeform':'';
+  $('#gThumb').innerHTML=P?thumb(P):'';
+  document.querySelectorAll('[data-s]').forEach(el=>{el.value=S[el.dataset.s]??''})}
+const box=$('#lines');
+box.addEventListener('focusout',()=>setTimeout(rowStatus,0));
+box.addEventListener('focusin',()=>rowStatus());
+box.addEventListener('input',e=>{const el=e.target,card=el.closest('[data-i]');if(!card||!el.dataset.k)return;
+  const L=lines()[+card.dataset.i];L[el.dataset.k]=el.value;
+  if(el.dataset.k==='eq'){ // typing "x = 3" or "y = ..." sets the line type
+    const m=el.value.match(/^\s*([xy])\s*=\s*(.*)$/i);
+    if(m){const vert=m[1].toLowerCase()==='x';L.eq=m[2];el.value=m[2];if(vert!==L.vert){L.vert=vert;const pos=el.value.length;buildLines();const ne=document.querySelector(`#lines .ln[data-i="${card.dataset.i}"] .eq`);ne.focus();ne.setSelectionRange(pos,pos)}}}
+  draw()});
+box.addEventListener('change',()=>{commit();ticks()});
+box.addEventListener('keydown',e=>{
+  if(e.key!=='Enter')return;const el=e.target,card=el.closest('[data-i]');if(!card||!el.dataset.k)return;e.preventDefault();
+  const order=['eq','lo','hi'],k=order.indexOf(el.dataset.k);
+  if(k<2){card.querySelector(`[data-k=${order[k+1]}]`).focus();return}
+  const i=+card.dataset.i;if(i<lines().length-1){document.querySelector(`#lines .ln[data-i="${i+1}"] .eq`).focus();return}
+  addLine()});
+box.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const i=+b.closest('[data-i]').dataset.i,L=lines()[i];
+  if(b.dataset.act==='col'){L.color=COLORS[(COLORS.indexOf(L.color)+1)%COLORS.length];const c=b.closest('.ln');c.style.setProperty('--c',L.color);b.style.background=L.color;draw();commit();return}
+  if(b.dataset.act==='nm'){L.vert=!L.vert;buildLines();draw();commit();document.querySelector(`#lines .ln[data-i="${i}"] .nm`).focus();return}
+  if(b.dataset.act==='del'){lines().splice(i,1);buildLines();draw();commit();ticks()}});
+function addLine(){const ls=lines(),last=ls[ls.length-1];ls.push(newLn({color:last?last.color:COLORS[0]}));buildLines();draw();commit();
+  const n=document.querySelectorAll('#lines .eq');n[n.length-1].focus()}
+$('#addLn').onclick=addLine;
+$('#clrLn').onclick=()=>{S.work[S.pic]=[newLn({color:(lines()[0]||{}).color||COLORS[0]})];buildLines();draw();commit();ticks();toast('Cleared. Undo brings your lines back.')};
+$('#bKey').onclick=()=>{const k=$('#key');k.hidden=!k.hidden;$('#bKey').textContent=k.hidden?'Show equations':'Hide equations'};
+$('#bFill').onclick=()=>{const P=pic();if(!P)return;const col=(lines()[0]||{}).color||COLORS[0];
+  S.work[S.pic]=P.s.map(seg=>{const a=answer(seg);return newLn({eq:a.eq,vert:a.vert,lo:a.lo,hi:a.hi,color:col})});
+  buildLines();draw();commit();ticks();toast('All lines filled in. Undo brings your own lines back.')};
+document.querySelectorAll('.seg button[data-g]').forEach(b=>b.onclick=()=>{S.guide=b.dataset.g;if(G&&G.running&&S.guide!=='off'&&G.guideOff){G.guideOff=false;toast('Guide on: no 1.5× bonus this game')}draw();commit()});
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{if(S.mode===b.dataset.m)return;if(G&&G.running)toast('Game stopped');G=null;S.mode=b.dataset.m;
+  if(S.mode==='game'&&!pic()){S.pic=PICS[0].id;$('#dPick').open=true}
+  buildAll();draw();commit();if(S.mode==='game')toast('Game mode: pick a picture, then press Start')});
+/* ---------- game ---------- */
+const PAR=40,mmss=t=>{t=Math.max(0,Math.floor(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+let tick=null;
+function gameBar(){
+  const P=pic(),game=S.mode==='game'&&!!P,btn=$('#gBtn');
+  $('#gThumb').hidden=!game;btn.hidden=!game;
+  if(!game){$('#gTime').textContent='';return}
+  const par=P.s.length*PAR;
+  if(G&&G.id===P.id&&G.running){$('#gTime').textContent=mmss((performance.now()-G.t0)/1000);btn.textContent='Give up';btn.className='ghost'}
+  else if(G&&G.id===P.id&&G.result){$('#gTime').textContent=mmss(G.result.t);btn.textContent='Play again';btn.className='pri'}
+  else{$('#gTime').textContent='0:00';btn.textContent='Start';btn.className='pri';$('#gCnt').textContent='Par '+mmss(par)+' · '+P.s.length+' lines'}}
+function startGame(){
+  const P=pic();if(!P)return;
+  S.work['game:'+P.id]=[newLn({color:COLORS[0]})];
+  G={id:P.id,t0:performance.now(),running:true,guideOff:S.guide==='off'};
+  clearInterval(tick);tick=setInterval(()=>{if(G&&G.running)$('#gTime').textContent=mmss((performance.now()-G.t0)/1000);else clearInterval(tick)},250);
+  buildLines();draw();commit();
+  const e=document.querySelector('#lines .eq');if(e)e.focus({preventScroll:window.innerWidth<=860})}
+function finishGame(){
+  const P=pic(),t=(performance.now()-G.t0)/1000,n=P.s.length,par=n*PAR;
+  const base=n*100,bonus=Math.max(0,Math.round((par-t)*5)),mult=G.guideOff?1.5:1,score=Math.round((base+bonus)*mult);
+  const st=t<=par/2?3:t<=par?2:1;
+  G.running=false;clearInterval(tick);G.result={t,score,st};
+  const old=S.best[P.id],nb=!old||score>old.score;if(nb)S.best[P.id]={score,stars:st,t:Math.round(t)};
+  commit();ticks();gameBar();
+  $('#rt').firstChild.textContent=P.name+' complete!';
+  $('#rStars').innerHTML=stars(st);$('#rScore').textContent=score.toLocaleString()+' points';
+  $('#rTab').innerHTML=`<tr><td>Time</td><td>${mmss(t)}</td></tr><tr><td>Par</td><td>${mmss(par)}</td></tr><tr><td>${n} lines × 100</td><td>${base.toLocaleString()}</td></tr><tr><td>Time bonus</td><td>+${bonus.toLocaleString()}</td></tr>`+(mult>1?`<tr><td>Guide off</td><td>× 1.5</td></tr>`:'');
+  $('#rBest').innerHTML=nb?'<span class="nb">New best score for this picture!</span>':'Best for this picture: '+old.score.toLocaleString()+' ('+mmss(old.t)+')';
+  $('#rmodal').hidden=false;$('#rAgain').focus()}
+$('#gBtn').onclick=()=>{if(G&&G.running&&G.id===S.pic){G=null;clearInterval(tick);buildLines();draw();toast('Game ended. No score this time.');return}startGame()};
+$('#rAgain').onclick=()=>{$('#rmodal').hidden=true;startGame()};
+$('#rPick').onclick=()=>{$('#rmodal').hidden=true;G=null;buildAll();draw();$('#dPick').open=true;$('#dPick').scrollIntoView({behavior:'smooth',block:'start'})};
+$('#rClose').onclick=()=>{$('#rmodal').hidden=true};
+$('#rmodal').addEventListener('click',e=>{if(e.target.id==='rmodal')$('#rmodal').hidden=true});
+document.querySelector('.panel').addEventListener('change',e=>{const el=e.target;if(!el.dataset.s)return;S[el.dataset.s]=el.value;draw();commit()});
+$('#bUndo').onclick=undo;
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.shiftKey&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();undo()}});
+
+/* coordinate readout: nearest grid point */
+cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*V.W/r.width,py=(e.clientY-r.top)*V.H/r.height;
+  const x=Math.round(XMIN+(px-V.L)/(V.R-V.L)*(XMAX-XMIN)),y=Math.round(YMIN+(V.B-py)/(V.B-V.T)*(YMAX-YMIN));
+  if(x<XMIN||x>XMAX||y<YMIN||y>YMAX){hover=null;$('#coord').textContent='Point at the grid to read a coordinate'}
+  else{if(hover&&hover[0]===x&&hover[1]===y)return;hover=[x,y];$('#coord').textContent='Nearest point: ('+nice(String(x))+', '+nice(String(y))+')'}
+  draw()});
+cv.addEventListener('pointerleave',()=>{hover=null;$('#coord').textContent='Point at the grid to read a coordinate';draw()});
+
+/* ---------- export ---------- */
+let DL=null;
+try{const u=window.claude&&window.claude.use&&window.claude.use('downloads');if(u&&u.then)u.then(ns=>{DL=ns}).catch(()=>{})}catch(e){}
+const fname=ext=>{const P=pic();let n=String(S.name||'line-art').trim().replace(/[^\w\- ]+/g,'').replace(/\s+/g,'-')||'line-art';if(P)n+='-'+P.id;return n+'.'+ext};
+async function save(name,data,mime){
+  if(DL){try{const r=await DL.save({filename:name,data});if(r&&r.status==='saved')toast('Saved '+name)}catch(e){if(!e||e.code!=='declined')toast('Could not save: '+((e&&e.message)||'unavailable here'))}return}
+  if(window.claude){showModal(null,'Downloads are not available in this view. Use Copy image instead, or open this tool in its own tab.');return}
+  const b=data instanceof Blob?data:new Blob([data],{type:mime}),u=URL.createObjectURL(b),a=document.createElement('a');
+  a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('Saved '+name)}
+function render(k){const c=document.createElement('canvas');c.width=Math.round(V.W*k);c.height=Math.round(V.H*k);paint(c.getContext('2d'),OPS,k);return c}
+$('#bCopy').onclick=()=>{
+  const c=render(+S.copyScale||3);
+  try{
+    if(!navigator.clipboard||!window.ClipboardItem)throw Error('no clipboard');
+    navigator.clipboard.write([new ClipboardItem({'image/png':new Promise(r=>c.toBlob(r,'image/png'))})]).then(()=>toast('Copied. Paste into your worksheet.'),()=>showModal(c.toDataURL('image/png')))
+  }catch(e){showModal(c.toDataURL('image/png'))}};
+$('#bPng').onclick=()=>{render(+S.copyScale||3).toBlob(b=>save(fname('png'),b,'image/png'),'image/png')};
+$('#bPdf').onclick=()=>save(fname('pdf'),toPDF(OPS,V),'application/pdf');
+function showModal(src,msg){
+  $('#mimg').hidden=!src;if(src)$('#mimg').src=src;
+  $('#mt').innerHTML=src?'<strong>Copy this image</strong>':'<strong>Not available here</strong>';
+  $('#mmsg').textContent=msg||'This browser blocked direct clipboard access here. Right-click the image and choose Copy image (on a tablet, press and hold).';
+  $('#modal').hidden=false;$('#mclose').focus()}
+$('#mclose').onclick=()=>{$('#modal').hidden=true};
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').hidden=true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#modal').hidden=true;$('#rmodal').hidden=true}});
+let tt=null;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+
+buildAll();draw();
+{const P=pic();wasDone=!!P&&P.s.every(seg=>GEOM.some(g=>matches(g,seg)))}
+}
+</script>
+<script src="/zhome.js"></script>
+</body>
+</html>

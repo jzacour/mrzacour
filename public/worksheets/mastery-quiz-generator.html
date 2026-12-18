@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mastery quiz generator</title>
+<meta name="claude:search" content="A printable math quiz generator for teachers. Pick a topic such as integers, fractions, equations, slope or graphing lines and inequalities, set the options, and it builds one-page quizzes with matching answer keys. Quizzes appear as letter-size pages beside a settings panel, with graph grids drawn automatically. Also called a worksheet maker or test generator.">
+<style id="appcss">
+:root{color-scheme:light;--ink:#16181d;--key:#b4231b;--line:#d6d9de;--acc:#1d5fbf;--side:#FFFFFF;--bg:#e4e7eb}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;display:flex;height:100vh;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#side{width:356px;flex:0 0 356px;background:var(--side);border-right:1px solid var(--line);overflow-y:auto;padding:18px 16px 24px;font-size:13px}
+#side h1{font-size:16px;margin:0 0 14px;line-height:1.2;color:#111827}
+#side .card{border:1px solid #E5E7EB;border-radius:10px;box-shadow:0 1px 3px rgba(17,24,39,.06),0 1px 2px rgba(17,24,39,.04);padding:14px 14px 10px;margin-bottom:14px;background:#fff}
+#side .fld label,#side .chk{color:#111827;font-weight:500}
+#side h2{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#4B5563;margin:0 0 10px}
+.fld{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}
+.fld label{flex:1;line-height:1.15}
+.fld input[type=number]{width:56px}.fld label{white-space:nowrap}
+.fld input[type=text],.fld select{flex:1.6;width:0}
+.g2{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}
+input,select,button{font:inherit;font-size:13px}
+input[type=number],input[type=text],select{padding:3px 5px;border:1px solid #b9bec6;border-radius:5px;background:#fff;color:var(--ink);min-height:27px}
+input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--acc)}
+.chk{display:flex;align-items:center;gap:12px;margin:8px 0;cursor:pointer;line-height:1.2}
+.chks{display:grid;grid-template-columns:1fr 1fr;column-gap:8px}
+#topic{width:100%;font-size:14px;padding:5px;min-height:32px;margin-bottom:6px}
+button{padding:6px 12px;border-radius:6px;border:1px solid #b9bec6;background:#fff;cursor:pointer;min-height:34px;font-size:14px}
+button:hover{background:#f1f3f6}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.pri:hover{background:#174f9f}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg{display:flex;border:1px solid #b9bec6;border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:32px;padding:4px 10px}
+.seg button.on{background:var(--acc);color:#fff}
+#warn{display:none;margin-top:8px;padding:6px 8px;background:#fff4e0;border:1px solid #e6b45a;border-radius:6px;font-size:12px}
+#main{flex:1;display:flex;flex-direction:column;min-width:0}
+#bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 16px;background:#fff;border-bottom:1px solid var(--line)}
+#bar .sp{flex:1}
+#bar .chk{font-size:14px;margin:0 6px 0 -2px}
+#bar label.z{display:flex;align-items:center;gap:6px;font-size:13px}
+#scroll{flex:1;overflow:auto;padding:20px}
+#pages{display:flex;flex-direction:column;align-items:center;gap:24px}
+#topRow select{flex:0 0 56px;width:56px}
+.seedrow{display:flex;gap:4px;flex:1.6}.seedrow input{flex:1;width:0}.seedrow button{min-height:27px;padding:2px 8px;font-size:12px}
+/* ---------- quiz page ---------- */
+.page{width:8.5in;height:11in;padding:.5in .55in .45in;background:#fff;color:#000;box-shadow:0 2px 12px rgba(0,0,0,.18);display:flex;flex-direction:column;font-family:Cambria,"Cambria Math",Georgia,"Times New Roman",serif;font-size:13pt;position:relative;overflow:hidden}
+.page.fs-s{font-size:11.5pt}.page.fs-l{font-size:15pt}
+.hdr{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:2px solid #000;padding-bottom:6px;font-family:"Segoe UI",Calibri,Arial,sans-serif}
+.hdr .t{font-size:19pt;font-weight:700;line-height:1.1}
+.hdr .t small{display:block;font-size:10pt;font-weight:400;color:#444;margin-top:2px}
+.hdr .meta{font-size:11pt;line-height:1.9;white-space:nowrap}
+.hdr .mg{display:grid;grid-template-columns:auto 1fr auto auto;column-gap:5px;align-items:end;width:3.1in}
+.mg .blank{width:auto;margin:0;height:1.1em}.mg .full{grid-column:2/-1}
+.blank{display:inline-block;border-bottom:1px solid #000;width:2.3in;margin-left:4px}
+.blank.s{width:.9in}.blank.xs{width:.45in}
+.kbadge{color:var(--key);font-size:13pt;font-weight:700;border:2px solid var(--key);padding:2px 10px;border-radius:5px}
+.instr{font-family:"Segoe UI",Calibri,Arial,sans-serif;font-size:11pt;margin:7px 0 6px;font-style:italic}
+.body{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.foot{font-family:"Segoe UI",Calibri,Arial,sans-serif;font-size:9pt;color:#666;text-align:right;margin-top:4px}
+i{font-style:italic}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;width:fit-content;text-align:center;margin:0 .1em;font-size:.9em;line-height:1.15}
+.fr>span{display:block;width:100%}
+sup{font-size:.75em;line-height:0;vertical-align:super}
+.fr>span:first-child{border-bottom:1.3px solid currentColor;padding:0 .18em .05em}
+.fr>span:last-child{padding:.05em .18em 0}
+.mx{display:inline-flex;align-items:center}
+.ov{text-decoration:overline}
+.cx{text-decoration:line-through;text-decoration-thickness:1.6px;text-decoration-color:#000}
+.qgrid{flex:1;display:grid;min-height:0}
+.cell{border-top:1px solid #bbb;padding:6px 8px 4px 4px;overflow:hidden;display:flex;gap:6px;align-items:flex-start}
+.qgrid.cols-1 .cell,.qgrid .cell{border-right:1px dashed #ccc}
+.qn{font-family:"Segoe UI",Calibri,Arial,sans-serif;font-weight:700;font-size:.85em;min-width:1.6em;padding-top:.15em}
+.qc{flex:1;min-width:0;height:100%;display:flex;flex-direction:column}
+.nl{border-top:1px solid #bbb;padding-top:8px}.nlsvg{display:block;width:100%}
+.key .qc{color:#000}
+.ans{color:var(--key);font-weight:700}
+.wk{color:var(--key)}
+.segp{display:inline-block;margin-right:.3em}
+.tight{font-size:.78em}
+table.eqt{border-collapse:collapse;line-height:1.25;width:100%}
+table.eqt td{padding:1px 0;vertical-align:middle;white-space:nowrap}
+table.eqt td.l{text-align:right;padding-right:.45em;width:46%}
+table.eqt td.e{text-align:center;width:.8em}
+table.eqt td.r{text-align:left;padding-left:.45em}
+.key table.eqt tr:not(.orig){color:var(--key)}
+.key table.eqt tr.fin{font-weight:700}
+.example{display:flex;gap:12px;align-items:flex-start;border:1.5px solid #000;border-radius:6px;padding:6px 12px;margin-bottom:8px}
+.exl{font-family:"Segoe UI",Calibri,Arial,sans-serif;font-size:.8em;background:#000;color:#fff;padding:2px 8px;border-radius:4px;margin-top:.1em}
+.example .ans,.example .wk,.example .eqnote,.page .example table.eqt tr{color:#000!important}
+.exbody{flex:1;min-width:0}
+.gex{align-items:center}.exg{width:2.75in;height:2.75in;flex:none}
+.gex .exbody{display:flex;flex-direction:column;gap:6px}
+.itsvg{display:block;width:1.35in;height:auto}.exline .itsvg{width:1.2in}
+.igrow{flex:1;min-height:0;display:flex;gap:10px;align-items:center}.igt{flex:none}
+.tgw{width:1.8in;height:1.8in}.qnum{font-family:"Segoe UI",Calibri,Arial,sans-serif;font-size:.8em;min-width:1.4em}
+.lggraph.dt{aspect-ratio:12/10.6}
+.mtw{margin-top:auto;display:flex;justify-content:flex-end}.mtsvg{display:block;width:2.35in;height:auto}
+.exline .mtsvg{width:2.2in}
+.mtex{align-items:center}.exmt .mtsvg{width:2.5in}
+.exline{display:flex;flex-wrap:wrap;align-items:center;gap:6px;line-height:1.5}
+.exline.step{padding-left:1.4em}
+.example table.eqt{width:auto}.page .example table.eqt td.l{padding-right:.45em;width:auto}.example table.eqt td.l{width:auto}
+tr.exrow td{background:#f2f2f2;font-style:italic}
+.ie{display:inline-block;text-align:right;white-space:nowrap}
+.quiz table.eqt td.l{padding-right:3.5em}
+.eqnote{color:var(--key);font-weight:700;margin-top:3px}
+/* fdp chart */
+table.fdp{width:100%;flex:1;border-collapse:collapse;text-align:center}
+table.fdp th{font-family:"Segoe UI",Calibri,Arial,sans-serif;font-size:11pt;background:#eee;border:1.5px solid #000;padding:5px}
+table.fdp td{border:1.5px solid #000;font-size:1.1em}
+table.fdp td.k{color:var(--key);font-weight:700}
+table.fdp td.n{font-family:"Segoe UI",Calibri,Arial,sans-serif;font-size:10pt;width:.4in;color:#444}
+/* graphs */
+svg.graph{display:block;width:100%;height:100%}
+.lgrow{flex:1;min-height:0;display:flex;gap:16px;align-items:stretch;padding:6px 0}
+.lgrow+.lgrow{border-top:1px solid #bbb}
+.lggraph{height:100%;aspect-ratio:1;flex:0 0 auto;max-width:62%}
+.lgqs{flex:1;display:flex;flex-direction:column;justify-content:space-around;font-size:1em}
+.lgq{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.lgq b{font-family:"Segoe UI",Calibri,Arial,sans-serif;display:inline-flex;align-items:center;justify-content:center;width:1.6em;height:1.6em;border-radius:50%;border:2px solid;font-size:.8em}
+.lgq .bl{flex:1;border-bottom:1px solid #000;min-width:1.5in;height:1.2em}
+.ggrid{flex:1;display:grid;min-height:0;gap:8px 18px}
+.gcell{display:flex;flex-direction:column;min-height:0;border-top:1px solid #bbb;padding-top:4px}
+.gcell .eqs{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:3px;font-size:.95em}
+.gcell .eqs span b{font-family:"Segoe UI",Calibri,Arial,sans-serif;font-size:.8em;margin-right:3px}
+.gcell .gw{flex:1;min-height:0}
+.gcell .under{margin-top:3px;display:flex;gap:6px;align-items:baseline}
+.gcell .under .bl{flex:1;border-bottom:1px solid #000;height:1.1em}
+/* screen views */
+body.view-quiz .page.key{display:none}
+body.view-key .page.quiz{display:none}
+body.measuring .page{display:flex!important}
+@media print{
+ @page{size:letter;margin:0}
+ html,body{height:auto;overflow:visible;background:#fff;display:block}
+ #side,#warn{display:none!important}
+ #main{display:block}#bar{display:none!important}#scroll{padding:0;overflow:visible}
+ #pages{gap:0;display:block;zoom:1!important}
+ .page{box-shadow:none;break-after:page;page-break-after:always;margin:0}
+ .page:last-child{break-after:auto;page-break-after:auto}
+ body.p-quiz .page.key{display:none!important}
+ body.p-key .page.quiz{display:none!important}
+ body.p-quiz .page.quiz,body.p-key .page.key,body.p-all .page{display:flex!important}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body class="view-both">
+<aside id="side">
+ <h1>Mastery quiz generator</h1>
+ <section class="card"><h2>Topic &amp; questions</h2>
+ <select id="topic" aria-label="Topic"></select>
+ <div class="g2" id="topRow"></div>
+ </section>
+
+ <section class="card"><h2>Topic options</h2>
+ <div id="opts"></div>
+ </section>
+
+ <section class="card"><h2>Page settings</h2>
+ <div class="fld"><label for="title">Title</label><input type="text" id="title"></div>
+ <div class="fld"><label for="instr">Instructions</label><input type="text" id="instr"></div>
+ <div class="g2">
+  <div class="fld"><label for="font">Font</label><select id="font"><option value="s">Small</option><option value="m" selected>Normal</option><option value="l">Large</option></select></div>
+  <div class="fld"><label for="versions">Versions</label><input type="number" id="versions" min="1" max="6" value="1"></div>
+ </div>
+ <div class="chks">
+  <label class="chk"><input type="checkbox" id="showScore" checked> Score box</label>
+  <label class="chk"><input type="checkbox" id="showSteps" checked> Key steps</label>
+  <label class="chk" id="exRow"><input type="checkbox" id="example"> Solved example</label>
+ </div>
+ <div class="fld"><label for="seed">Seed</label><div class="seedrow"><input type="text" id="seed" aria-label="Seed"><button id="newSeed" title="New questions">New</button></div></div>
+ </section>
+ <div id="warn"></div>
+</aside>
+<main id="main">
+ <div id="bar">
+  <button class="pri" id="regen">New questions</button>
+  <button id="print">Print</button>
+  <label class="chk"><input type="checkbox" id="withKey" checked> Answer key</label>
+  <button id="save">Save</button>
+  <span class="sp"></span>
+  <div class="seg" id="view"><button data-v="both" class="on">Both</button><button data-v="quiz">Quiz</button><button data-v="key">Key</button></div>
+  <label class="z" for="zoom">Zoom <input type="range" id="zoom" min="40" max="130" value="85"></label>
+ </div>
+ <div id="scroll"><div id="pages"></div></div>
+</main>
+
+<script>
+{
+/* ================= helpers ================= */
+let rng=Math.random;
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+const ri=(a,b)=>Math.floor(rng()*(b-a+1))+a;
+const rnz=(a,b)=>{let v,t=0;do{v=ri(a,b);t++}while(v===0&&t<50);return v||1};
+const pick=a=>a[Math.floor(rng()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b)[a,b]=[b,a%b];return a};
+const lcm=(a,b)=>a/gcd(a,b)*b;
+const M='−';
+const X='<i>x</i>';
+const neg=n=>n<0?M+Math.abs(n):''+n;
+const br=n=>n<0?'('+M+Math.abs(n)+')':''+n;
+const fr=(n,d)=>`<span class="fr"><span>${n}</span><span>${d}</span></span>`;
+function red(n,d){if(d<0){n=-n;d=-d}const g=gcd(n,d)||1;return[n/g,d/g]}
+function sfr(n,d){if(n===0)return'0';if(d===1)return neg(n);return(n<0?M:'')+fr(Math.abs(n),d)}
+function bkv(n,d){const s=sfr(n,d);return n<0?`(${s})`:s}
+function mixedHTML(n,d){const s=n<0?M:'',a=Math.abs(n),w=Math.floor(a/d),r=a%d;if(r===0)return s+w;if(w===0)return s+fr(r,d);return`<span class="mx">${s}${w}${fr(r,d)}</span>`}
+const C=s=>`<span class="cx">${s}</span>`;
+function body(c,v){const a=Math.abs(c);return v?(a===1?'':a)+v:''+a}
+function first(c,v=''){return(c<0?M:'')+body(c,v)}
+function sgnT(c,v=''){return(c<0?' − ':' + ')+body(c,v)}
+function ex(terms){let s='';for(const[c,v]of terms){if(c===0)continue;s+=s===''?first(c,v):sgnT(c,v)}return s||'0'}
+function uniq(n,fn){const out=[],seen=new Set();let t=0;while(out.length<n&&t<n*80){t++;const it=fn();if(!it||seen.has(it.key))continue;seen.add(it.key);out.push(it)}return out}
+const cmpOp={'<':'&lt;','>':'&gt;','<=':'≤','>=':'≥','=':'='};
+function slopeCoef([n,d]){if(d===1)return n===1?'':n===-1?M:neg(n);return(n<0?M:'')+fr(Math.abs(n),d)}
+function lineHTML(L,op='='){const r=cmpOp[op];if(L.vert)return`${X} ${r} ${neg(L.k)}`;const[n]=L.m;let s=`<i>y</i> ${r} `;if(n===0)return s+neg(L.b);s+=slopeCoef(L.m)+X;if(L.b)s+=sgnT(L.b);return s}
+function stdHTML(L){const[n,d]=L.m;let A=-n,B=d,Cc=d*L.b;if(A<0||(A===0&&B<0)){A=-A;B=-B;Cc=-Cc}const g=gcd(gcd(A,B),Cc)||1;A/=g;B/=g;Cc/=g;return`${ex([[A,X],[B,'<i>y</i>']])} = ${neg(Cc)}`}
+function eqTable(rows){return'<table class="eqt">'+rows.map((r,i)=>`<tr class="${i===0?'orig':''}${i===rows.length-1&&i>0?' fin':''}"><td class="l">${r[0]}</td><td class="e">=</td><td class="r">${r[1]}</td></tr>`).join('')+'</table>'}
+const eqq=(l,r)=>eqTable([[l,r]]);
+const iq=(s,terms)=>`<span class="ie" style="width:${terms*3.1+0.6}em">${s}</span> =`;
+
+/* equation solving steps: from  A x + B = Cc  (Grade 9: show every step, cancel terms) */
+function finish(A,B,Cc){const rows=[];let R=Cc;
+ if(B!==0){rows.push([first(A,X)+C(sgnT(B)+sgnT(-B)),neg(Cc)+sgnT(-B)]);R=Cc-B}
+ if(A!==1){rows.push([fr(C(neg(A))+X,C(neg(A))),fr(neg(R),neg(A))])}
+ if(rows.length||true)rows.push([X,neg(R/A)]);
+ return rows}
+function eqItem(orig,pre,A,B,Cc){const rows=[orig,...pre,...finish(A,B,Cc)];const R=Cc-B;
+ const short=[orig];if(A!==1&&B!==0)short.push([first(A,X),neg(R)]);short.push([X,neg(R/A)]);
+ return{key:orig.join('='),q:eqq(orig[0],orig[1]),steps:rows,short}}
+
+/* ================= graph helpers ================= */
+const COLORS=['#1d5fbf','#c0392b','#1e8449','#7d3c98','#b9770e','#117a8b'];
+function randLine(R,hv){
+ if(hv&&rng()<0.18){const k=rnz(-(R-2),R-2);return rng()<.5?{m:[0,1],b:k}:{vert:true,k}}
+ for(let t=0;t<200;t++){let q=pick([1,1,2,2,3,4]),p=rnz(-4,4);[p,q]=red(p,q);const s=Math.abs(p/q);if(s>4||s<0.25)continue;if(R<=6&&(q>3||Math.abs(p)>3))continue;
+  const b=ri(-(R-2),R-2);const pts=[];for(let x=-R;x<=R;x++){if(x%q)continue;const y=p*x/q+b;if(Math.abs(y)<=R)pts.push([x,y])}
+  if(pts.length>=2)return{m:[p,q],b}}
+ return{m:[1,1],b:0}}
+function latticePts(L,R){const pts=[];if(L.vert){for(let y=-R;y<=R;y++)pts.push([L.k,y]);return pts}const[p,q]=L.m;for(let x=-R;x<=R;x++){if(x%q)continue;const y=p*x/q+L.b;if(Math.abs(y)<=R)pts.push([x,y])}return pts}
+function markPts(L,R){const pts=latticePts(L,R).filter(p=>Math.abs(p[0])<R&&Math.abs(p[1])<R);if(pts.length<2)return latticePts(L,R).slice(0,2);
+ let a=pts.find(p=>L.vert?p[1]===0:p[0]===0)||pick(pts);const others=pts.filter(p=>p!==a).sort((u,v)=>Math.hypot(u[0]-a[0],u[1]-a[1])-Math.hypot(v[0]-a[0],v[1]-a[1]));
+ const b=others[Math.min(others.length-1,ri(0,Math.min(2,others.length-1)))];return a[0]<=b[0]?[a,b]:[b,a]}
+const lineKey=L=>L.vert?'v'+L.k:L.m.join('/')+'|'+L.b;
+function distToLine(px,py,L){if(L.vert)return Math.abs(px-L.k);const m=L.m[0]/L.m[1];return Math.abs(m*px-py+L.b)/Math.sqrt(m*m+1)}
+function placeLabels(lines,R){const placed=[];lines.forEach((ln,i)=>{const L=ln.L;let best=null,bs=-1;const lim=R-1;
+ for(let t=-lim;t<=lim;t+=0.5){let x,y;if(L.vert){x=L.k;y=t}else{x=t;y=L.m[0]/L.m[1]*t+L.b;if(Math.abs(y)>lim)continue}
+  let s=4;placed.forEach(p=>s=Math.min(s,Math.hypot(p[0]-x,p[1]-y)/1.5));lines.forEach((o,j)=>{if(j!==i)s=Math.min(s,distToLine(x,y,o.L)*1.2)});
+  s=Math.min(s,Math.abs(x)+0.4,Math.abs(y)+0.4);(ln.pts||[]).forEach(p=>s=Math.min(s,Math.hypot(p[0]-x,p[1]-y)));s+=rng()*0.05;if(s>bs){bs=s;best=[x,y]}}
+ ln.lpos=best||[0,0];placed.push(ln.lpos)})}
+function halfPlane(L,op,R){const sq=[[-R,-R],[R,-R],[R,R],[-R,R]];const dir=(op==='>'||op==='>=')?1:-1;
+ const f=([x,y])=>dir*(L.vert?x-L.k:y-(L.m[0]/L.m[1])*x-L.b);const out=[];
+ for(let i=0;i<4;i++){const P=sq[i],Q=sq[(i+1)%4],fp=f(P),fq=f(Q);if(fp>=0)out.push(P);if((fp>=0)!==(fq>=0)){const t=fp/(fp-fq);out.push([P[0]+t*(Q[0]-P[0]),P[1]+t*(Q[1]-P[1])])}}return out}
+let gid=0;
+function graphSVG(g){const R=g.R,u=20,mg=24,S=2*R*u,W=S+2*mg,X_=x=>mg+(x+R)*u,Y_=y=>mg+(R-y)*u,id='g'+(++gid);
+ let s=`<svg class="graph" viewBox="0 0 ${W} ${W}" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,Calibri,Arial,sans-serif"><defs><clipPath id="${id}c"><rect x="${X_(-R)}" y="${Y_(R)}" width="${S}" height="${S}"/></clipPath>`;
+ (g.regions||[]).forEach((r,i)=>{s+=`<pattern id="${id}p${i}" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(${[45,-45,0][i%3]})"><line x1="0" y1="0" x2="0" y2="9" stroke="${r.color}" stroke-width="2.4" opacity=".6"/></pattern>`});
+ s+=`</defs><rect x="${X_(-R)}" y="${Y_(R)}" width="${S}" height="${S}" fill="#fff"/>`;
+ (g.regions||[]).forEach((r,i)=>{const poly=halfPlane(r.L,r.op,R).map(p=>`${X_(p[0])},${Y_(p[1])}`).join(' ');s+=`<polygon points="${poly}" fill="${r.color}" fill-opacity=".1"/><polygon points="${poly}" fill="url(#${id}p${i})"/>`});
+ for(let i=-R;i<=R;i++){if(i===0)continue;s+=`<line x1="${X_(i)}" y1="${Y_(-R)}" x2="${X_(i)}" y2="${Y_(R)}" stroke="#7d7d7d" stroke-width="1" vector-effect="non-scaling-stroke"/><line x1="${X_(-R)}" y1="${Y_(i)}" x2="${X_(R)}" y2="${Y_(i)}" stroke="#7d7d7d" stroke-width="1" vector-effect="non-scaling-stroke"/>`}
+ s+=`<rect x="${X_(-R)}" y="${Y_(R)}" width="${S}" height="${S}" fill="none" stroke="#7d7d7d" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+ const ax=`stroke="#000" stroke-width="2.2"`,e=12,a0=X_(-R)-e,a1=X_(R)+e,b0=Y_(R)-e,b1=Y_(-R)+e,y0=Y_(0),x0=X_(0);
+ s+=`<line x1="${a0}" y1="${y0}" x2="${a1}" y2="${y0}" ${ax}/><line x1="${x0}" y1="${b0}" x2="${x0}" y2="${b1}" ${ax}/>`;
+ s+=`<path d="M${a1+4},${y0} l-10,-5 v10z M${a0-4},${y0} l10,-5 v10z M${x0},${b0-4} l-5,10 h10z M${x0},${b1+4} l-5,-10 h10z" fill="#000"/>`;
+ const step=R>8?2:1,halo=`stroke="#fff" stroke-width="3.5" paint-order="stroke"`;
+ for(let i=-R;i<=R;i+=step){if(i===0)continue;s+=`<text x="${X_(i)}" y="${y0+14}" font-size="11" text-anchor="middle" ${halo}>${neg(i)}</text><text x="${x0-5}" y="${Y_(i)+4}" font-size="11" text-anchor="end" ${halo}>${neg(i)}</text>`}
+ s+=`<text x="${a1-2}" y="${y0-8}" font-size="14" font-style="italic" font-family="Georgia,serif" text-anchor="end" ${halo}>x</text><text x="${x0+8}" y="${b0+8}" font-size="14" font-style="italic" font-family="Georgia,serif" ${halo}>y</text>`;
+ s+=`<g clip-path="url(#${id}c)">`;
+ for(const ln of g.lines||[]){const L=ln.L,col=ln.color||'#000',dash=ln.dash?`stroke-dasharray="9 6"`:'';
+  if(L.vert)s+=`<line x1="${X_(L.k)}" y1="${Y_(R+1)}" x2="${X_(L.k)}" y2="${Y_(-R-1)}" stroke="${col}" stroke-width="2.6" ${dash}/>`;
+  else{const m=L.m[0]/L.m[1];s+=`<line x1="${X_(-R-1)}" y1="${Y_(m*(-R-1)+L.b)}" x2="${X_(R+1)}" y2="${Y_(m*(R+1)+L.b)}" stroke="${col}" stroke-width="2.6" ${dash}/>`}}
+ s+='</g>';
+ if(g.tri){const[a,b]=g.tri,run=b[0]-a[0],rise=b[1]-a[1],c='#c0392b';if(run&&rise){s+=`<path d="M${X_(a[0])},${Y_(a[1])} H${X_(b[0])} V${Y_(b[1])}" fill="none" stroke="${c}" stroke-width="2.6" stroke-dasharray="7 4"/>`;
+  s+=`<text x="${X_((a[0]+b[0])/2)}" y="${Y_(a[1])+((rise>0&&a[1]>-R+1.5)||(rise<0&&a[1]>R-1.5)?21:-9)}" font-size="18" font-weight="700" text-anchor="middle" fill="${c}" ${halo}>run = ${neg(run)}</text><text x="${X_(b[0])+((run>0)===(b[0]<R-4)?8:-8)}" y="${Y_((a[1]+b[1])/2)+5}" font-size="18" font-weight="700" text-anchor="${(run>0)===(b[0]<R-4)?'start':'end'}" fill="${c}" ${halo}>rise = ${neg(rise)}</text>`}}
+ for(const ln of g.lines||[]){for(const p of ln.pts||[])s+=`<circle cx="${X_(p[0])}" cy="${Y_(p[1])}" r="4.2" fill="${ln.color||'#000'}"/>`}
+ for(const ln of g.lines||[]){if(!ln.label||!ln.lpos)continue;const[x,y]=ln.lpos;s+=`<circle cx="${X_(x)}" cy="${Y_(y)}" r="10.5" fill="#fff" stroke="${ln.color||'#000'}" stroke-width="2.2"/><text x="${X_(x)}" y="${Y_(y)+4.6}" font-size="13" font-weight="700" text-anchor="middle" fill="${ln.color||'#000'}">${ln.label}</text>`}
+ return s+'</svg>'}
+
+/* ================= option builders ================= */
+const num=(id,label,def,min,max)=>({id,label,type:'num',def,min,max});
+const chk=(id,label,def)=>({id,label,type:'chk',def});
+const sel=(id,label,def,choices)=>({id,label,type:'sel',def,choices});
+const xv=o=>o.negSol?rnz(-10,10):ri(1,12);
+const nlOpts=[chk('nl','Number line across the bottom',true),num('nlMin','Line from',-10,-50,50),num('nlMax','Line to',10,-50,50)];
+const nlOf=o=>o.nl?[Math.min(o.nlMin,o.nlMax),Math.max(o.nlMin,o.nlMax)]:null;
+function nlSVG([a,b]){const n=b-a,W=720,pad=16,u=(W-2*pad)/Math.max(1,n),y=14,step=u>=22?1:u>=10?2:5,X_=v=>pad+(v-a)*u;
+ let s=`<svg class="nlsvg" viewBox="0 0 ${W} 38" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,Calibri,Arial,sans-serif"><line x1="3" y1="${y}" x2="${W-3}" y2="${y}" stroke="#000" stroke-width="1.3"/><path d="M0,${y} l7,-4 v8z M${W},${y} l-7,-4 v8z"/>`;
+ for(let v=a;v<=b;v++){const big=v===0||v%step===0;s+=`<line x1="${X_(v)}" y1="${y-(big?6:4)}" x2="${X_(v)}" y2="${y+(big?6:4)}" stroke="#000" stroke-width="${v===0?1.8:1}"/>`;if(big||v===a||v===b)s+=`<text x="${X_(v)}" y="${y+21}" font-size="14" text-anchor="middle" font-weight="${v===0?700:400}">${neg(v)}</text>`}
+ return s+'</svg>'}
+
+/* ================= fractions ================= */
+function opnd(o,d){let n;do n=ri(1,d-1);while(gcd(n,d)!==1&&d>2);let mixed=false;if(o.mixed&&rng()<0.5){n=ri(1,3)*d+n;mixed=true}if(o.neg&&rng()<0.4)n=-n;return{n,d,mixed}}
+const dispOp=(x,first)=>{const h=x.mixed?mixedHTML(x.n,x.d):sfr(x.n,x.d);return!first&&x.n<0?`(${h})`:h};
+function finalize(q,parts,num,den,o){if(num===0)return{key:q,q,work:parts,ans:'0',inline:true};const r=red(num,den);
+ if(r[1]!==den||r[0]!==num)parts.push(sfr(num,den));let ans=sfr(r[0],r[1]);
+ if(o.showMixed&&Math.abs(r[0])>r[1]&&r[1]!==1){parts.push(ans);ans=mixedHTML(r[0],r[1])}return{key:q,q,work:parts,ans,inline:true}}
+function dens(o,kind){let d1,d2;if(kind==='like'){d1=d2=ri(2,o.maxDen)}
+ else if(o.rel==='related'){d1=ri(2,Math.max(2,Math.floor(o.maxDen/2)));d2=d1*ri(2,Math.max(2,Math.floor(o.maxDen/d1)));if(rng()<.5)[d1,d2]=[d2,d1]}
+ else{d1=ri(2,o.maxDen);let t=0;do d2=ri(2,o.maxDen);while(d2===d1&&t++<30)}return[d1,d2]}
+function addSubItem(o,kind,op){const[d1,d2]=dens(o,kind);let a=opnd(o,d1),b=opnd(o,d2);
+ if(op==='−'&&o.pos!==false&&!o.neg&&a.n*b.d<b.n*a.d)[a,b]=[b,a];
+ const q=`${dispOp(a,true)} ${op} ${dispOp(b,false)} =`,parts=[],sg=op==='+'?1:-1;
+ if(a.mixed||b.mixed)parts.push(`${sfr(a.n,a.d)} ${op} ${bkv(b.n,b.d)}`);
+ const L=lcm(a.d,b.d),na=a.n*L/a.d,nb=b.n*L/b.d;if(a.d!==b.d)parts.push(`${sfr(na,L)} ${op} ${bkv(nb,L)}`);
+ parts.push(fr(`${neg(na)} ${op} ${br(nb)}`,L));return finalize(q,parts,na+sg*nb,L,o)}
+function multItem(o){const a=opnd(o,ri(2,o.maxDen)),b=opnd(o,ri(2,o.maxDen));const q=`${dispOp(a,true)} × ${dispOp(b,false)} =`,parts=[];
+ if(a.mixed||b.mixed)parts.push(`${sfr(a.n,a.d)} × ${bkv(b.n,b.d)}`);parts.push(fr(`${neg(a.n)} × ${br(b.n)}`,`${a.d} × ${b.d}`));return finalize(q,parts,a.n*b.n,a.d*b.d,o)}
+function divItem(o){const a=opnd(o,ri(2,o.maxDen)),b=opnd(o,ri(2,o.maxDen));const q=`${dispOp(a,true)} ÷ ${dispOp(b,false)} =`,parts=[];
+ if(a.mixed||b.mixed)parts.push(`${sfr(a.n,a.d)} ÷ ${bkv(b.n,b.d)}`);const rn=b.n<0?-b.d:b.d,rd=Math.abs(b.n);
+ parts.push(`${sfr(a.n,a.d)} × ${bkv(rn,rd)}`);parts.push(fr(`${neg(a.n)} × ${br(rn)}`,`${a.d} × ${rd}`));return finalize(q,parts,a.n*rn,a.d*rd,o)}
+const fracOpts=(n=15,cols=3)=>[num('n','Questions',n,4,30),num('maxDen','Largest denominator',12,3,20),chk('mixed','Include mixed numbers',false),chk('neg','Include negative fractions',false),chk('showMixed','Key: improper answers also as mixed numbers',true)];
+
+function decRep(n,d){const sgn=n<0?M:'';n=Math.abs(n);const ip=Math.floor(n/d);let r=n%d;if(!r)return sgn+ip;const seen=new Map(),dig=[];
+ while(r&&!seen.has(r)&&dig.length<14){seen.set(r,dig.length);r*=10;dig.push(Math.floor(r/d));r%=d}
+ if(!r)return`${sgn}${ip}.${dig.join('')}`;const at=seen.get(r);return`${sgn}${ip}.${dig.slice(0,at).join('')}<span class="ov">${dig.slice(at).join('')}</span>`}
+function groupNum(str){let[a,b]=str.split('.');const g='&#8239;';if(a.length>4)a=a.replace(/\B(?=(\d{3})+(?!\d))/g,g);if(b&&b.length>4)b=b.replace(/(\d{3})(?=\d)/g,'$1'+g);return b!==undefined?a+'.'+b:a}
+
+
+/* ---------- order of operations ---------- */
+const PREC={'+':1,'−':1,'×':2,'÷':2,'^':3};
+function bLeaf(o){let v=ri(2,9);if(o.neg&&rng()<.25)v=-v;return{v}}
+function bBuild(k,o){if(k<=0){if(o.exp&&rng()<.22){const b=ri(2,5);return{op:'^',l:{v:o.neg&&rng()<.3?-b:b},r:{v:b<=3&&rng()<.3?3:2}}}return bLeaf(o)}
+ const ops=['+','−','×'];if(o.div)ops.push('÷');const op=pick(ops),kl=ri(0,k-1);const n={op,l:bBuild(kl,o),r:bBuild(k-1-kl,o)};
+ if(o.brk){for(const c of[n.l,n.r])if(c.op&&c.op!=='^'&&PREC[c.op]<=PREC[op]&&rng()<.5)c.par=true}
+ return n}
+function bEval(n){if(!n.op)return n.v;const a=bEval(n.l),b=bEval(n.r);if(a===null||b===null)return null;let v;
+ switch(n.op){case'+':v=a+b;break;case'−':v=a-b;break;case'×':v=a*b;break;case'÷':if(b===0||a%b)return null;v=a/b;break;default:v=Math.pow(a,b)}
+ if(Math.abs(v)>150)return null;return v}
+function bWrap(c,n,side){if(!c.op)return false;if(n.op==='^')return true;if(c.par)return true;const pc=PREC[c.op],pn=PREC[n.op];return pc<pn||(side==='r'&&pc===pn&&(n.op==='−'||n.op==='÷'))}
+function bStr(n,first){if(!n.op)return first?neg(n.v):br(n.v);
+ const wl=bWrap(n.l,n,'l'),wr=bWrap(n.r,n,'r');const L=wl?`(${bStr(n.l,true)})`:bStr(n.l,first),R=wr?`(${bStr(n.r,true)})`:bStr(n.r,false);
+ return n.op==='^'?`${L}<sup>${n.r.v}</sup>`:`${L} ${n.op} ${R}`}
+function bedmasTree(o){const t=bBuild(o.ops-(o.exp?1:0)>0?o.ops-(o.exp&&rng()<.5?1:0):o.ops,o);if(!t.op)return null;const v=bEval(t);if(v===null)return null;
+ {let bad=false;(function chk(n){if(!n.op)return;chk(n.l);chk(n.r);const e=bEval(n);if(e===0||(!o.neg&&e<0))bad=true})(t);if(bad)return null}
+ if(o.brk&&!bStr(t,true).includes('(')&&rng()<.6)return null;return t}
+function bedmasSteps(t,o){const out=[];let cur=JSON.parse(JSON.stringify(t)),guard=0;
+ while(cur.op&&guard++<12){let best=null,bs=-1,idx=0;
+  (function walk(n,pd,par,side){if(!n.op)return;const d=pd+(par&&bWrap(n,par,side)&&par.op!=='^'?1:0);walk(n.l,d,n,'l');if(!n.l.op&&!n.r.op){const sc=d*10+PREC[n.op];if(sc>bs){bs=sc;best=n}}walk(n.r,d,n,'r')})(cur,0,null,'');
+  const v=bEval(best);delete best.op;delete best.l;delete best.r;delete best.par;best.v=v;out.push(bStr(cur,true))}
+ return out}
+
+
+/* ---------- standard form & intercepts ---------- */
+function stdLine(R){const xi=rnz(-(R-1),R-1),yi=rnz(-(R-1),R-1);let A=yi,B=xi,Cc=xi*yi;const g=gcd(gcd(A,B),Cc)||1;A/=g;B/=g;Cc/=g;if(A<0){A=-A;B=-B;Cc=-Cc}return{A,B,C:Cc,xi,yi}}
+function stdEq(L,form){const f=form==='mix'?pick(['std','zero']):form;L.form=f;const Y='<i>y</i>';return f==='zero'?`${ex([[L.A,X],[L.B,Y],[-L.C,'']])} = 0`:`${ex([[L.A,X],[L.B,Y]])} = ${neg(L.C)}`}
+function interceptTable(xi,yi,key){const t=(x,y,v,st='')=>`<text x="${x}" y="${y}" text-anchor="middle" ${st}>${v}</text>`,it='font-style="italic" font-family="Georgia,serif"',k='font-weight="700" fill="#b4231b"';
+ return`<svg class="itsvg" viewBox="0 0 170 118" xmlns="http://www.w3.org/2000/svg" font-family="Cambria,Georgia,serif" font-size="24"><line x1="85" y1="6" x2="85" y2="114" stroke="#000" stroke-width="2"/><line x1="8" y1="38" x2="162" y2="38" stroke="#000" stroke-width="2"/>`+
+ t(46,28,'x',it)+t(124,28,'y',it)+t(46,72,'0')+t(124,108,'0')+(key?t(124,72,neg(yi),k)+t(46,108,neg(xi),k):'')+'</svg>'}
+function renderInterceptGraph(d,key){const n=d.items.length,c=gridCols(n),r=Math.ceil(n/c);
+ return`<div class="ggrid" style="grid-template-columns:repeat(${c},minmax(0,1fr));grid-template-rows:repeat(${r},minmax(0,1fr))">`+d.items.map((it,i)=>{const L=it.L,ln=ptsLine([it.L.xi,0],[0,it.L.yi]);
+  return`<div class="gcell"><div class="eqs"><span><b>${i+1})</b> ${it.q}</span></div><div class="igrow"><div class="igt">${interceptTable(L.xi,L.yi,key)}</div><div class="gw">${graphSVG(key?{R:d.R,lines:[{L:ln,color:'#1d5fbf',pts:[[L.xi,0],[0,L.yi]]}]}:{R:d.R})}</div></div></div>`}).join('')+'</div>'}
+
+
+/* ---------- first-quadrant plots (scatter, distance–time) ---------- */
+function plotSVG(p){const u=20,ml=46,mb=42,mt=14,mr=16,W=ml+p.nx*u+mr,H=mt+p.ny*u+mb,X_=x=>ml+x*u,Y_=y=>mt+(p.ny-y)*u,id='p'+(++gid),halo=`stroke="#fff" stroke-width="3.5" paint-order="stroke"`;
+ let s=`<svg class="graph" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,Calibri,Arial,sans-serif"><defs><clipPath id="${id}c"><rect x="${X_(0)}" y="${Y_(p.ny)}" width="${p.nx*u}" height="${p.ny*u}"/></clipPath></defs><rect x="${X_(0)}" y="${Y_(p.ny)}" width="${p.nx*u}" height="${p.ny*u}" fill="#fff"/>`;
+ const gl=`stroke="#7d7d7d" stroke-width="1" vector-effect="non-scaling-stroke"`;
+ for(let i=1;i<=p.nx;i++)s+=`<line x1="${X_(i)}" y1="${Y_(0)}" x2="${X_(i)}" y2="${Y_(p.ny)}" ${gl}/>`;
+ for(let j=1;j<=p.ny;j++)s+=`<line x1="${X_(0)}" y1="${Y_(j)}" x2="${X_(p.nx)}" y2="${Y_(j)}" ${gl}/>`;
+ s+=`<line x1="${X_(0)}" y1="${Y_(0)}" x2="${X_(p.nx)+12}" y2="${Y_(0)}" stroke="#000" stroke-width="2.2"/><line x1="${X_(0)}" y1="${Y_(0)}" x2="${X_(0)}" y2="${Y_(p.ny)-12}" stroke="#000" stroke-width="2.2"/>`;
+ s+=`<path d="M${X_(p.nx)+16},${Y_(0)} l-10,-5 v10z M${X_(0)},${Y_(p.ny)-16} l-5,10 h10z" fill="#000"/>`;
+ const xst=p.nx>14?2:1,yst=p.ny>14?2:1;
+ for(let i=0;i<=p.nx;i+=xst)s+=`<text x="${X_(i)}" y="${Y_(0)+15}" font-size="11" text-anchor="middle">${i*(p.xs||1)}</text>`;
+ for(let j=yst;j<=p.ny;j+=yst)s+=`<text x="${X_(0)-5}" y="${Y_(j)+4}" font-size="11" text-anchor="end">${j*(p.ys||1)}</text>`;
+ s+=`<text x="${X_(p.nx/2)}" y="${H-6}" font-size="13" text-anchor="middle" ${p.xlab==='x'?'font-style="italic" font-family="Georgia,serif"':''}>${p.xlab||'x'}</text>`;
+ s+=`<text transform="translate(13 ${Y_(p.ny/2)}) rotate(-90)" font-size="13" text-anchor="middle" ${p.ylab==='y'?'font-style="italic" font-family="Georgia,serif"':''}>${p.ylab||'y'}</text>`;
+ s+=`<g clip-path="url(#${id}c)">`;
+ if(p.line){const{m,b}=p.line;s+=`<line x1="${X_(-1)}" y1="${Y_(-m+b)}" x2="${X_(p.nx+1)}" y2="${Y_(m*(p.nx+1)+b)}" stroke="#c0392b" stroke-width="2.6"/>`}
+ if(p.poly)s+=`<polyline points="${p.poly.map(q=>`${X_(q[0])},${Y_(q[1])}`).join(' ')}" fill="none" stroke="#1d5fbf" stroke-width="3" stroke-linejoin="round"/>`;
+ s+='</g>';
+ for(const d of p.dots||[])s+=`<circle cx="${X_(d[0])}" cy="${Y_(d[1])}" r="4.6" fill="#000"/>`;
+ for(const d of p.vdots||[])s+=`<circle cx="${X_(d[0])}" cy="${Y_(d[1])}" r="4" fill="#1d5fbf"/>`;
+ for(const l of p.seg||[])s+=`<circle cx="${X_(l.x)}" cy="${Y_(l.y)}" r="11" fill="#fff" stroke="#1d5fbf" stroke-width="2.2"/><text x="${X_(l.x)}" y="${Y_(l.y)+4.8}" font-size="13" font-weight="700" text-anchor="middle" fill="#1d5fbf">${l.t}</text>`;
+ return s+'</svg>'}
+function scatterGen(o){const N=o.N,plots=[];
+ for(let g=0;g<o.G;g++){let P=null;for(let t=0;t<300&&!P;t++){let[p,q]=pick([[1,2],[2,3],[1,1],[3,2],[3,4],[2,1],[1,3],[4,3]]);const down=o.neg&&rng()<.4;if(down)p=-p;const m=p/q;
+  const b=down?ri(N-3,N):ri(0,4);const xs=[];for(let x=0;x<=N;x++){const y=m*x+b;if(y>=1&&y<=N-1)xs.push(x)}if(xs.length<7)continue;
+  const pts=[],seen=new Set();for(let k=0;k<o.pts*4&&pts.length<o.pts;k++){const x=pick(xs),y=Math.round(m*x+b+pick([-2,-1,-1,0,0,0,1,1,2])*o.spread/2);if(y<0||y>N||seen.has(x+','+y))continue;seen.add(x+','+y);pts.push([x,y])}
+  if(pts.length<o.pts)continue;const cand=xs.filter(x=>x%q===0);if(cand.length<o.nq)continue;shuffle(cand);
+  P={m:[p,q],b,pts,qs:cand.slice(0,o.nq).map((x,i)=>({x,ask:i%2?'x':'y'}))}}
+  if(P)plots.push(P)}
+ return{kind:'scatter',N,xs:+o.xs,ys:+o.ys,plots}}
+function renderScatter(d,key){let k=0;const sx=d.xs,sy=d.ys;return d.plots.map(P=>{const f=x=>P.m[0]*x/P.m[1]+P.b,mR=red(P.m[0]*sy,P.m[1]*sx),bR=P.b*sy,Q=[],bl='<span class="bl"></span>',A=h=>key?`<span class="ans">${h}</span>`:bl;
+  Q.push([`Draw a line of best fit.`,key?'<span class="ans">see graph</span>':'']);
+  Q.push([`Slope of your line:`,A(`<i>m</i> ≈ ${sfr(...mR)}`)]);
+  Q.push([`<i>y</i>-intercept:`,A(`<i>b</i> ≈ ${neg(bR)}`)]);
+  Q.push([`Equation of your line:`,A(lineQ(mR,[bR,1]))]);
+  P.qs.forEach(z=>Q.push(z.ask==='y'?[`Find <i>y</i> when <i>x</i> = ${z.x*sx}.`,key?`<span class="ans"><i>y</i> ≈ ${neg(f(z.x)*sy)}</span>`:'']:[`Find <i>x</i> when <i>y</i> = ${neg(f(z.x)*sy)}.`,key?`<span class="ans"><i>x</i> ≈ ${z.x*sx}</span>`:'']));
+  return`<div class="lgrow"><div class="lggraph">${plotSVG({nx:d.N,ny:d.N,xs:sx,ys:sy,dots:P.pts,line:key?{m:P.m[0]/P.m[1],b:P.b}:null})}</div><div class="lgqs">`+Q.map(([a,b])=>`<div class="lgq"><b class="qnum">${++k}</b>${a} ${b}</div>`).join('')+(key?'<div class="wk" style="font-size:.85em">Answers may vary slightly with the line drawn.</div>':'')+'</div></div>'}).join('')}
+function dtGen(o){const graphs=[];for(let g=0;g<o.G;g++){let G=null;for(let t=0;t<500&&!G;t++){const K=o.seg,sc=o.scale==='mix'?pick([1,2,5,10]):+o.scale;
+  const types=[];if(o.stop)types.push('stop');if(o.back)types.push('back');while(types.length<K)types.push(pick(['fwd','fwd','back','stop']));shuffle(types);
+  let pos=ri(0,2),tt=0;const vs=[[0,pos]],segs=[];let ok=true;
+  for(const ty of types){const dt=ri(1,3);let v=0;const lo=Math.max(1,Math.ceil(4/dt));if(ty==='fwd'){const mx=Math.min(4,Math.floor((10-pos)/dt));if(mx<lo){ok=false;break}v=ri(lo,mx)}else if(ty==='back'){const mx=Math.min(4,Math.floor(pos/dt));if(mx<lo){ok=false;break}v=-ri(lo,mx)}
+   segs.push({t0:tt,t1:tt+dt,p0:pos,p1:pos+v*dt,v:v*sc,dt});tt+=dt;pos+=v*dt;vs.push([tt,pos])}
+  if(!ok||tt>12||tt<7||Math.max(...vs.map(v=>v[1]))<6)continue;G={sc,segs,vs,T:tt}}
+  if(G)graphs.push(G)}
+ return{kind:'dtGraph',o:{vel:o.vel,stop:o.stopQ,back:o.backQ,at:o.at,total:o.total},graphs}}
+function renderDT(d,key){let k=0;const L=i=>String.fromCharCode(65+i),join=a=>a.length?(a.length===1?'Part '+a[0]:'Parts '+a.slice(0,-1).join(', ')+' and '+a[a.length-1]):'none';
+ return d.graphs.map(G=>{const Q=[],sc=G.sc,bl='<span class="bl"></span>',A=h=>key?`<span class="ans">${h}</span>`:bl;
+  if(d.o.vel)G.segs.forEach((g,i)=>{const dd=(g.p1-g.p0)*sc;Q.push([`Velocity during part ${L(i)}:`,key?`<span class="wk">${fr(neg(dd)+' m',g.dt+' s')} =</span> <span class="ans">${neg(g.v)} m/s</span>`:bl])});
+  if(d.o.stop)Q.push([`During which part(s) is the object stopped?`,A(join(G.segs.map((g,i)=>g.v===0?L(i):null).filter(Boolean)))]);
+  if(d.o.back)Q.push([`During which part(s) is it moving back toward the start?`,A(join(G.segs.map((g,i)=>g.v<0?L(i):null).filter(Boolean)))]);
+  if(d.o.at){const v=G.vs[1+Math.floor(G.vs.length/2)-1]||G.vs[1];Q.push([`How far from the start is it at ${v[0]} s?`,A(v[1]*sc+' m')])}
+  if(d.o.total)Q.push([`What total distance does it travel?`,A(G.segs.reduce((s,g)=>s+Math.abs(g.p1-g.p0),0)*sc+' m')]);
+  const seg=G.segs.map((g,i)=>({x:(g.t0+g.t1)/2,y:Math.min(9.6,(g.p0+g.p1)/2+1.1),t:L(i)}));
+  return`<div class="lgrow"><div class="lggraph dt">${plotSVG({nx:12,ny:10,ys:sc,xlab:'Time (s)',ylab:'Distance from start (m)',poly:G.vs,vdots:G.vs,seg})}</div><div class="lgqs">`+Q.map(([a,b])=>`<div class="lgq"><b class="qnum">${++k}</b>${a} ${b}</div>`).join('')+'</div></div>'}).join('')}
+/* ---------- transformations of lines ---------- */
+function lineQ(m,bq){let s='<i>y</i> = ';if(m[0]===0)return s+sfr(...bq);s+=slopeCoef(m)+X;if(bq[0])s+=(bq[0]<0?' − ':' + ')+sfr(Math.abs(bq[0]),bq[1]);return s}
+function rhsQ(m,bq){return lineQ(m,bq).replace(/^<i>y<\/i> = /,'')}
+
+/* ================= topics ================= */
+const TOPICS={
+/* ---------- integers ---------- */
+'int-add':{g:'Integers',name:'Addition & subtraction',title:'Integers: Addition & Subtraction',instr:'Evaluate each expression.',cols:3,
+ opts:[num('n','Questions',15,4,48),num('min','Min',-10,-999,999),num('max','Max',10,-999,999),num('terms','Terms',2,2,5),
+  sel('ops','Operations','mix',[['mix','+ and −'],['add','+ only'],['sub','− only']]),chk('firstPos','First term always positive',false),chk('lastPos','Last term always positive',false),chk('br','Brackets around negatives',true),...nlOpts],
+ gen(o){const lo=Math.min(o.min,o.max),hi=Math.max(o.min,o.max);const any=()=>rnz(lo,hi),pos=()=>hi>=1?ri(Math.max(1,lo),hi):ri(1,Math.max(1,-lo));
+  return{kind:'list',nl:nlOf(o),items:uniq(o.n,()=>{let s='',tot=0;for(let k=0;k<o.terms;k++){let v=any();if(k===0&&o.firstPos)v=pos();if(k===o.terms-1&&o.lastPos)v=pos();
+   if(k===0){s=neg(v);tot=v}else{const op=o.ops==='add'?'+':o.ops==='sub'?'−':pick(['+','−']);s+=` ${op} ${o.br?br(v):neg(v)}`;tot+=op==='+'?v:-v}}
+   return{key:s,q:iq(s,o.terms),ans:neg(tot),inline:true}})}}},
+'int-mult':{g:'Integers',name:'Multiplication & division',title:'Integers: Multiplication & Division',instr:'Evaluate each expression.',cols:3,
+ opts:[num('n','Questions',15,4,48),num('min','Min',-10,-99,99),num('max','Max',10,-99,99),num('terms','Terms',2,2,4),
+  sel('ops','Operations','mul',[['mul','× only'],['div','÷ only'],['mix','× and ÷']]),chk('firstPos','First term always positive',false),chk('lastPos','Last term always positive',false),chk('br','Brackets around negatives',true)],
+ gen(o){const lo=Math.min(o.min,o.max),hi=Math.max(o.min,o.max),big=Math.max(Math.abs(lo),Math.abs(hi));const any=()=>rnz(lo,hi),pos=()=>hi>=1?ri(Math.max(1,lo),hi):ri(1,Math.max(1,-lo));
+  return{kind:'list',items:uniq(o.n,()=>{const T=o.terms,ops=[];for(let k=0;k<T-1;k++)ops.push(o.ops==='mul'?'×':o.ops==='div'?'÷':pick(['×','÷']));let vals=[];
+   if(T===2&&ops[0]==='÷'){let b=any();if(o.lastPos)b=Math.abs(b);let q=any(),a=b*q;if(o.firstPos&&a<0)a=-a;vals=[a,b]}
+   else{let v0=any();if(o.firstPos)v0=pos();vals=[v0];let run=v0;for(let k=1;k<T;k++){if(ops[k-1]==='×'){let v=any();if(k===T-1&&o.lastPos)v=pos();vals.push(v);run*=v}
+    else{const ar=Math.abs(run);let ds=[];for(let d=1;d<=Math.min(ar,big);d++)if(ar%d===0)ds.push(d);if(ds.length>1)ds=ds.filter(d=>d>1);let d=pick(ds);if(!(k===T-1&&o.lastPos)&&rng()<.5)d=-d;vals.push(d);run/=d}}}
+   let s=neg(vals[0]),tot=vals[0];for(let k=1;k<T;k++){s+=` ${ops[k-1]} ${o.br?br(vals[k]):neg(vals[k])}`;tot=ops[k-1]==='×'?tot*vals[k]:tot/vals[k]}
+   return{key:s,q:iq(s,o.terms),ans:neg(tot),inline:true}})}}},
+/* ---------- fractions ---------- */
+'fr-add-like':{g:'Fractions & numbers',name:'Add fractions: like denominators',title:'Adding Fractions (Like Denominators)',instr:'Add. Write each answer in lowest terms.',cols:3,
+ opts:fracOpts(),gen(o){return{kind:'list',items:uniq(o.n,()=>addSubItem(o,'like','+'))}}},
+'fr-add-unlike':{g:'Fractions & numbers',name:'Add fractions: different denominators',title:'Adding Fractions (Different Denominators)',instr:'Add. Write each answer in lowest terms.',cols:3,
+ opts:[...fracOpts(),sel('rel','Denominators','any',[['related','One is a multiple of the other'],['any','Any']])],gen(o){return{kind:'list',items:uniq(o.n,()=>addSubItem(o,'unlike','+'))}}},
+'fr-sub':{g:'Fractions & numbers',name:'Subtract fractions',title:'Subtracting Fractions',instr:'Subtract. Write each answer in lowest terms.',cols:3,
+ opts:[...fracOpts(),sel('diff','Denominators','mix',[['like','Like'],['unlike','Different'],['mix','Mix of both']]),sel('rel','Different denominators','any',[['related','One is a multiple of the other'],['any','Any']]),chk('pos','Answers always positive (no negatives)',true)],
+ gen(o){return{kind:'list',items:uniq(o.n,()=>addSubItem(o,o.diff==='mix'?pick(['like','unlike']):o.diff,'−'))}}},
+'fr-mult':{g:'Fractions & numbers',name:'Multiply fractions',title:'Multiplying Fractions',instr:'Multiply. Write each answer in lowest terms.',cols:3,opts:fracOpts(),gen(o){return{kind:'list',items:uniq(o.n,()=>multItem(o))}}},
+'fr-div':{g:'Fractions & numbers',name:'Divide fractions',title:'Dividing Fractions',instr:'Divide. Write each answer in lowest terms.',cols:3,opts:fracOpts(),gen(o){return{kind:'list',items:uniq(o.n,()=>divItem(o))}}},
+'fr-mixed':{g:'Fractions & numbers',name:'Mixed numbers ↔ improper fractions',title:'Mixed Numbers & Improper Fractions',instr:'Convert mixed numbers to improper fractions, and improper fractions to mixed numbers.',cols:4,
+ opts:[num('n','Questions',15,4,40),sel('dir','Direction','both',[['toImp','Mixed → improper'],['toMix','Improper → mixed'],['both','Both']]),num('maxDen','Largest denominator',10,3,20),num('maxW','Largest whole number',6,1,20)],
+ gen(o){return{kind:'list',items:uniq(o.n,()=>{const d=ri(2,o.maxDen);let n;do n=ri(1,d-1);while(gcd(n,d)!==1&&d>2);const w=ri(1,o.maxW),N=w*d+n,dir=o.dir==='both'?pick(['toImp','toMix']):o.dir;
+  if(dir==='toImp'){const q=`<span class="mx">${w}${fr(n,d)}</span> =`;return{key:q,q,work:[fr(`${w} × ${d} + ${n}`,d)],ans:fr(N,d),inline:true}}
+  const q=`${fr(N,d)} =`;return{key:q,q,work:[],ans:mixedHTML(N,d),inline:true}})}}},
+'fr-reduce':{g:'Fractions & numbers',name:'Reducing fractions',title:'Reducing Fractions',instr:'Write each fraction in lowest terms.',cols:4,
+ opts:[num('n','Questions',15,4,40),num('maxDen','Largest denominator (reduced)',12,3,20),num('maxK','Largest common factor',8,2,15),chk('imp','Include improper fractions',false)],
+ gen(o){return{kind:'list',items:uniq(o.n,()=>{const b=ri(2,o.maxDen);let a;do a=ri(1,o.imp&&rng()<.35?2*b:b-1);while(gcd(a,b)!==1||a===b);const k=ri(2,o.maxK);const q=`${fr(a*k,b*k)} =`;
+  return{key:q,q,work:[fr(`${a*k} ÷ ${k}`,`${b*k} ÷ ${k}`)],ans:sfr(a,b),inline:true}})}}},
+'fdp':{g:'Fractions & numbers',name:'Fraction–decimal–percent chart',title:'Fractions, Decimals & Percents',instr:'Complete the chart. Write fractions in lowest terms.',kind:'fdp',
+ opts:[num('n','Rows',12,4,20),chk('rep','Include repeating decimals (thirds, sixths, ninths)',false),chk('over1','Include values greater than 1',false),chk('hard','Include 8ths, 40ths, 50ths',true)],
+ gen(o){let D=[2,4,5,10,20,25,100];if(o.hard)D.push(8,40,50);if(o.rep)D.push(3,6,9);
+  const rows=uniq(o.n,()=>{const d=pick(D);let n=ri(1,o.over1&&rng()<.25?2*d-1:d-1);if(n===d)return null;const[a,b]=red(n,d);
+   return{key:a+'/'+b,f:a>b&&false?mixedHTML(a,b):fr(a,b),d:decRep(a,b),p:decRep(100*a,b)+'%',given:pick(['f','d','p'])}});return{kind:'fdp',rows}}},
+'bedmas':{g:'Fractions & numbers',name:'Order of operations (BEDMAS)',title:'Order of Operations',instr:'Evaluate using the order of operations (BEDMAS).',cols:3,
+ opts:[num('n','Questions',15,4,30),num('ops','Operations per question',3,2,5),chk('exp','Include exponents',true),chk('brk','Include brackets',true),chk('div','Include division',true),chk('neg','Include negative numbers',false)],
+ gen(o){return{kind:'list',items:uniq(o.n,()=>{const t=bedmasTree(o);if(!t)return null;const r=bedmasSteps(t,o);if(!r)return null;const q=bStr(t,true);return{key:q,q:q+' =',work:r.slice(0,-1),ans:r[r.length-1],inline:true}})}}},
+'sci':{g:'Fractions & numbers',name:'Scientific notation',title:'Scientific Notation',instr:'Write each number in scientific notation, or in standard form.',cols:3,
+ opts:[num('n','Questions',15,4,36),sel('dir','Direction','mix',[['toSci','Standard → scientific'],['toStd','Scientific → standard'],['mix','Both']]),sel('size','Numbers','both',[['large','Large only'],['small','Small only'],['both','Large and small']]),num('maxExp','Largest exponent',8,2,12),num('sig','Most significant digits',3,1,5)],
+ gen(o){return{kind:'list',items:uniq(o.n,()=>{const sig=ri(1,o.sig);let D=''+ri(1,9);for(let k=1;k<sig;k++)D+=ri(0,9);if(D.length>1&&D.endsWith('0'))D=D.slice(0,-1)+ri(1,9);
+  const big=o.size==='large'||(o.size==='both'&&rng()<.5);const e=big?ri(Math.max(2,D.length-1),Math.max(2,o.maxExp,D.length-1)):-ri(2,Math.max(2,Math.min(o.maxExp,9)));
+  const pos=1+e;let std;if(pos>=D.length)std=D+'0'.repeat(pos-D.length);else if(pos<=0)std='0.'+'0'.repeat(-pos)+D;else std=D.slice(0,pos)+'.'+D.slice(pos);
+  const sci=`${D[0]}${D.length>1?'.'+D.slice(1):''} × 10<sup>${neg(e)}</sup>`,stdH=groupNum(std);const dir=o.dir==='mix'?pick(['toSci','toStd']):o.dir;
+  return dir==='toSci'?{key:std,q:stdH+' =',ans:sci,inline:true}:{key:sci,q:sci+' =',ans:stdH,inline:true}})}}},
+/* ---------- algebra ---------- */
+'eq1':{g:'Algebra',name:'One-step equations',title:'One-Step Equations',instr:'Solve for x. Show your work.',cols:3,
+ opts:[num('n','Questions',15,4,30),chk('as','Addition & subtraction',true),chk('md','Multiplication & division',true),chk('negSol','Allow negative numbers',true),num('cmax','Largest coefficient',9,2,20)],
+ gen(o){const types=[];if(o.as)types.push('add','sub');if(o.md)types.push('mul','div');if(!types.length)types.push('add');
+  return{kind:'list',items:uniq(o.n,()=>{const x=xv(o),t=pick(types);
+   if(t==='add'||t==='sub'){let a=o.negSol?rnz(-15,15):ri(1,15);if(t==='sub')a=-Math.abs(a);return eqItem([X+sgnT(a),neg(x+a)],[],1,a,x+a)}
+   if(t==='mul'){let a=ri(2,o.cmax);if(o.negSol&&rng()<.35)a=-a;return eqItem([first(a,X),neg(a*x)],[],a,0,a*x)}
+   let a=ri(2,o.cmax);if(o.negSol&&rng()<.25)a=-a;const b=o.negSol?rnz(-9,9):ri(1,9);const orig=[fr(X,neg(a)),neg(b)];
+   const rows=[orig,[`${fr(X,C(neg(a)))} × ${C(br(a))}`,`${neg(b)} × ${br(a)}`],[X,neg(a*b)]];return{key:orig.join('='),q:eqq(...orig),steps:rows,short:[orig,rows[2]]}})}}},
+'eq2':{g:'Algebra',name:'Two-step equations',title:'Two-Step Equations',instr:'Solve for x. Show your work.',cols:3,
+ opts:[num('n','Questions',15,4,30),chk('negSol','Allow negative numbers',true),chk('divForm','Include x/a + b = c form',false),num('cmax','Largest coefficient',9,2,20)],
+ gen(o){return{kind:'list',items:uniq(o.n,()=>{let a=ri(2,o.cmax);if(o.negSol&&rng()<.3)a=-a;const b=o.negSol?rnz(-15,15):ri(1,15);
+  if(o.divForm&&rng()<.35){const aa=Math.abs(a),k=xv(o),c=k+b,orig=[fr(X,aa)+sgnT(b),neg(c)];
+   const rows=[orig,[fr(X,aa)+C(sgnT(b)+sgnT(-b)),neg(c)+sgnT(-b)],[`${fr(X,C(aa))} × ${C(aa)}`,`${neg(k)} × ${aa}`],[X,neg(aa*k)]];return{key:orig.join('='),q:eqq(...orig),steps:rows,short:[orig,[fr(X,aa),neg(k)],rows[3]]}}
+  const x=xv(o),c=a*x+b;if(!o.negSol&&c<=0)return null;return eqItem([first(a,X)+sgnT(b),neg(c)],[],a,b,c)})}}},
+'dist':{g:'Algebra',name:'Distributive property (expand)',title:'The Distributive Property',instr:'Expand using the distributive property.',cols:3,
+ opts:[num('n','Questions',15,4,36),chk('neg','Allow negative numbers',true),chk('inner','Coefficient on x inside brackets',true),chk('front','Sometimes put the constant first, e.g. 3(5 − 2x)',false)],
+ gen(o){return{kind:'list',items:uniq(o.n,()=>{let a=ri(2,9);if(o.neg&&rng()<.4)a=rng()<.15?-1:-a;const b=o.inner?ri(1,6)*(o.neg&&rng()<.2?-1:1):1;const c=o.neg?rnz(-12,12):ri(1,12);
+  const flip=o.front&&rng()<.4,inner=flip?ex([[c,''],[b,X]]):ex([[b,X],[c,'']]),as=a===-1?M:neg(a),q=`${as}(${inner})`;
+  const work=flip?`${br(a)}(${neg(c)}) + ${br(a)}(${first(b,X)})`:`${br(a)}(${first(b,X)}) + ${br(a)}(${neg(c)})`;
+  return{key:q,q:q+' =',work:[work],ans:flip?ex([[a*c,''],[a*b,X]]):ex([[a*b,X],[a*c,'']]),inline:true}})}}},
+'dist-eq':{g:'Algebra',name:'Distributive property equations',title:'Equations with the Distributive Property',instr:'Solve for x. Show your work.',cols:3,
+ opts:[num('n','Questions',15,4,24),chk('negSol','Allow negative numbers',true),chk('inner','Coefficient on x inside brackets',false),chk('cst','Include a(x + b) + c = d form',true)],
+ gen(o){return{kind:'list',items:uniq(o.n,()=>{let a=ri(2,8);if(o.negSol&&rng()<.3)a=-a;const k=o.inner&&rng()<.6?ri(2,4):1,b=o.negSol?rnz(-9,9):ri(1,9),x=xv(o),as=a===-1?M:neg(a),inner=ex([[k,X],[b,'']]);
+  if(o.cst&&rng()<.5){const d=o.negSol?rnz(-12,12):ri(1,12),e=a*(k*x+b)+d;if(a*b+d===0)return null;const orig=[`${as}(${inner})${sgnT(d)}`,neg(e)];
+   return eqItem(orig,[[ex([[a*k,X],[a*b,''],[d,'']]),neg(e)]],a*k,a*b+d,e)}
+  const c=a*(k*x+b),orig=[`${as}(${inner})`,neg(c)];return eqItem(orig,[[ex([[a*k,X],[a*b,'']]),neg(c)]],a*k,a*b,c)})}}},
+'collect':{g:'Algebra',name:'Collecting like terms',title:'Collecting Like Terms',instr:'Simplify by collecting like terms.',cols:3,
+ opts:[num('n','Questions',15,4,36),num('maxT','Most terms',5,3,7),chk('neg','Allow negative terms',true),chk('y','Include y terms',false),chk('sq','Include x² terms',false)],
+ gen(o){const V={x2:`${X}<sup>2</sup>`,x:X,y:'<i>y</i>',c:''},order=['x2','x','y','c'];const vars=['x','c'];if(o.y)vars.push('y');if(o.sq)vars.push('x2');
+  return{kind:'list',items:uniq(o.n,()=>{const cnt=ri(3,o.maxT),t=[];for(let k=0;k<cnt;k++)t.push([o.neg?rnz(-9,9):ri(1,9),pick(vars)]);
+   const counts={};t.forEach(z=>counts[z[1]]=(counts[z[1]]||0)+1);if(!Object.values(counts).some(v=>v>1))return null;
+   const q=ex(t.map(([c,v])=>[c,V[v]])),sorted=order.flatMap(v=>t.filter(z=>z[1]===v)),sq=ex(sorted.map(([c,v])=>[c,V[v]]));
+   const ans=ex(order.map(v=>[t.filter(z=>z[1]===v).reduce((s,z)=>s+z[0],0),V[v]]));return{key:q,q:q+' =',work:sq!==q?[sq]:[],ans,inline:true}})}}},
+'collect-eq':{g:'Algebra',name:'Collecting terms equations',title:'Equations: Collecting Like Terms',instr:'Solve for x. Show your work.',cols:3,
+ opts:[num('n','Questions',15,4,24),chk('negSol','Allow negative numbers',true)],
+ gen(o){return{kind:'list',items:uniq(o.n,()=>{const a=o.negSol?rnz(-9,9):ri(1,9),c=o.negSol?rnz(-9,9):ri(1,9),A=a+c;if(A===0||A===1)return null;
+  const b=o.negSol?rnz(-12,12):ri(1,12),d=o.negSol?rnz(-12,12):ri(1,12);if(b+d===0)return null;const x=xv(o),e=A*x+b+d;
+  const ts=shuffle([[a,X],[b,''],[c,X],[d,'']]),orig=[ex(ts),neg(e)],grp=ex([[a,X],[c,X],[b,''],[d,'']]);return eqItem(orig,grp!==orig[0]?[[grp,neg(e)]]:[],A,b+d,e)})}}},
+'eq-both':{g:'Algebra',name:'Variables on both sides',title:'Equations with Variables on Both Sides',instr:'Solve for x. Show your work.',cols:3,
+ opts:[num('n','Questions',15,4,24),chk('negSol','Allow negative numbers',true),chk('posA','Keep x-coefficient positive after collecting',true)],
+ gen(o){return{kind:'list',items:uniq(o.n,()=>{let a=o.negSol?rnz(-9,9):ri(2,9),c=o.negSol?rnz(-9,9):ri(1,8);if(a===c)return null;if(o.posA&&a<c)[a,c]=[c,a];
+  const b=o.negSol?rnz(-12,12):ri(1,12),x=xv(o),d=a*x+b-c*x;if(d===0)return null;
+  const orig=[ex([[a,X],[b,'']]),ex([[c,X],[d,'']])];const row2=[first(a,X)+sgnT(-c,X)+sgnT(b),C(first(c,X)+sgnT(-c,X))+sgnT(d)];
+  return eqItem(orig,[row2],a-c,b,d)})}}},
+/* ---------- slope & lines ---------- */
+'slope-pts':{g:'Slope & lines',name:'Slope from two points',title:'Slope from Two Points',instr:'Find the slope of the line through each pair of points.',cols:2,
+ opts:[num('n','Questions',15,4,24),num('R','Coordinates between ± …',10,3,20),chk('zu','Include zero and undefined slopes',false),chk('table','Mini table of values (Δx, Δy)',false),chk('prefill','Points already in the table',false)],
+ gen(o){const R=o.R;return{kind:'list',table:o.table,prefill:o.prefill,items:uniq(o.n,()=>{const x1=ri(-R,R),y1=ri(-R,R),x2=ri(-R,R),y2=ri(-R,R);if(x1===x2&&y1===y2)return null;if((x1===x2||y1===y2)&&!o.zu)return null;
+  const q=`(${neg(x1)}, ${neg(y1)}) and (${neg(x2)}, ${neg(y2)})`,dy=y2-y1,dx=x2-x1,parts=[`<i>m</i> = ${fr(`${neg(y2)} − ${br(y1)}`,`${neg(x2)} − ${br(x1)}`)}`,fr(neg(dy),neg(dx))];
+  let ans;if(dx===0)ans='undefined';else{const[n,d]=red(dy,dx);ans=sfr(n,d)}return{key:q,q,work:parts,ans,pts:[[x1,y1],[x2,y2]]}})}}},
+'slope-graph':{g:'Slope & lines',name:'Slope from a graph',title:'Slope from a Graph',instr:'Find the slope of each line.',kind:'lineGraphs',ask:'slope',
+ opts:[num('G','Graphs',2,1,2),num('per','Lines per graph',3,1,5),num('R','Grid size (± …)',10,5,12),chk('pts','Mark points on each line',true),chk('hv','Include horizontal & vertical lines',false)],
+ gen(o){return lineGraphsGen(o,'slope')}},
+'line-graph':{g:'Slope & lines',name:'Equation of a line from a graph',title:'Equations of Lines from Graphs',instr:'Write the equation of each line in the form y = mx + b.',kind:'lineGraphs',ask:'eq',
+ opts:[num('G','Graphs',2,1,2),num('per','Lines per graph',3,1,5),num('R','Grid size (± …)',10,5,12),chk('pts','Mark points on each line',true),chk('hv','Include horizontal & vertical lines',false)],
+ gen(o){return lineGraphsGen(o,'eq')}},
+'line-pt-slope':{g:'Slope & lines',name:'Equation from a point and slope',title:'Equation of a Line: Point and Slope',instr:'Find the equation of each line in the form y = mx + b.',cols:2,
+ opts:[num('n','Questions',8,4,16),chk('fracs','Include fractional slopes',true)],
+ gen(o){return{kind:'list',items:uniq(o.n,()=>{const L=niceLine(o.fracs),x1=L.m[1]*rnz(-3,3),y1=L.m[0]*x1/L.m[1]+L.b;if(Math.abs(y1)>15)return null;
+  const q=`<i>m</i> = ${sfr(...L.m)}, through (${neg(x1)}, ${neg(y1)})`;const st=bSteps(L,x1,y1);return{key:q,q,steps:st,short:[[`<i>b</i>`,neg(L.b)]],after:lineHTML(L),qFirst:true}})}}},
+'line-2pts':{g:'Slope & lines',name:'Equation from two points',title:'Equation of a Line: Two Points',instr:'Find the equation of the line through each pair of points, in the form y = mx + b.',cols:2,
+ opts:[num('n','Questions',8,4,16),chk('fracs','Include fractional slopes',true)],
+ gen(o){return{kind:'list',items:uniq(o.n,()=>{const L=niceLine(o.fracs),q_=L.m[1];let k1=rnz(-3,3),k2=rnz(-3,3);if(k1===k2)return null;const x1=q_*k1,x2=q_*k2,y1=L.m[0]*x1/q_+L.b,y2=L.m[0]*x2/q_+L.b;
+  if(Math.abs(y1)>15||Math.abs(y2)>15)return null;const q=`(${neg(x1)}, ${neg(y1)}) and (${neg(x2)}, ${neg(y2)})`;
+  const mline=`<i>m</i> = ${fr(`${neg(y2)} − ${br(y1)}`,`${neg(x2)} − ${br(x1)}`)} = ${fr(neg(y2-y1),neg(x2-x1))}${fr(neg(y2-y1),neg(x2-x1))!==sfr(...L.m)?' = '+sfr(...L.m):''}`;
+  return{key:q,q,pre:mline,steps:bSteps(L,x1,y1),short:[[`<i>b</i>`,neg(L.b)]],preShort:`<i>m</i> = ${sfr(...L.m)}`,after:lineHTML(L),qFirst:true}})}}},
+'intercepts':{g:'Slope & lines',name:'Finding the intercepts',title:'Finding the Intercepts',instr:'Find the x- and y-intercepts. Use the table: let x = 0, then let y = 0.',cols:2,
+ opts:[num('n','Questions',8,2,16),sel('form','Equation form','std',[['std','Ax + By = C'],['zero','Ax + By + C = 0'],['mix','Mix of both']]),num('R','Intercepts between ± …',10,3,20)],
+ gen(o){return{kind:'list',intTable:true,items:uniq(o.n,()=>{const L=stdLine(o.R);if(!L)return null;const q=stdEq(L,o.form);
+  const Y='<i>y</i>',xs=L.form==='zero'?`${first(L.B,Y)}${sgnT(-L.C)} = 0, so ${Y} = ${neg(L.yi)}`:`${first(L.B,Y)} = ${neg(L.C)}, so ${Y} = ${neg(L.yi)}`;
+  const ys=L.form==='zero'?`${first(L.A,X)}${sgnT(-L.C)} = 0, so ${X} = ${neg(L.xi)}`:`${first(L.A,X)} = ${neg(L.C)}, so ${X} = ${neg(L.xi)}`;
+  return{key:q,q,xi:L.xi,yi:L.yi,keyHTML:`<div class="wk">Let ${X} = 0: ${xs}</div><div class="wk">Let ${Y} = 0: ${ys}</div><div class="ans">${X}-intercept (${neg(L.xi)}, 0), ${Y}-intercept (0, ${neg(L.yi)})</div>`,
+   shortHTML:`<div class="ans">(${neg(L.xi)}, 0) and (0, ${neg(L.yi)})</div>`}})}}},
+'intercept-graph':{g:'Slope & lines',name:'Graphing using intercepts',title:'Graphing Using Intercepts',instr:'Find both intercepts with the table, then graph the line.',kind:'interceptGraph',
+ opts:[num('G','Grids',4,1,6),sel('form','Equation form','std',[['std','Ax + By = C'],['zero','Ax + By + C = 0'],['mix','Mix of both']]),num('R','Grid size (± …)',10,5,12)],
+ gen(o){const items=uniq(o.G,()=>{const L=stdLine(o.R-1);if(!L)return null;const q=stdEq(L,o.form);return{key:q,q,L}});return{kind:'interceptGraph',R:o.R,items}}},
+'std-to-si':{g:'Slope & lines',name:'Standard form → y = mx + b',title:'Standard Form to Slope–Intercept Form',instr:'Rearrange each equation into the form y = mx + b.',cols:2,
+ opts:[num('n','Questions',8,2,16),sel('form','Equation form','std',[['std','Ax + By = C'],['zero','Ax + By + C = 0'],['mix','Mix of both']]),chk('fracs','Include fractional slopes',true)],
+ gen(o){const Y='<i>y</i>';return{kind:'list',items:uniq(o.n,()=>{let A=rng()<.1?1:ri(2,6),B=rng()<.08?pick([1,-1]):pick([-6,-5,-4,-3,-2,2,3,4,5,6]);if(gcd(A,B)!==1)return null;const b=rnz(-8,8);if(!o.fracs&&A%B)return null;let Cc=B*b;const g=gcd(gcd(A,B),Cc);A/=g;B/=g;Cc/=g;
+  const[mn,md]=red(-A,B),L={m:[mn,md],b},form=o.form==='mix'?pick(['std','zero']):o.form,rhs=lineHTML(L).replace(/^<i>y<\/i> = /,'');
+  let orig,row2;if(form==='zero'){orig=[ex([[A,X],[B,Y],[-Cc,'']]),'0'];row2=[C(first(A,X)+sgnT(-A,X))+sgnT(B,Y)+C(sgnT(-Cc)+sgnT(Cc)),ex([[-A,X],[Cc,'']])]}
+  else{orig=[ex([[A,X],[B,Y]]),neg(Cc)];row2=[C(first(A,X)+sgnT(-A,X))+sgnT(B,Y),ex([[-A,X],[Cc,'']])]}
+  const rows=[orig,row2];if(B!==1)rows.push([fr(Math.abs(B)===1?C(M)+Y:C(neg(B))+Y,C(neg(B))),fr(ex([[-A,X],[Cc,'']]),neg(B))]);rows.push([Y,rhs]);
+  return{key:orig.join('='),q:eqq(...orig),steps:rows,short:[orig,[Y,rhs]]}})}}},
+'scatter':{g:'Slope & lines',name:'Scatter plots: line of best fit',title:'Lines of Best Fit',instr:'Draw a line of best fit, find its equation, and use it to answer the questions.',kind:'scatter',
+ opts:[num('G','Scatter plots',1,1,2),num('pts','Points per plot',10,6,16),num('nq','Find y / find x questions',3,0,4),num('N','Grid squares',12,8,16),sel('xs','x per grid square','1',[['1','1'],['2','2'],['5','5'],['10','10']]),sel('ys','y per grid square','1',[['1','1'],['2','2'],['5','5'],['10','10']]),num('spread','Scatter (1–4)',2,1,4),chk('neg','Include negative trends',true)],
+ gen(o){return scatterGen(o)}},
+'distance-time':{g:'Slope & lines',name:'Distance–time graphs',title:'Distance–Time Graphs',instr:'Use the graph to answer each question. Velocity is the slope of each part.',kind:'dtGraph',
+ opts:[num('G','Graphs',1,1,2),num('seg','Parts per graph',4,3,5),sel('scale','Metres per grid square','mix',[['1','1'],['2','2'],['5','5'],['10','10'],['mix','Mix']]),chk('stop','Always include a stop',true),chk('back','Always include moving back',true),
+  chk('vel','Ask the velocity of each part',true),chk('stopQ','Ask when it is stopped',true),chk('backQ','Ask when it moves back',true),chk('at','Ask its distance at a time',true),chk('total','Ask total distance travelled',true)],
+ gen(o){return dtGen(o)}},
+'line-transform':{g:'Slope & lines',name:'Transformations of lines',title:'Transformations of Lines',instr:'Write the equation of the image of each line after the transformation.',cols:2,
+ opts:[num('n','Questions',8,2,16),sel('base','Starting lines','mix',[['basic','Through the origin (y = 2x)'],['general','With an intercept (y = 2x − 3)'],['mix','Mix of both']]),chk('tr','Translations (up, down, left, right)',true),chk('ref','Reflections in the x- and y-axis',true),chk('rot','Rotations of 90°',true),chk('fracs','Include fractional slopes',false),chk('grid','Grid with the original line',true)],
+ gen(o){const types=[];if(o.tr)types.push('up','down','left','right');if(o.ref)types.push('rx','ry');if(o.rot)types.push('ccw','cw');if(!types.length)types.push('up');
+  return{kind:'list',tgrid:o.grid,items:uniq(o.n,()=>{let m=o.fracs&&rng()<.4?red(rnz(-3,3),pick([2,3])):[pick([1,1,2,2,3,4])*pick([1,-1]),1];if(m[1]===1&&Math.abs(m[0])===0)return null;
+   const basic=o.base==='basic'||(o.base==='mix'&&rng()<.4),b=basic?0:rnz(-5,5),ty=pick(types),L0={m,b},o0=lineHTML(L0),r0=rhsQ(m,[b,1]);let m2=m,b2=[b,1],desc,work=[];
+   const k=ri(1,5),h=m[1]*ri(1,m[1]>1?2:4);
+   switch(ty){case'up':desc=`translate ${k} unit${k>1?'s':''} up`;b2=[b+k,1];work=[`(${r0}) + ${k}`];break;
+    case'down':desc=`translate ${k} unit${k>1?'s':''} down`;b2=[b-k,1];work=[`(${r0}) − ${k}`];break;
+    case'right':desc=`translate ${h} unit${h>1?'s':''} right`;b2=red(b*m[1]-m[0]*h,m[1]);work=[`${slopeCoef(m)}(${X} − ${h})${b?sgnT(b):''}`];break;
+    case'left':desc=`translate ${h} unit${h>1?'s':''} left`;b2=red(b*m[1]+m[0]*h,m[1]);work=[`${slopeCoef(m)}(${X} + ${h})${b?sgnT(b):''}`];break;
+    case'rx':desc='reflect in the <i>x</i>-axis';m2=[-m[0],m[1]];b2=[-b,1];work=[`${M}(${r0})`];break;
+    case'ry':desc='reflect in the <i>y</i>-axis';m2=[-m[0],m[1]];work=[`${slopeCoef(m)}(${M}${X})${b?sgnT(b):''}`];break;
+    case'ccw':desc='rotate 90° counterclockwise about the origin';m2=red(-m[1],m[0]);b2=red(-b*m[1],m[0]);work=[`slope ${fr(M+'1','<i>m</i>')} = ${sfr(...m2)}`];if(b)work.push(`(0, ${neg(b)}) → (${neg(-b)}, 0)`);break;
+    default:desc='rotate 90° clockwise about the origin';m2=red(-m[1],m[0]);b2=red(b*m[1],m[0]);work=[`slope ${fr(M+'1','<i>m</i>')} = ${sfr(...m2)}`];if(b)work.push(`(0, ${neg(b)}) → (${neg(b)}, 0)`)}
+   const ans=lineQ(m2,b2),q=`${o0}; ${desc}`;
+   return{key:q,q:`<span class="tq">${o0}</span><br><span class="td">${desc[0].toUpperCase()+desc.slice(1)}.</span>`,work:work.length?(ty==='ccw'||ty==='cw'?work:work.map(w=>'<i>y</i> = '+w)):[],ans,
+    L0:{m,b},L1:{m:m2,b:b2[0]/b2[1]}}})}}},
+'line-draw':{g:'Slope & lines',name:'Drawing lines from equations',title:'Graphing Linear Equations',instr:'Graph each line. Label each line with its number.',kind:'drawLines',
+ opts:[num('G','Grids',4,1,6),num('per','Lines per grid (max 3)',2,1,3),num('R','Grid size (± …)',10,5,12),chk('hv','Include horizontal & vertical lines',true),chk('std','Include standard form (Ax + By = C)',false)],
+ gen(o){gid=0;const grids=[];let k=1;const per=Math.min(3,o.per);for(let g=0;g<o.G;g++){const used=new Set(),lines=[];for(let i=0;i<per;i++){let L,t=0;do L=randLine(o.R,o.hv);while(used.has(lineKey(L))&&t++<40);used.add(lineKey(L));
+   const form=o.std&&!L.vert&&L.m[0]!==0&&rng()<.4?'std':'si';lines.push({L,label:''+k++,color:COLORS[i],form,eq:form==='std'?stdHTML(L):lineHTML(L)})}placeLabels(lines,o.R);grids.push({R:o.R,lines})}
+  return{kind:'drawLines',grids}}},
+'ineq-id':{g:'Slope & lines',name:'Identifying inequalities from graphs',title:'Identifying Linear Inequalities',instr:'Write the inequality shown by each graph.',kind:'ineqId',
+ opts:[num('count','Graphs',6,2,9),num('R','Grid size (± …)',6,4,10),chk('hv','Include horizontal & vertical boundaries',true)],
+ gen(o){const items=uniq(o.count,()=>{const L=randLine(o.R,o.hv),op=pick(['<','>','<=','>=']);return{key:lineKey(L)+op,L,op}});return{kind:'ineqId',R:o.R,items}}},
+'ineq-draw':{g:'Slope & lines',name:'Drawing inequalities',title:'Graphing Linear Inequalities',instr:'Graph each inequality. Use a solid or dashed boundary line and shade the solution region.',kind:'drawIneq',
+ opts:[num('G','Grids',4,1,6),num('per','Inequalities per grid (max 3)',1,1,3),num('R','Grid size (± …)',8,4,12),chk('hv','Include horizontal & vertical boundaries',true)],
+ gen(o){const grids=[];let k=1;const per=Math.min(3,o.per);for(let g=0;g<o.G;g++){const used=new Set(),its=[];for(let i=0;i<per;i++){let L,t=0;do L=randLine(o.R,o.hv);while(used.has(lineKey(L))&&t++<40);used.add(lineKey(L));
+   its.push({L,op:pick(['<','>','<=','>=']),label:''+k++,color:per>1?COLORS[i]:'#1d5fbf'})}const lines=its.map(z=>({L:z.L,label:z.label,color:z.color,dash:z.op.length===1}));placeLabels(lines,o.R);its.forEach((z,i)=>z.lpos=lines[i].lpos);grids.push({R:o.R,its,lines})}
+  return{kind:'drawIneq',grids}}},
+};
+
+/* DEFAULTS — first-use settings for each quiz type (mirrors the "Defaults" sheet).
+   n = questions (rows for fdp), cols = columns, G = graphs/grids, per = per graph/grid, count = graphs.
+   Once a quiz type has been opened, its own saved settings are used instead. */
+const DEFAULTS={
+ 'int-add':{n:15,cols:1},'int-mult':{n:15,cols:1},
+ 'fr-add-like':{n:10,cols:1},'fr-add-unlike':{n:10,cols:1},'fr-sub':{n:10,cols:1},'fr-mult':{n:10,cols:1},'fr-div':{n:10,cols:1},
+ 'fr-mixed':{n:10,cols:1},'fr-reduce':{n:10,cols:1},'fdp':{n:10},'bedmas':{n:10,cols:2},'sci':{n:10,cols:1},
+ 'eq1':{n:8,cols:2},'eq2':{n:8,cols:2},'dist':{n:12,cols:1},'dist-eq':{n:8,cols:2},'collect':{n:15,cols:1},'collect-eq':{n:10,cols:2},'eq-both':{n:8,cols:2},
+ 'slope-pts':{n:6,cols:2},'slope-graph':{G:2,per:3},'line-graph':{G:2,per:3},'line-pt-slope':{n:6,cols:2},'line-2pts':{n:6,cols:2},
+ 'intercepts':{n:8,cols:2},'intercept-graph':{G:4},'std-to-si':{n:8,cols:2},
+ 'scatter':{G:1},'distance-time':{G:1,seg:4},'line-transform':{n:8,cols:2},
+ 'line-draw':{G:4,per:2},'ineq-id':{count:6},'ineq-draw':{G:4,per:1}
+};
+for(const k of['scatter','distance-time','line-transform']){const v=TOPICS[k];delete TOPICS[k];TOPICS[k]=v}
+for(const[t,d]of Object.entries(DEFAULTS)){const T=TOPICS[t];if(!T)continue;for(const[k,v]of Object.entries(d)){if(k==='cols')T.cols=v;else{const o=T.opts.find(z=>z.id===k);if(o)o.def=v}}}
+function niceLine(fracs){let p,q;do{q=fracs?pick([1,1,2,3,4]):1;p=rnz(-5,5);[p,q]=red(p,q)}while(Math.abs(p/q)>5);return{m:[p,q],b:rnz(-9,9)}}
+function bSteps(L,x1,y1){const[n,d]=L.m,v=n*x1/d,mp=d===1?`(${neg(n)})`:`(${sfr(n,d)})`;const B='<i>b</i>';
+ const rows=[['<i>y</i>',`<i>mx</i> + ${B}`],[neg(y1),`${mp}(${neg(x1)}) + ${B}`]];
+ if(v===0){rows.push([neg(y1),B]);return rows}
+ rows.push([neg(y1),`${neg(v)} + ${B}`]);rows.push([neg(y1)+sgnT(-v),C(first(v)+sgnT(-v))+` + ${B}`]);rows.push([neg(y1-v),B]);return rows}
+function lineGraphsGen(o,ask){const graphs=[];let lab=65;for(let g=0;g<o.G;g++){const used=new Set(),lines=[];
+  for(let i=0;i<o.per;i++){let L,t=0;do L=randLine(o.R,o.hv);while((used.has(lineKey(L))||[...used].some(k=>k.startsWith(L.vert?'v':(L.m.join('/')+'|'))))&&t++<60);used.add(lineKey(L));
+   const pts=markPts(L,o.R);lines.push({L,label:String.fromCharCode(lab++),color:COLORS[i%COLORS.length],pts:o.pts?pts:[],rp:pts})}
+  placeLabels(lines,o.R);graphs.push({R:o.R,lines})}return{kind:'lineGraphs',ask,graphs}}
+
+/* ================= rendering ================= */
+const seg=p=>`<span class="segp">${p} =</span>`;
+function keyFull(it,steps){
+ if(it.keyHTML)return`<div>${it.q}</div>${steps?it.keyHTML:it.shortHTML}`;
+ if(it.steps){let h='';if(it.qFirst)h+=`<div>${it.q}</div>`;if(it.pre)h+=`<div class="wk">${steps?it.pre:it.preShort}</div>`;h+=eqTable(steps?it.steps:it.short);if(it.after)h+=`<div class="eqnote">${it.after}</div>`;return h}
+ const w=steps&&it.work?it.work:[];
+ if(it.inline)return`${it.q} ${w.map(seg).join('')}<span class="ans">${it.ans}</span>`;
+ return`<div>${it.q}</div><div class="wk">${w.map(seg).join('')}<span class="ans">${it.ans}</span></div>`}
+function miniTable(A,B,show){const t=(x,y,v,st='')=>`<text x="${x}" y="${y}" text-anchor="middle" ${st}>${v}</text>`,it='font-style="italic" font-family="Georgia,serif"';
+ let s=`<svg class="mtsvg" viewBox="0 0 340 128" xmlns="http://www.w3.org/2000/svg" font-family="Cambria,Georgia,serif" font-size="25"><defs><marker id="mta" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#000"/></marker></defs>`+
+ `<line x1="170" y1="10" x2="170" y2="122" stroke="#000" stroke-width="2"/><line x1="95" y1="40" x2="245" y2="40" stroke="#000" stroke-width="2"/>`+
+ `<path d="M102 62C72 70 72 100 102 108" fill="none" stroke="#000" stroke-width="1.6" marker-end="url(#mta)"/><path d="M238 62C268 70 268 100 238 108" fill="none" stroke="#000" stroke-width="1.6" marker-end="url(#mta)"/>`+
+ t(132,30,'x',it)+t(208,30,'y',it)+`<text x="32" y="58" text-anchor="middle" font-size="20">Δ<tspan ${it}>x</tspan></text><text x="308" y="58" text-anchor="middle" font-size="20">Δ<tspan ${it}>y</tspan></text>`+
+ `<rect x="6" y="68" width="52" height="32" rx="4" fill="none" stroke="#000" stroke-width="1.6"/><rect x="282" y="68" width="52" height="32" rx="4" fill="none" stroke="#000" stroke-width="1.6"/>`;
+ if(show.pts)s+=t(132,73,neg(A[0]))+t(208,73,neg(A[1]))+t(132,111,neg(B[0]))+t(208,111,neg(B[1]));
+ const sg=v=>v>0?'+'+v:neg(v);
+ if(show.d)s+=t(32,93,sg(B[0]-A[0]),'font-weight="700" fill="#b4231b"')+t(308,93,sg(B[1]-A[1]),'font-weight="700" fill="#b4231b"');
+ return s+'</svg>'}
+function ptsLine(A,B){const dx=B[0]-A[0],dy=B[1]-A[1];if(dx===0)return{vert:true,k:A[0]};const m=red(dy,dx);return{m,b:A[1]-dy/dx*A[0]}}
+function slopeWork(A,B){const rise=B[1]-A[1],run=B[0]-A[0];if(!run)return`<i>m</i> = ${fr('rise','run')} = ${fr(neg(rise),'0')}, <span class="ans">undefined</span>`;
+ const[n,d]=red(rise,run),f=sfr(n,d),raw=fr(neg(rise),neg(run));return`<i>m</i> = ${fr('rise','run')} = ${raw}${raw!==f?' = ':''}<span class="ans">${raw!==f?f:''}</span>`}
+function graphExample(A,B,L,R,extra='',after=''){const lo=A[0]<=B[0]?[A,B]:[B,A];
+ return`<div class="example gex"><b class="exl">Example</b><div class="exg">${graphSVG({R,lines:[{L,color:'#1d5fbf',pts:[A,B]}],tri:lo})}</div><div class="exbody">${extra}<div class="exline">${slopeWork(lo[0],lo[1])}</div>${after}</div></div>`}
+function exampleHTML(it,inline){
+ if(it.keyHTML)return`<div class="exline"><span>${it.q}</span></div>${it.keyHTML}`+(it.xi!==undefined?`<div class="exline">${interceptTable(it.xi,it.yi,true)}</div>`:'');
+ if(inline&&!it.steps){const q=it.q.replace(/ style="width:[^"]*"/,'');const st=[...(it.work||[])];return`<div class="exline"><span>${q} ${st.map(p=>p+' =').join(' ')} <span class="ans">${it.ans}</span></span></div>`}
+ if(it.steps)return keyFull(it,true);
+ const L=(h,cls='')=>`<div class="exline${cls}">${h}</div>`;
+ const q=it.q.replace(/\s*=\s*$/,'');let h=L(`<span>${q}</span>`);
+ const steps=[...(it.work||[]),it.ans];
+ steps.forEach((p,i)=>{const pre=/^<i>m<\/i> =/.test(p)?'':'<span>=</span>';h+=L(pre+`<span class="${i===steps.length-1?'ans':''}">${p}</span>`,' step')});
+ return h}
+function renderList(d,key,cols,opt){const n=d.items.length,rows=Math.ceil(n/cols);
+ let ex='';if(d.example){if(d.example.pts){const[A,B]=d.example.pts,dx=B[0]-A[0],dy=B[1]-A[1],dd=`<span class="fr"><span>Δ<i>y</i></span><span>Δ<i>x</i></span></span>`;
+   let w=`<i>m</i> = ${dd} = ${fr(neg(dy),neg(dx))}`;if(dx===0)w+=' = <span class="ans">undefined</span>';else{const[n,d_]=red(dy,dx),f=sfr(n,d_);w+=f!==fr(neg(dy),neg(dx))?` = <span class="ans">${f}</span>`:''}
+   ex=`<div class="example mtex"><b class="exl">Example</b><div class="exbody"><div class="exline"><span>Find the slope through ${d.example.q}.</span></div><div class="exline"><span>${w}</span></div></div><div class="exmt">${miniTable(A,B,{pts:1,d:1})}</div></div>`}
+  else ex=`<div class="example"><b class="exl">Example</b><div class="exbody">${exampleHTML(d.example,d.exInline)}</div></div>`}
+ return ex+`<div class="qgrid" style="grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${rows},minmax(0,1fr))">`+
+ d.items.map((it,i)=>`<div class="cell" data-i="${i}"><span class="qn">${i+1}.</span><div class="qc"><div class="qt">${key?keyFull(it,opt.steps):it.q}</div>${d.table&&it.pts?`<div class="mtw">${miniTable(...it.pts,{pts:key||d.prefill,d:key})}</div>`:''}${d.intTable?`<div class="mtw">${interceptTable(it.xi,it.yi,key)}</div>`:''}${d.tgrid&&it.L0?`<div class="mtw"><div class="tgw">${graphSVG({R:8,lines:key?[{L:it.L0,color:'#777',dash:true},{L:it.L1,color:'#1d5fbf'}]:[{L:it.L0,color:'#000'}]})}</div></div>`:''}</div></div>`).join('')+'</div>'+(d.nl?`<div class="nl">${nlSVG(d.nl)}</div>`:'')}
+function renderFDP(d,key){return`<table class="fdp"><thead><tr><th></th><th>Fraction</th><th>Decimal</th><th>Percent</th></tr></thead><tbody>`+
+ (d.example?`<tr class="exrow"><td class="n">e.g.</td>${['f','d','p'].map(c=>`<td>${d.example[c]}</td>`).join('')}</tr>`:'')+d.rows.map((r,i)=>`<tr><td class="n">${i+1}</td>${['f','d','p'].map(c=>r.given===c?`<td>${r[c]}</td>`:key?`<td class="k">${r[c]}</td>`:'<td></td>').join('')}</tr>`).join('')+'</tbody></table>'}
+function lgAnswer(ln,ask){const L=ln.L;if(ask==='eq')return lineHTML(L);if(L.vert)return'undefined';
+ const[a,b]=ln.rp,rise=b[1]-a[1],run=b[0]-a[0];const[n,d]=red(rise,run);const f=sfr(n,d);return(run?fr(neg(rise),neg(run))+(f!==fr(neg(rise),neg(run))?' = '+f:''):f)}
+function renderLineGraphs(d,key){let ex='';if(d.example){const{L,pts}=d.example,[A,B]=pts;ex=graphExample(A,B,L,d.graphs[0].R,'',d.ask==='eq'?`<div class="exline"><span><i>b</i> = ${neg(L.b)} (where the line crosses the <i>y</i>-axis)</span></div><div class="exline"><span class="ans">${lineHTML(L)}</span></div>`:'')}
+ return ex+d.graphs.map(g=>`<div class="lgrow"><div class="lggraph">${graphSVG({R:g.R,lines:g.lines})}</div><div class="lgqs">`+
+ g.lines.map(ln=>`<div class="lgq"><b style="color:${ln.color}">${ln.label}</b> ${d.ask==='slope'?'<i>m</i> =':''} ${key?`<span class="ans">${lgAnswer(ln,d.ask)}</span>`:'<span class="bl"></span>'}</div>`).join('')+'</div></div>').join('')}
+function gridCols(n){return n<=1?1:n<=6?2:3}
+function renderDrawLines(d,key){const n=d.grids.length,c=gridCols(n),r=Math.ceil(n/c);
+ return`<div class="ggrid" style="grid-template-columns:repeat(${c},minmax(0,1fr));grid-template-rows:repeat(${r},minmax(0,1fr))">`+d.grids.map(g=>`<div class="gcell"><div class="eqs">${g.lines.map(l=>`<span><b>${l.label})</b> ${l.eq}</span>`).join('')}</div><div class="gw">${graphSVG({R:g.R,lines:key?g.lines:[]})}</div></div>`).join('')+'</div>'}
+function renderIneqId(d,key){const n=d.items.length,c=n<=4?2:3,r=Math.ceil(n/c);
+ return`<div class="ggrid" style="grid-template-columns:repeat(${c},minmax(0,1fr));grid-template-rows:repeat(${r},minmax(0,1fr))">`+d.items.map((it,i)=>`<div class="gcell"><div class="gw">${graphSVG({R:d.R,lines:[{L:it.L,color:'#1d5fbf',dash:it.op.length===1}],regions:[{L:it.L,op:it.op,color:'#1d5fbf'}]})}</div><div class="under"><b style="font-family:Segoe UI,Arial,sans-serif;font-size:.85em">${i+1}.</b>${key?`<span class="ans">${lineHTML(it.L,it.op)}</span>`:'<span class="bl"></span>'}</div></div>`).join('')+'</div>'}
+function renderDrawIneq(d,key){const n=d.grids.length,c=gridCols(n),r=Math.ceil(n/c);
+ return`<div class="ggrid" style="grid-template-columns:repeat(${c},minmax(0,1fr));grid-template-rows:repeat(${r},minmax(0,1fr))">`+d.grids.map(g=>`<div class="gcell"><div class="eqs">${g.its.map(z=>`<span><b>${z.label})</b> ${lineHTML(z.L,z.op)}</span>`).join('')}</div><div class="gw">${graphSVG(key?{R:g.R,lines:g.lines,regions:g.its.map(z=>({L:z.L,op:z.op,color:z.color}))}:{R:g.R})}</div></div>`).join('')+'</div>'}
+function scoreOf(d){if(d.kind==='scatter')return d.plots.reduce((s,P)=>s+4+P.qs.length,0);if(d.kind==='dtGraph')return d.graphs.reduce((s,G)=>s+(d.o.vel?G.segs.length:0)+['stop','back','at','total'].filter(k=>d.o[k]).length,0);return d.kind==='list'?d.items.length:d.kind==='fdp'?d.rows.length*2:d.kind==='lineGraphs'?d.graphs.reduce((s,g)=>s+g.lines.length,0):d.kind==='drawLines'?d.grids.reduce((s,g)=>s+g.lines.length,0):d.kind==='ineqId'||d.kind==='interceptGraph'?d.items.length:d.grids.reduce((s,g)=>s+g.its.length,0)}
+function renderBody(d,key,opt){switch(d.kind){case'list':return renderList(d,key,opt.cols,opt);case'fdp':return renderFDP(d,key);case'lineGraphs':return renderLineGraphs(d,key);
+ case'drawLines':return renderDrawLines(d,key);case'scatter':return renderScatter(d,key);case'dtGraph':return renderDT(d,key);case'interceptGraph':return renderInterceptGraph(d,key);case'ineqId':return renderIneqId(d,key);default:return renderDrawIneq(d,key)}}
+
+/* export for testing */
+if(typeof module!=='undefined')module.exports={TOPICS,setRng:f=>rng=f,mulberry32,renderBody,scoreOf};
+
+/* ================= UI ================= */
+if(typeof document!=='undefined'){
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let saved={};try{saved=JSON.parse(localStorage.getItem('mqg3')||'{}')}catch(e){}
+const S=Object.assign({topic:'int-add',opts:{},title:{},instr:{},cols:{},font:'m',versions:1,score:true,steps:true,view:'both',zoom:85,seed:''},saved);
+if(!TOPICS[S.topic])S.topic='int-add';
+if(!S.seed)S.seed=newSeed();
+function newSeed(){return Math.random().toString(36).slice(2,7)}
+function save(){try{localStorage.setItem('mqg3',JSON.stringify(S))}catch(e){}}
+function tOpts(t){const T=TOPICS[t];S.opts[t]=S.opts[t]||{};T.opts.forEach(o=>{if(S.opts[t][o.id]===undefined)S.opts[t][o.id]=o.def});if(!T.kind&&S.cols[t]===undefined)S.cols[t]=T.cols??3;return S.opts[t]}
+// topic select
+const groups={};for(const[k,T]of Object.entries(TOPICS))(groups[T.g]=groups[T.g]||[]).push([k,T]);
+$('#topic').innerHTML=Object.entries(groups).map(([g,a])=>`<optgroup label="${g}">${a.map(([k,T])=>`<option value="${k}">${T.name}</option>`).join('')}</optgroup>`).join('');
+const optHTML=(d,o)=>d.type==='chk'?`<label class="chk"><input type="checkbox" data-o="${d.id}" ${o[d.id]?'checked':''}> ${d.label}</label>`:
+  d.type==='num'?`<div class="fld"><label for="o_${d.id}">${d.label}</label><input type="number" id="o_${d.id}" data-o="${d.id}" min="${d.min}" max="${d.max}" value="${o[d.id]}"></div>`:
+  `<div class="fld"><label for="o_${d.id}">${d.label}</label><select id="o_${d.id}" data-o="${d.id}">${d.choices.map(([v,l])=>`<option value="${v}" ${o[d.id]===v?'selected':''}>${l}</option>`).join('')}</select></div>`;
+function buildOpts(){const t=S.topic,T=TOPICS[t],o=tOpts(t);
+ const nd=T.opts.find(d=>d.id==='n');let top=nd?optHTML(nd,o):'';
+ if(!T.kind)top+=`<div class="fld"><label for="cols">Columns</label><select id="cols">${[1,2,3,4,5].map(c=>`<option ${c===(S.cols[t]??T.cols??3)?'selected':''}>${c}</option>`).join('')}</select></div>`;
+ $('#topRow').innerHTML=top;
+ // group consecutive number fields into a 2-column grid
+ let h='',buf=[];const flush=()=>{if(buf.length)h+=`<div class="g2">${buf.join('')}</div>`;buf=[]};
+ T.opts.filter(d=>d.id!=='n').forEach(d=>{if(d.type==='num')buf.push(optHTML(d,o));else{flush();h+=optHTML(d,o)}});flush();
+ $('#opts').innerHTML=h;
+ $('#title').value=S.title[t]??T.title;$('#instr').value=S.instr[t]??T.instr;}
+$('#side').addEventListener('change',e=>{if(e.target.id==='cols'){S.cols[S.topic]=+e.target.value;schedule()}});
+$('#side').addEventListener('input',e=>{const el=e.target,id=el.dataset.o;if(!id)return;const d=TOPICS[S.topic].opts.find(z=>z.id===id),o=tOpts(S.topic);
+ if(d.type==='chk')o[id]=el.checked;else if(d.type==='num'){let v=parseInt(el.value,10);if(isNaN(v))return;v=Math.max(d.min,Math.min(d.max,v));o[id]=v}else o[id]=el.value;schedule()});
+$('#topic').addEventListener('change',e=>{S.topic=e.target.value;buildOpts();schedule()});
+$('#title').addEventListener('input',e=>{S.title[S.topic]=e.target.value;schedule()});
+$('#instr').addEventListener('input',e=>{S.instr[S.topic]=e.target.value;schedule()});
+$('#font').addEventListener('change',e=>{S.font=e.target.value;schedule()});
+$('#versions').addEventListener('input',e=>{const v=parseInt(e.target.value,10);if(v>=1&&v<=6){S.versions=v;schedule()}});
+$('#showScore').addEventListener('change',e=>{S.score=e.target.checked;schedule()});
+$('#showSteps').addEventListener('change',e=>{S.steps=e.target.checked;schedule()});
+$('#example').addEventListener('change',e=>{S.example=e.target.checked;schedule()});
+$('#seed').addEventListener('input',e=>{S.seed=e.target.value||'1';schedule()});
+const reseed=()=>{S.seed=newSeed();$('#seed').value=S.seed;schedule()};
+$('#newSeed').addEventListener('click',reseed);$('#regen').addEventListener('click',reseed);
+$('#view').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.view=v;applyView();save()});
+$('#zoom').addEventListener('input',e=>{S.zoom=+e.target.value;$('#pages').style.zoom=S.zoom/100;save()});
+function applyView(){document.body.classList.remove('view-both','view-quiz','view-key');document.body.classList.add('view-'+S.view);document.querySelectorAll('#view button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view))}
+let timer;function schedule(){clearTimeout(timer);timer=setTimeout(render,120)}
+
+function pageHTML(d,key,v,T,score){const vl=S.versions>1?'Version '+String.fromCharCode(65+v):'';
+ return`<section class="page ${key?'key':'quiz'} fs-${S.font}" data-v="${v}"><div class="hdr"><div class="t">${esc($('#title').value)}${vl?`<small>${vl}</small>`:''}</div>`+
+ (key?`<div class="meta"><span class="kbadge">ANSWER KEY</span></div>`:`<div class="meta mg"><span>Name:</span><span class="blank full"></span><span>Date:</span>${S.score?`<span class="blank"></span><span>&nbsp; Score:</span><span><span class="blank xs" style="display:inline-block"></span> / ${score}</span>`:'<span class="blank full"></span>'}</div>`)+
+ `</div><div class="instr">${esc($('#instr').value)}</div><div class="body">${renderBody(d,key,{cols:S.cols[S.topic]??T.cols??3,steps:S.steps})}</div>${vl?`<div class="foot">${key?'Key — ':''}${vl}</div>`:''}</section>`}
+function render(){const T=TOPICS[S.topic],o=tOpts(S.topic);gid=0;const datas=[];
+ const canEx=!T.kind||T.kind==='fdp'||T.kind==='lineGraphs';$('#exRow').style.display=canEx?'flex':'none';
+ for(let v=0;v<S.versions;v++){rng=mulberry32(hash(`${S.seed}|${S.topic}|${v}|${JSON.stringify(o)}`));
+  if(S.example&&T.kind==='lineGraphs'){const d=T.gen(o);let L,t=0;do L=randLine(o.R,false);while(d.graphs.some(g=>g.lines.some(l=>lineKey(l.L)===lineKey(L)))&&t++<30);const[p_,q_]=L.m,k=Math.abs(p_)<=2&&q_===1?2:1,B0=[q_*k,L.b+p_*k];d.example={L,pts:Math.abs(B0[1])<o.R?[[0,L.b],B0]:markPts(L,o.R)};datas.push(d)}
+  else if(S.example&&canEx){const d=T.gen({...o,n:o.n+1});d.exInline=['Integers','Fractions & numbers'].includes(T.g);if(d.items&&d.items.length>1){let i=d.items.findIndex(it=>it.pts&&Math.abs(it.pts[1][0]-it.pts[0][0])>=2&&it.pts[1][1]!==it.pts[0][1]&&Math.abs((it.pts[1][1]-it.pts[0][1])/(it.pts[1][0]-it.pts[0][0]))<=3);if(i<0)i=0;d.example=d.items.splice(i,1)[0]}if(d.rows&&d.rows.length>1){d.example=d.rows.shift()}datas.push(d)}else datas.push(T.gen(o))}
+ let h='';datas.forEach((d,v)=>h+=pageHTML(d,false,v,T,scoreOf(d)));datas.forEach((d,v)=>h+=pageHTML(d,true,v,T,scoreOf(d)));
+ $('#pages').innerHTML=h;
+ // fit pass
+ document.body.classList.add('measuring');const warns=[];
+ document.querySelectorAll('.page.key .cell').forEach(cell=>{if(cell.scrollHeight>cell.clientHeight+1||cell.scrollWidth>cell.clientWidth+1){const pg=cell.closest('.page'),d=datas[+pg.dataset.v],it=d.items[+cell.dataset.i];
+  const qc=cell.querySelector('.qt'),ov=()=>cell.scrollHeight>cell.clientHeight+1||cell.scrollWidth>cell.clientWidth+1;qc.classList.add('tight');
+  if(ov()){qc.classList.remove('tight');qc.innerHTML=keyFull(it,false);if(ov())qc.classList.add('tight')}}});
+ document.querySelectorAll('.page.quiz').forEach(pg=>{const b=pg.querySelector('.body');let over=b.scrollHeight>b.clientHeight+2;pg.querySelectorAll('.cell').forEach(c=>{if(c.scrollWidth>c.clientWidth+2)over=true});
+  if(over)warns.push(String.fromCharCode(65+ +pg.dataset.v))});
+ const short=datas.some(d=>d.kind==='list'&&d.items.length<o.n);
+ document.body.classList.remove('measuring');
+ const w=$('#warn');let msg='';if(warns.length)msg+='Some questions don\'t fit on the page. Try fewer questions, fewer columns or a smaller font. ';if(short)msg+='These settings allow fewer different questions than requested; widen the ranges to get more.';
+ w.style.display=msg?'block':'none';w.textContent=msg;save()}
+
+/* ---- printing ---- */
+let dl=null;try{window.claude&&window.claude.use&&window.claude.use('downloads').then(x=>dl=x).catch(()=>{})}catch(e){}
+const pmode=()=>$('#withKey').checked?'all':'quiz';
+$('#print').addEventListener('click',()=>doPrint(pmode()));
+$('#save').addEventListener('click',()=>savePrintable(pmode(),false));
+$('#withKey').addEventListener('change',e=>{S.withKey=e.target.checked;save()});
+function doPrint(mode){document.body.classList.remove('p-quiz','p-key','p-all');document.body.classList.add('p-'+mode);
+ let printed=false;const before=()=>printed=true;window.addEventListener('beforeprint',before,{once:true});
+ try{window.print()}catch(e){}
+ setTimeout(()=>{window.removeEventListener('beforeprint',before);if(!printed)savePrintable(mode,true)},350)}
+async function savePrintable(mode,autoPrint){const pages=[...document.querySelectorAll('.page')].filter(p=>mode==='all'||p.classList.contains(mode)).map(p=>p.outerHTML).join('');
+ const css=$('#appcss').textContent;const title=$('#title').value||'Quiz';
+ const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${css}
+ body{display:block;height:auto;overflow:visible}#pages{display:flex;flex-direction:column;align-items:center;gap:20px;padding:20px}.page{display:flex!important}
+ @media print{#pages{padding:0;gap:0;display:block}}</style></head><body class="p-all"><div id="pages">${pages}</div>${autoPrint?"<script>addEventListener('load',()=>setTimeout(()=>print(),400))<\/script>":''}</body></html>`;
+ const fn=(title.replace(/[^\w\- ]+/g,'').trim()||'Quiz')+(mode==='all'?' with key':'')+'.html';
+ if(dl){try{await dl.save({filename:fn,data:new Blob([html],{type:'text/html'})});return}catch(e){}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=fn;document.body.appendChild(a);a.click();a.remove()}
+
+/* init */
+$('#topic').value=S.topic;$('#font').value=S.font;$('#versions').value=S.versions;$('#showScore').checked=S.score;$('#showSteps').checked=S.steps;$('#example').checked=!!S.example;$('#withKey').checked=S.withKey!==false;$('#seed').value=S.seed;$('#zoom').value=S.zoom;$('#pages').style.zoom=S.zoom/100;
+buildOpts();applyView();render();
+}
+}
+</script>
+<script src="/zhome.js"></script>
+</body>
+</html>

@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot Motion Graphs</title>
+<meta name="claude:search" content="A grade 9 science and math game about displacement-time graphs. Students read a target graph, add their own movements and set the velocity (positive, zero or negative) and time for each one, plus the starting position in later levels, so a cartoon robot's motion matches it. Pressing play drives the robot along a metre track while its graph is drawn live on top of the target. Ten levels, four challenge levels where students watch a demo robot with a timer and rebuild its motion without a guide graph, random graphs and challenges, an arcade mode where students drag the robot to trace a graph for a match score, on-request hints and star scores.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, clear, classroom-projector readable
+   IDEA: a robotics lab bench — a test track above graph paper
+   PICTURE: the robot on its track and the live graph fill the screen
+   COLOUR/TYPE: white graph paper, robot blue, student line orange; Fredoka + Nunito
+   LAYOUT: stage (track + graph) left filling height, movement controls right */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2f8,#0f1522);--panel:light-dark(#ffffff,#18202f);--ink:light-dark(#18233a,#e7ecf5);--muted:light-dark(#56627a,#9aa6bd);
+--line:light-dark(#d5dcea,#2b3549);--blue:light-dark(#2563eb,#5b8cff);--orange:light-dark(#ea580c,#ff8a3d);--good:light-dark(#16803c,#3ccf74);--bad:light-dark(#c8264f,#ff6b8b);
+--soft:light-dark(#f3f6fc,#121a28);--grid:light-dark(#b3bccd,#3c4860);--grid2:light-dark(#76819a,#66728c);--target:light-dark(#2563eb,#5b8cff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;display:flex;flex-direction:column;overflow-x:clip}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;margin:0;line-height:1.1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;gap:10px 16px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+@media(max-width:1100px){header{flex-wrap:wrap}}
+header h1{font-size:clamp(18px,1.6vw,24px);white-space:nowrap;display:flex;align-items:center;gap:8px}
+header h1 svg{width:30px;height:30px}
+#levels{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto;justify-content:flex-end}
+.lvl{min-width:40px;height:42px;padding:0 8px;border-radius:10px;border:2px solid var(--line);background:var(--soft);font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.lvl small{font-size:10px;letter-spacing:1px;color:var(--orange);height:11px;margin-top:2px}
+.lvl.on{border-color:var(--blue);background:var(--blue);color:#fff}
+.lvl.on small{color:#ffd9b8}
+#help{flex:none;white-space:nowrap;height:42px;padding:0 14px;border-radius:10px;border:2px solid var(--line);background:transparent;font-weight:700}
+</style>
+<header>
+  <h1><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="6" y="9" width="18" height="14" rx="4" fill="#2563eb"/><rect x="9" y="12" width="12" height="6" rx="2" fill="#dbe7ff"/><circle cx="12.5" cy="15" r="1.6" fill="#18233a"/><circle cx="17.5" cy="15" r="1.6" fill="#18233a"/><line x1="15" y1="9" x2="15" y2="4" stroke="#18233a" stroke-width="2"/><circle cx="15" cy="4" r="2" fill="#ea580c"/><circle cx="10" cy="25" r="3" fill="#18233a"/><circle cx="20" cy="25" r="3" fill="#18233a"/></svg>Robot Motion Graphs</h1>
+  <nav id="levels" aria-label="Levels"></nav>
+  <button id="help">How to play</button>
+</header>
+
+<style>
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:12px;padding:12px;min-height:0}
+#stage{display:grid;grid-template-rows:auto minmax(150px,24%) minmax(0,1fr);gap:12px;min-height:0}
+.card{background:var(--panel);border-radius:14px;border:1px solid var(--line);box-shadow:0 2px 8px #0000000d}
+#info{display:flex;gap:10px 22px;align-items:center;padding:12px 16px;flex-wrap:wrap}
+#info h2{font-size:22px}
+#info p{margin:2px 0 0;color:var(--muted);max-width:70ch}
+#readout{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.ro{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:4px 12px;text-align:center;min-width:86px}
+.ro b{display:block;font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ro span{font-size:12px;color:var(--muted);font-weight:700}
+.fig{position:relative;min-height:0;overflow:hidden}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#bigTimer{position:absolute;top:8px;left:14px;font:600 34px/1 Fredoka,sans-serif;font-variant-numeric:tabular-nums;background:var(--soft);border:2px solid var(--line);border-radius:12px;padding:6px 14px;white-space:nowrap}
+#bigTimer small{font-size:16px;color:var(--muted);margin-right:6px}
+#bigTimer,#btFlash{pointer-events:none}
+#bigTimer{transition:transform .15s,background .15s,color .15s;transform-origin:left top}
+#bigTimer.flash{background:var(--orange);border-color:var(--orange);color:#fff;transform:scale(1.15)}
+#bigTimer.flash small{color:#fff}
+#btFlash{position:absolute;top:66px;left:14px;display:none;background:var(--orange);color:#fff;font-weight:800;font-size:16px;padding:3px 12px;border-radius:8px;white-space:nowrap}
+#btFlash.show{display:block}
+#track.arcade{cursor:grab;touch-action:none}#track.arcade:active{cursor:grabbing}
+.lvl.arc{padding:0 12px}
+.arcCard{padding:18px}
+.arcCard h3{font-size:24px;margin-bottom:6px}
+.arcCard p{margin:0 0 12px;color:var(--muted)}
+.arcScore{display:flex;align-items:baseline;gap:10px}
+.arcScore b{font:600 64px/1 Fredoka,sans-serif;color:var(--orange);font-variant-numeric:tabular-nums}
+.arcScore span{font-weight:800;color:var(--muted)}
+.meter{height:12px;border-radius:6px;background:var(--soft);border:1px solid var(--line);overflow:hidden;margin:8px 0 6px}
+.meter i{display:block;height:100%;width:0;background:var(--orange);transition:width .2s}
+.arcCard .addBtn{width:100%;margin-top:10px}
+#watch{flex:1 1 100%;background:var(--good);border-color:var(--good);color:#fff;font-size:17px}
+#legend{position:absolute;top:10px;right:14px;display:flex;gap:14px;font-size:14px;font-weight:700;background:var(--panel);padding:4px 10px;border-radius:8px;border:1px solid var(--line)}
+#legend i{display:inline-block;width:22px;height:6px;border-radius:3px;vertical-align:middle;margin-right:5px}
+#ptsToggle{position:absolute;top:10px;left:70px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px;background:var(--panel);padding:4px 10px;border-radius:8px;border:1px solid var(--line)}
+#ptsToggle input{width:18px;height:18px;accent-color:var(--blue)}
+</style>
+<main>
+<section id="stage">
+  <div class="card" id="info">
+    <div><h2 id="lvTitle">Level 1</h2><p id="lvTip"></p></div>
+    <div id="readout">
+      <div class="ro"><b id="roT">0.0 s</b><span>time</span></div>
+      <div class="ro"><b id="roD">0.0 m</b><span>displacement</span></div>
+      <div class="ro"><b id="roV">0 m/s</b><span>velocity</span></div>
+    </div>
+  </div>
+  <div class="card fig"><canvas id="track" aria-label="Robot on a 20 metre track"></canvas><div id="bigTimer" style="display:none" aria-live="off"><small>timer</small><span id="btT">0.0 s</span></div><div id="btFlash"></div></div>
+  <div class="card fig">
+    <canvas id="graph" aria-label="Displacement-time graph"></canvas>
+    <label id="ptsToggle"><input type="checkbox" id="showPts" checked> Show corner points</label>
+    <div id="legend"><span id="lgTarget"><i style="background:var(--target);opacity:.4"></i>Target</span><span><i style="background:var(--orange)"></i>Your robot</span></div>
+  </div>
+</section>
+
+<style>
+#side{display:flex;flex-direction:column;gap:10px;min-height:0}
+#segs{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:2px}
+.seg{padding:8px 10px;border-left:6px solid var(--line)}
+.seg.ok{border-left-color:var(--good)}.seg.bad{border-left-color:var(--bad)}
+.row{display:grid;grid-template-columns:28px minmax(0,1.2fr) minmax(0,.9fr) 78px 36px;gap:6px;align-items:end}
+.num{width:28px;height:28px;margin-bottom:8px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:800;font-family:Fredoka,sans-serif}
+.delBtn{width:36px;height:44px;border:2px solid var(--line);background:transparent;border-radius:10px;font-weight:800;font-size:18px;color:var(--muted)}
+.delBtn:hover:not(:disabled){border-color:var(--bad);color:var(--bad)}
+.delBtn:disabled{opacity:.3;cursor:default}
+.row.st{grid-template-columns:28px minmax(0,1fr)}
+.row.st .num{background:var(--good)}
+.addBtn{min-height:48px;border:2px dashed var(--blue);border-radius:12px;background:transparent;color:var(--blue);font-weight:800;font-size:16px;flex:none}
+.addBtn:disabled{opacity:.4;cursor:default}
+.field label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:1px}
+.stepper{display:flex;align-items:center;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:var(--soft)}
+.stepper button{width:34px;height:40px;border:0;background:transparent;font-size:20px;font-weight:800;flex:none}
+.stepper button:disabled{opacity:.3;cursor:default}
+.stepper output{flex:1;text-align:center;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stepper output small{font-size:12px;color:var(--muted);font-weight:700}
+.dir{height:44px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;font-weight:800;color:#fff;background:var(--blue)}
+.dir b{font-size:20px}.dir span{font-size:11px;margin-top:2px}
+.dir.stop{background:var(--muted)}.dir.back{background:#7c3aed}
+#controls{padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px}
+#play{flex:1 1 140px}
+#play{min-height:52px;border:0;border-radius:12px;background:var(--orange);color:#fff;font-size:20px;font-weight:800;font-family:Fredoka,sans-serif}
+#play:disabled{opacity:.5;cursor:default}
+.ctl{min-height:52px;min-width:52px;border:2px solid var(--line);border-radius:12px;background:var(--soft);font-weight:800;padding:0 12px}
+#msg{flex-basis:100%;font-weight:700;margin:2px 0 0;min-height:1.4em}
+#msg.bad{color:var(--bad)}#msg.ok{color:var(--good)}#msg.hint{color:var(--orange)}
+@media(max-height:720px){header{padding:6px 14px}#info{padding:8px 14px}#info h2{font-size:19px}#info p{font-size:15px}.ro{padding:2px 10px}.ro b{font-size:17px}.box{padding:18px 22px}.box h2{font-size:24px}.box li{margin:3px 0}}
+@media(max-width:900px){
+  body{height:auto}html,body{height:auto}
+  main{grid-template-columns:1fr}
+  #stage{grid-template-rows:auto 150px 380px}
+  #segs{overflow:visible}
+  #levels{margin-left:0}
+}
+</style>
+<aside id="side">
+  <div id="segs"></div>
+  <div class="card" id="controls">
+    <button class="ctl" id="watch" style="display:none">Watch robot</button>
+    <button id="play">▶ Play</button>
+    <button class="ctl" id="hint" title="Get a hint">Hint</button>
+    <button class="ctl" id="reset" title="Reset robot">↺</button>
+    <button class="ctl" id="rate" title="Playback speed">2×</button>
+    <p id="msg" aria-live="polite"></p>
+  </div>
+</aside>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;background:#0b1220a6;display:grid;place-items:center;padding:16px;z-index:10;overflow:auto}
+.box{max-height:calc(100dvh - 32px);overflow:auto}
+.modal[hidden]{display:none}
+.box{background:var(--panel);border-radius:18px;padding:26px 28px;max-width:520px;width:100%;box-shadow:0 20px 50px #0005}
+.box h2{font-size:30px;margin-bottom:10px}
+.box ol{padding-left:22px;margin:10px 0 18px}
+.box li{margin:6px 0}
+.stars{font-size:52px;color:#f5a623;letter-spacing:6px;margin:4px 0 6px}
+.stars .off{color:var(--line)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btns button{min-height:48px;padding:0 20px;border-radius:12px;border:2px solid var(--line);background:var(--soft);font-weight:800}
+.btns button.main{background:var(--blue);border-color:var(--blue);color:#fff}
+</style>
+<div class="modal" id="intro">
+  <div class="box">
+    <h2>How to play</h2>
+    <p>The blue line is a <b>displacement-time graph</b>. It shows where the robot should be at every moment.</p>
+    <ol>
+      <li>Read the graph. Each straight piece is one <b>movement</b>. Press <b>+ Add movement</b> for each one you need.</li>
+      <li>For each movement, set the <b>velocity</b> (m/s) and the <b>time</b> (s). Velocity = change in position ÷ time.</li>
+      <li>Positive velocity moves the robot <b>forward</b> (line goes up), 0 means <b>stopped</b> (flat line), and negative moves it <b>backward</b> (line goes down). The bubble on the right shows the direction.</li>
+      <li>Press <b>Play</b>. Watch the robot move and its orange graph appear. Match the blue line to win!</li>
+      <li>In later levels you also set the robot's <b>starting position</b>. Stuck? Press <b>Hint</b>, but a hint costs you a star.</li>
+      <li><b>Challenge levels (C1–C4)</b> have no guide graph. Press <b>Watch robot</b> as many times as you like, use the timer and the track, and rebuild its motion. <b>C?</b> makes a new random challenge each time.</li>
+      <li><b>Arcade</b>: drag the robot along the track (or hold the ← → keys) to trace the graph in real time. You get a match score out of 100.</li>
+    </ol>
+    <div class="btns"><button class="main" id="introGo">Let's go</button></div>
+  </div>
+</div>
+<div class="modal" id="win" hidden>
+  <div class="box">
+    <h2 id="winTitle">Perfect match!</h2>
+    <div class="stars" id="winStars"></div>
+    <p id="winText"></p>
+    <div class="btns"><button class="main" id="winNext">Next level →</button><button id="winStay">Stay here</button></div>
+  </div>
+</div>
+
+<script>
+{
+const DMAX=20;
+const LEVELS=[
+ {name:"First steps",start:0,step:1,back:false,segs:[[2,5]],tip:"A straight line going up means the robot moves forward at a steady velocity. Velocity = change in position ÷ time. Add one movement for each straight piece of the graph."},
+ {name:"Take a break",start:0,step:1,back:false,segs:[[2,4],[0,3]],tip:"A flat (horizontal) line means the robot's position isn't changing. It's stopped."},
+ {name:"Speed up",start:0,step:1,back:false,segs:[[1,4],[3,3]],tip:"A steeper line means a faster speed."},
+ {name:"Stop and go",start:0,step:1,back:false,segs:[[3,2],[0,4],[1,6]],tip:"Read where each piece starts and ends. How far did the robot go, and how long did it take?"},
+ {name:"Coming back",start:0,step:1,back:true,segs:[[2,6],[-3,4]],tip:"A line going down means the robot is moving backward. Use a negative velocity."},
+ {name:"Head start",start:8,step:1,back:true,segs:[[0,3],[-2,4],[3,4]],tip:"From now on, you set the starting position too. Where does the graph begin at 0 s?"},
+ {name:"Round trip",start:0,step:1,back:true,segs:[[4,3],[0,2],[-2,3],[1,6]],tip:"Four movements. Take them one at a time."},
+ {name:"Half speeds",start:0,step:.5,back:true,segs:[[2.5,4],[0,3],[-1.5,6]],tip:"Speeds can be decimals now. For example, 10 m in 4 s is 2.5 m/s."},
+ {name:"Tricky start",start:5,step:.5,back:true,segs:[[.5,6],[3,3],[-2.5,4]],tip:"Slow, fast, then back. Read the scale carefully."},
+ {name:"Grand challenge",start:0,step:.5,back:true,segs:[[5,3],[-1,5],[0,2],[2.5,2],[-4,3]],tip:"Five movements. You've got this!"},
+ {name:"Watch and copy",watch:true,start:0,step:1,back:true,segs:[[2,4],[0,2],[3,2]],tip:"No guide graph! Press Watch robot, time each movement and see how far it goes. Then rebuild it."},
+ {name:"Out and back",watch:true,start:4,step:1,back:true,segs:[[3,3],[0,3],[-2,4]],tip:"Where does the robot start? How far does it go each time, and how long does it take?"},
+ {name:"Busy robot",watch:true,start:10,step:1,back:true,segs:[[-2,3],[0,2],[4,3],[-3,2]],tip:"Four movements. Pause the watch to read the track and timer carefully."},
+ {name:"Master tracker",watch:true,start:2,step:.5,back:true,segs:[[1.5,4],[0,1],[-1,3],[3.5,2]],tip:"Decimal velocities are back. Slow it down to 1× if you need to."}
+];
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.abs(n%1)>1e-9?n.toFixed(1):String(Math.round(n));
+let best={};try{best=JSON.parse(localStorage.getItem('robotGraphStars')||'{}')}catch(e){}
+let li=0,level,user=[],targetPath,userPath=null,simT=0,playing=false,rate=2,last=0,results=null,hintSeg=-1,hintUsed=false,demo=false,paused=false,revealed=false,arc=null,dragging=false,grabOff=0,keys={},flashT=null,uStart=0,attempts=0,wheelAng=0,facing=1,lastPos=0,showPts=true;
+
+function randomLevel(){
+  for(let tries=0;tries<500;tries++){
+    const n=3+Math.floor(Math.random()*3),step=Math.random()<.5?1:.5;
+    let d=Math.random()<.5?0:2*Math.floor(Math.random()*5),T=0,segs=[],okk=true,prev=null;
+    for(let i=0;i<n;i++){
+      const t=1+Math.floor(Math.random()*5);
+      let v=Math.random()<.2?0:(Math.floor(Math.random()*(5/step))+1)*step*(Math.random()<.45?-1:1);
+      if(prev===v)v=v===0?2:0;
+      const nd=d+v*t;
+      if(nd<0||nd>DMAX||Math.abs(nd%.5)>1e-9){okk=false;break}
+      segs.push([v,t]);d=nd;T+=t;prev=v;
+    }
+    if(okk&&T<=20&&segs.some(s=>s[0]!==0))return{name:"Random graph",start:segs.length?(d-segs.reduce((a,s)=>a+s[0]*s[1],0)):0,step,back:true,segs,tip:"A brand-new graph every time. Read it carefully!"};
+  }
+  return LEVELS[6];
+}
+
+function arcadeLevel(){
+  for(let k=0;k<500;k++){
+    let d=2*Math.floor(Math.random()*6);const start=d,segs=[],n=3+Math.floor(Math.random()*3);let T=0,prev=null,ok=true;
+    for(let i=0;i<n;i++){
+      const t=2+Math.floor(Math.random()*3);let v=Math.floor(Math.random()*7)-3;if(v===prev)v=v===0?2:0;
+      const nd=d+v*t;if(nd<0||nd>DMAX){ok=false;break}
+      segs.push([v,t]);d=nd;T+=t;prev=v;
+    }
+    if(ok&&T<=16&&segs.some(s=>s[0]!==0))return{name:'Drag the robot',start,step:1,back:true,segs,tip:'Press Start. After 3, 2, 1, drag the robot along the track (or hold the ← → keys) so its graph follows the blue line.'};
+  }
+  return{...LEVELS[4]};
+}
+const saveBest=()=>{try{localStorage.setItem('robotGraphStars',JSON.stringify(best))}catch(e){}};
+
+function buildPath(start,segs){
+  const pts=[{t:0,d:start,seg:0}];let t=0,d=start,bonk=false;
+  segs.forEach((s,i)=>{
+    const dEnd=d+s.v*s.t;
+    if(dEnd>DMAX||dEnd<0){const w=dEnd>DMAX?DMAX:0;pts.push({t:t+(w-d)/s.v,d:w,seg:i});d=w;bonk=true}else d=dEnd;
+    t+=s.t;pts.push({t,d,seg:i});
+  });
+  return{pts,total:t,bonk};
+}
+function posAt(path,t){
+  const p=path.pts;
+  for(let i=1;i<p.length;i++){
+    if(t<=p[i].t||i===p.length-1){
+      const a=p[i-1],b=p[i],dt=b.t-a.t,f=dt>0?Math.min(1,Math.max(0,(t-a.t)/dt)):1;
+      return{d:a.d+(b.d-a.d)*f,v:dt>0?(b.d-a.d)/dt:0,seg:b.seg};
+    }
+  }
+  return{d:p[0].d,v:0,seg:0};
+}
+const userSegs=()=>user.map(u=>({v:u.v,t:u.time}));
+const startPos=()=>level.setStart?uStart:level.start;
+const activePath=()=>demo?targetPath:userPath;
+function merge(segs){const out=[];segs.forEach(s=>{if(s.t<=0)return;const l=out[out.length-1];if(l&&l.v===s.v)l.t+=s.t;else out.push({v:s.v,t:s.t})});return out}
+const targetSegs=()=>merge(level.segs.map(([v,t])=>({v,t})));
+
+/* ---------- levels nav ---------- */
+function renderNav(){
+  $('levels').innerHTML=LEVELS.map((L,i)=>`<button class="lvl${li===i?' on':''}" data-l="${i}" title="${L.name}">${L.watch?'C'+(i-9):i+1}<small>${'★'.repeat(best[i]||0)}</small></button>`).join('')
+   +`<button class="lvl${li==='RC'?' on':''}" data-l="RC" title="Random challenge">C?<small>rand</small></button>`
+   +`<button class="lvl${li==='R'?' on':''}" data-l="R" title="Random graph">?<small>rand</small></button>`
+   +`<button class="lvl arc${li==='A'?' on':''}" data-l="A" title="Arcade mode">Arcade<small>${best.A!=null?'best '+best.A:''}</small></button>`;
+}
+$('levels').addEventListener('click',e=>{const b=e.target.closest('.lvl');if(!b)return;const v=b.dataset.l;loadLevel(isNaN(+v)?v:+v)});
+
+function loadLevel(i){
+  stop();li=i;
+  level=i==='A'?{...arcadeLevel(),arcade:true}:i==='RC'?{...randomLevel(),watch:true,name:'Random challenge',tip:'A new hidden motion every time. Watch the robot, use the timer and the track, then rebuild it.'}:{...(i==='R'?randomLevel():LEVELS[i])};
+  level.setStart=!level.arcade&&(typeof i!=='number'||i>=5);
+  targetPath=buildPath(level.start,level.segs.map(([v,t])=>({v,t})));
+  user=[{v:1,time:1}];uStart=0;hintSeg=-1;hintUsed=false;
+  attempts=0;resetSim();
+  $('lvTitle').textContent=(typeof i!=='number'?(i==='A'?'Arcade: ':''):level.watch?'Challenge '+(i-9)+': ':'Level '+(i+1)+': ')+level.name;
+  revealed=false;const w=!!level.watch;
+  $('watch').style.display=w?'':'none';$('bigTimer').style.display=w||level.arcade?'':'none';
+  const A=!!level.arcade;$('hint').style.display=A?'none':'';$('rate').style.display=A?'none':'';$('play').textContent=A?'▶ Start':'▶ Play';$('track').classList.toggle('arcade',A);$('ptsToggle').style.display=w?'none':'';$('lgTarget').style.display=w?'none':'';$('watch').textContent='Watch robot';
+  $('lvTip').textContent=level.tip+(level.start&&!level.setStart?` The robot starts at ${fmt(level.start)} m.`:'');
+  renderNav();renderSegs();
+}
+function resetSim(){stop();demo=false;arc=null;dragging=false;clearTimeout(flashT);$('bigTimer').classList.remove('flash');$('btFlash').classList.remove('show');paused=false;if($('watch'))$('watch').textContent='Watch robot';simT=0;results=null;userPath=null;lastPos=startPos();facing=1;$('msg').textContent='';$('msg').className='';updateReadout();draw()}
+
+/* ---------- segment controls ---------- */
+function renderSegs(){
+  if(level.arcade){
+    $('segs').innerHTML=`<div class="card arcCard"><h3>Arcade mode</h3>
+      <p>Grab the robot and move it so your orange graph traces the blue one. Moving right makes the graph go up; standing still keeps it flat.</p>
+      <div class="arcScore"><b id="arcScore">–</b><span>match score</span></div>
+      <div class="meter"><i id="arcBar"></i></div>
+      <p id="arcBest">${best.A!=null?'Best score: '+best.A:'No best score yet.'}</p>
+      <button class="addBtn" data-act="newA">New graph</button></div>`;
+    return;
+  }
+  const minV=level.back?-6:0;
+  let html=level.setStart?`<div class="card seg"><div class="row st"><span class="num" title="Start">S</span>
+    <div class="field"><label>Starting position</label><div class="stepper"><button data-act="p-" aria-label="Move start back" ${uStart<=0?'disabled':''}>−</button><output>${uStart} <small>m</small></output><button data-act="p+" aria-label="Move start forward" ${uStart>=DMAX?'disabled':''}>+</button></div></div></div></div>`:'';
+  html+=user.map((u,i)=>{
+    const dir=u.v>0?['','→','forward']:u.v<0?['back','←','backward']:['stop','■','stopped'];
+    return `<div class="card seg" data-i="${i}">
+      <div class="row">
+        <span class="num" title="Movement ${i+1}">${i+1}</span>
+        <div class="field"><label>Velocity</label><div class="stepper"><button data-act="s-" aria-label="Decrease velocity" ${u.v<=minV?'disabled':''}>−</button><output>${u.v<0?'−':''}${fmt(Math.abs(u.v))} <small>m/s</small></output><button data-act="s+" aria-label="Increase velocity" ${u.v>=6?'disabled':''}>+</button></div></div>
+        <div class="field"><label>Time</label><div class="stepper"><button data-act="t-" aria-label="Less time" ${u.time<=1?'disabled':''}>−</button><output>${u.time} <small>s</small></output><button data-act="t+" aria-label="More time" ${u.time>=10?'disabled':''}>+</button></div></div>
+        <div class="dir ${dir[0]}" aria-label="Direction: ${dir[2]}"><b>${dir[1]}</b><span>${dir[2]}</span></div>
+        <button class="delBtn" data-act="del" title="Remove movement ${i+1}" aria-label="Remove movement ${i+1}" ${user.length<=1?'disabled':''}>×</button>
+      </div>
+    </div>`}).join('');
+  html+=`<button class="addBtn" data-act="add" ${user.length>=8?'disabled':''}>+ Add movement</button>`;
+  $('segs').innerHTML=html;
+}
+$('segs').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||playing||b.disabled)return;
+  const act=b.dataset.act,st=level.step;
+  if(act==='newA'){loadLevel('A');return}
+  if(act==='add'){user.push({v:1,time:1})}
+  else if(act==='p+')uStart=Math.min(DMAX,uStart+1);
+  else if(act==='p-')uStart=Math.max(0,uStart-1);
+  else{
+    const i=+b.closest('.seg').dataset.i,u=user[i];
+    if(act==='del')user.splice(i,1);
+    if(act==='s+')u.v=Math.min(6,u.v+st);
+    if(act==='s-')u.v=Math.max(level.back?-6:0,u.v-st);
+    if(act==='t+')u.time=Math.min(10,u.time+1);
+    if(act==='t-')u.time=Math.max(1,u.time-1);
+  }
+  resetSim();
+  renderSegs();draw();
+  if(act==='add'){const sg=$('segs');sg.scrollTop=sg.scrollHeight}
+});
+
+/* ---------- canvases ---------- */
+function setup(c){
+  const o={c,ctx:c.getContext('2d'),w:0,h:0};
+  const ro=new ResizeObserver(()=>{const r=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1;o.w=r.width;o.h=r.height;c.width=Math.round(r.width*dpr);c.height=Math.round(r.height*dpr);o.ctx.setTransform(dpr,0,0,dpr,0,0);draw()});
+  ro.observe(c);return o;
+}
+const TR=setup($('track')),GR=setup($('graph'));
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+let cssCache={};
+const css=n=>{if(!cssCache[n]){probe.style.color=`var(${n})`;cssCache[n]=getComputedStyle(probe).color}return cssCache[n]};
+function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
+
+function drawTrack(){
+  const {ctx,w,h}=TR;if(!w)return;
+  ctx.clearRect(0,0,w,h);
+  const ink=css('--ink'),muted=css('--muted'),pad=Math.max(26,w*.04),gy=h-34,X=m=>pad+m/DMAX*(w-2*pad);
+  // ground
+  ctx.fillStyle=css('--soft');ctx.fillRect(pad-10,gy,w-2*pad+20,10);
+  ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(pad-10,gy);ctx.lineTo(w-pad+10,gy);ctx.stroke();
+  // walls
+  ctx.fillStyle=muted;ctx.fillRect(pad-16,gy-36,6,46);ctx.fillRect(w-pad+10,gy-36,6,46);
+  ctx.font='700 12px Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='top';
+  for(let m=0;m<=DMAX;m++){
+    const x=X(m);ctx.strokeStyle=m%5===0?ink:muted;ctx.lineWidth=m%5===0?2:1;
+    ctx.beginPath();ctx.moveTo(x,gy);ctx.lineTo(x,gy+(m%5===0?12:7));ctx.stroke();
+    if(m%2===0||w>900){ctx.fillStyle=m%5===0?ink:muted;ctx.fillText(m+(m===DMAX?' m':''),x,gy+13)}
+  }
+  // start flag
+  const sx=X(demo?level.start:startPos());ctx.strokeStyle=css('--good');ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(sx,gy);ctx.lineTo(sx,gy-30);ctx.stroke();
+  ctx.fillStyle=css('--good');ctx.beginPath();ctx.moveTo(sx,gy-30);ctx.lineTo(sx+14,gy-25);ctx.lineTo(sx,gy-20);ctx.fill();
+  // robot
+  const ap=activePath(),cur=ap?posAt(ap,simT):{d:startPos(),v:0};
+  if(level.arcade&&arc){cur.d=arc.pos;cur.v=dragging||keys.ArrowLeft||keys.ArrowRight?1:0}
+  const s=Math.min(h*.45,64),x=X(cur.d),moving=playing&&cur.v!==0;
+  const bob=moving?Math.sin(simT*18)*1.2:0;
+  drawRobot(ctx,x,gy,s,bob,moving,demo?css('--good'):css('--blue'));
+  ctx.fillStyle=ink;ctx.font='800 13px Nunito,sans-serif';ctx.textBaseline='bottom';
+  ctx.fillText(fmt(Math.round(cur.d*10)/10)+' m',x,gy-s*1.32-4+bob);
+  if(level.arcade&&arc&&arc.state==='count'){
+    const n=3-Math.floor((performance.now()-arc.t0)/1000);
+    ctx.font='600 64px Fredoka,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    labelBox(ctx,String(Math.max(1,n)),w/2,h/2-12,css('--orange'));
+  }
+}
+function drawRobot(ctx,x,gy,s,bob,moving,blue){
+  const ink='#18233a',wr=s*.16;
+  ctx.save();ctx.translate(x,gy);
+  // shadow
+  ctx.fillStyle='#0000001f';ctx.beginPath();ctx.ellipse(0,-1,s*.5,4,0,0,Math.PI*2);ctx.fill();
+  ctx.translate(0,bob);
+  // body
+  const bw=s*.9,bh=s*.5,by=-wr*1.5-bh;
+  ctx.fillStyle=blue;rr(ctx,-bw/2,by,bw,bh,8);ctx.fill();
+  ctx.fillStyle='#ffffff40';rr(ctx,-bw/2+5,by+4,bw-10,6,3);ctx.fill();
+  ctx.fillStyle='#ffffffd0';rr(ctx,-bw*.2,by+bh*.38,bw*.4,bh*.36,4);ctx.fill();
+  ctx.fillStyle=moving?'#ea580c':'#16803c';ctx.beginPath();ctx.arc(-bw*.08,by+bh*.56,3,0,7);ctx.fill();
+  ctx.fillStyle='#f5a623';ctx.beginPath();ctx.arc(bw*.08,by+bh*.56,3,0,7);ctx.fill();
+  // head
+  const hw=s*.62,hh=s*.38,hy=by-hh-3;
+  ctx.fillStyle=blue;rr(ctx,-hw/2,hy,hw,hh,9);ctx.fill();
+  ctx.fillStyle='#dbe7ff';rr(ctx,-hw/2+5,hy+5,hw-10,hh-10,6);ctx.fill();
+  const look=facing*hw*.08;
+  ctx.fillStyle=ink;[-1,1].forEach(k=>{ctx.beginPath();ctx.arc(k*hw*.18+look,hy+hh/2,s*.05,0,7);ctx.fill()});
+  ctx.fillStyle=ink;ctx.fillRect(-2,hy+hh,4,3);
+  // antenna
+  ctx.strokeStyle=ink;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(0,hy);ctx.lineTo(0,hy-s*.16);ctx.stroke();
+  ctx.fillStyle=moving&&Math.floor(simT*4)%2?'#ffd04d':'#ea580c';ctx.beginPath();ctx.arc(0,hy-s*.18,s*.06,0,7);ctx.fill();
+  ctx.restore();
+  // wheels (not bobbing)
+  [-1,1].forEach(k=>{
+    const cx=x+k*bw*.3,cy=gy-wr;
+    ctx.fillStyle=ink;ctx.beginPath();ctx.arc(cx,cy,wr,0,7);ctx.fill();
+    ctx.strokeStyle='#c9d3e6';ctx.lineWidth=2;
+    for(let j=0;j<3;j++){const a=wheelAng+j*Math.PI/3;ctx.beginPath();ctx.moveTo(cx-Math.cos(a)*wr*.7,cy-Math.sin(a)*wr*.7);ctx.lineTo(cx+Math.cos(a)*wr*.7,cy+Math.sin(a)*wr*.7);ctx.stroke()}
+  });
+  // position pointer
+  ctx.fillStyle=css('--orange');ctx.beginPath();ctx.moveTo(x,gy+1);ctx.lineTo(x-6,gy+9);ctx.lineTo(x+6,gy+9);ctx.fill();
+}
+
+function drawGraph(){
+  const {ctx,w,h}=GR;if(!w)return;
+  ctx.clearRect(0,0,w,h);
+  const ink=css('--ink'),muted=css('--muted'),L=60,R=22,T=50,B=50;
+  const uTot=userSegs().reduce((a,s)=>a+s.t,0);
+  const tmax=Math.max(10,Math.ceil(Math.max(targetPath.total,userPath||results?uTot:0)/2)*2);
+  const X=t=>L+t/tmax*(w-L-R),Y=d=>h-B-d/DMAX*(h-T-B);
+  // grid (medium weight so it shows on a projector/print)
+  for(let t=0;t<=tmax;t++){ctx.strokeStyle=t%5===0?css('--grid2'):css('--grid');ctx.lineWidth=t%5===0?1.6:1;ctx.beginPath();ctx.moveTo(X(t),Y(0));ctx.lineTo(X(t),Y(DMAX));ctx.stroke()}
+  for(let d=0;d<=DMAX;d++){ctx.strokeStyle=d%5===0?css('--grid2'):css('--grid');ctx.lineWidth=d%5===0?1.6:1;ctx.beginPath();ctx.moveTo(X(0),Y(d));ctx.lineTo(X(tmax),Y(d));ctx.stroke()}
+  ctx.strokeStyle=ink;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(X(0),Y(DMAX));ctx.lineTo(X(0),Y(0));ctx.lineTo(X(tmax),Y(0));ctx.stroke();
+  ctx.fillStyle=ink;ctx.font='700 13px Nunito,sans-serif';
+  ctx.textAlign='center';ctx.textBaseline='top';
+  const tStep=(w-L-R)/tmax<22?2:1;
+  for(let t=0;t<=tmax;t+=tStep)ctx.fillText(t,X(t),Y(0)+6);
+  ctx.textAlign='right';ctx.textBaseline='middle';
+  const dStep=(h-T-B)/DMAX<14?4:2;
+  for(let d=0;d<=DMAX;d+=dStep)ctx.fillText(d,X(0)-8,Y(d));
+  ctx.font='800 14px Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';
+  ctx.fillText('Time (s)',X(tmax/2),h-6);
+  ctx.save();ctx.translate(16,Y(DMAX/2));ctx.rotate(-Math.PI/2);ctx.textBaseline='middle';ctx.fillText('Displacement (m)',0,0);ctx.restore();
+  // target line
+  const tp=targetPath.pts,tg=css('--target'),hide=level.watch&&!revealed;
+  if(!hide){ctx.save();ctx.globalAlpha=.32;ctx.strokeStyle=tg;ctx.lineWidth=11;ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.beginPath();tp.forEach((p,i)=>i?ctx.lineTo(X(p.t),Y(p.d)):ctx.moveTo(X(p.t),Y(p.d)));ctx.stroke();ctx.restore();}
+  // hint triangle
+  if(hintSeg>=0&&!hide){
+    const a=tp[hintSeg],b=tp[hintSeg+1],o=css('--orange');
+    ctx.save();ctx.strokeStyle=o;ctx.lineWidth=2.5;ctx.setLineDash([7,5]);
+    ctx.beginPath();ctx.moveTo(X(a.t),Y(a.d));ctx.lineTo(X(b.t),Y(a.d));ctx.lineTo(X(b.t),Y(b.d));ctx.stroke();ctx.restore();
+    ctx.font='800 14px Nunito,sans-serif';ctx.fillStyle=o;
+    const below=b.d>=a.d;
+    ctx.textAlign='center';ctx.textBaseline=below?'top':'bottom';
+    labelBox(ctx,`run = ${fmt(b.t-a.t)} s`,(X(a.t)+X(b.t))/2,Y(a.d)+(below?6:-6),o);
+    if(b.d!==a.d){ctx.textAlign='left';ctx.textBaseline='middle';labelBox(ctx,`rise = ${b.d>a.d?'+':'−'}${fmt(Math.abs(b.d-a.d))} m`,X(b.t)+8,(Y(a.d)+Y(b.d))/2,o)}
+  }
+  // corner points
+  if(showPts&&!hide){
+    tp.forEach((p,i)=>{
+      ctx.fillStyle=tg;ctx.beginPath();ctx.arc(X(p.t),Y(p.d),5,0,7);ctx.fill();
+      ctx.font='700 12px Nunito,sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
+      const lx=Math.min(X(p.t)+7,w-R-46);
+      labelBox(ctx,`(${fmt(p.t)}, ${fmt(p.d)})`,lx,Y(p.d)+6,ink);
+    });
+  }
+  // user path
+  if(level.arcade&&arc){
+    const o=css('--orange'),sm=arc.samples;
+    if(arc.state!=='count'){ctx.save();ctx.strokeStyle=muted;ctx.lineWidth=1.5;ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(X(simT),Y(0));ctx.lineTo(X(simT),Y(DMAX));ctx.stroke();ctx.restore()}
+    ctx.strokeStyle=o;ctx.lineWidth=4;ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.beginPath();sm.forEach((p,k)=>k?ctx.lineTo(X(p.t),Y(p.d)):ctx.moveTo(X(p.t),Y(p.d)));ctx.stroke();
+    ctx.fillStyle=o;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(X(simT),Y(arc.pos),7,0,7);ctx.fill();ctx.stroke();
+  }else if(userPath&&!demo){
+    const up=userPath.pts,o=css('--orange');
+    ctx.lineWidth=4;ctx.lineCap='round';ctx.lineJoin='round';
+    for(let i=1;i<up.length;i++){
+      const a=up[i-1];if(a.t>=simT)break;
+      const b=up[i],bt=Math.min(b.t,simT),bp=posAt(userPath,bt);
+      ctx.strokeStyle=o;
+      ctx.beginPath();ctx.moveTo(X(a.t),Y(a.d));ctx.lineTo(X(bt),Y(bp.d));ctx.stroke();
+    }
+    // label each of the student's movements as it is drawn
+    let t0=0;
+    userSegs().forEach((sg,j)=>{
+      if(simT>t0&&sg.t>0){
+        const t1=Math.min(t0+sg.t,simT),tm=(t0+t1)/2,pm=posAt(userPath,tm);
+        const pa=posAt(userPath,t0),pb=posAt(userPath,t1);
+        let nx=-(Y(pb.d)-Y(pa.d)),ny=X(t1)-X(t0);const len=Math.hypot(nx,ny)||1;nx/=len;ny/=len;if(ny>0){nx=-nx;ny=-ny}
+        const bx=X(tm)+nx*20,by=Y(pm.d)+ny*20;
+        ctx.fillStyle=o;ctx.strokeStyle=css('--panel');ctx.lineWidth=2;ctx.beginPath();ctx.arc(bx,by,11,0,7);ctx.fill();ctx.stroke();
+        ctx.fillStyle='#fff';ctx.font='800 12px Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(j+1,bx,by+1);
+      }
+      t0+=sg.t;
+    });
+    const c=posAt(userPath,simT);
+    ctx.fillStyle=o;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(X(simT),Y(c.d),7,0,7);ctx.fill();ctx.stroke();
+  }else if(!demo){
+    ctx.fillStyle=css('--orange');ctx.beginPath();ctx.arc(X(0),Y(startPos()),6,0,7);ctx.fill();
+  }
+  if(hide&&!(userPath&&!demo)){
+    ctx.fillStyle=muted;ctx.font='700 16px Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    labelBox(ctx,demo?'Watch the robot. Your graph appears here when you press Play.':'No guide graph in challenge levels. Watch the robot, then build its motion.',X(tmax/2),Y(DMAX*.55),muted);
+  }
+}
+function labelBox(ctx,txt,x,y,col){
+  const m=ctx.measureText(txt),wd=m.width+8,hh=18;
+  let bx=ctx.textAlign==='center'?x-wd/2:ctx.textAlign==='right'?x-wd:x-4;
+  let by=ctx.textBaseline==='top'?y-2:ctx.textBaseline==='bottom'?y-hh+2:y-hh/2;
+  ctx.save();ctx.fillStyle=css('--panel');ctx.globalAlpha=.88;ctx.fillRect(bx,by,wd,hh);ctx.restore();
+  ctx.fillStyle=col;ctx.fillText(txt,x,y);
+}
+function draw(){if(level){drawTrack();drawGraph()}}
+
+/* ---------- play ---------- */
+function updateReadout(){
+  const ap=activePath(),c=ap?posAt(ap,simT):{d:startPos(),v:0};
+  if(level.arcade&&arc){c.d=arc.pos;const sm=arc.samples;let a=sm[0];for(const p of sm){if(p.t>=simT-.5){a=p;break}}c.v=simT-a.t>.05?(arc.pos-a.d)/(simT-a.t):0}
+  const v=playing||simT>0?c.v:0;
+  $('roT').textContent=simT.toFixed(1)+' s';$('btT').textContent=simT.toFixed(1)+' s';
+  $('roD').textContent=c.d.toFixed(1)+' m';
+  $('roV').textContent=demo?'? m/s':(Math.abs(v)<.05?'0':(v>0?'+':'−')+fmt(Math.round(Math.abs(v)*10)/10))+' m/s';
+}
+function play(){
+  if(level.arcade){if(playing&&arc){resetSim();$('msg').textContent='Run stopped. Press Start to try again.';$('msg').className=''}else if(!playing)arcadeStart();return}
+  if(playing)return;
+  if(!userPath||simT>=userPath.total){resetSim();userPath=buildPath(startPos(),userSegs());lastPos=startPos()}
+  hintSeg=-1;playing=true;results=null;
+  $('play').disabled=true;$('msg').textContent='Robot is moving…';$('msg').className='';
+  last=performance.now();requestAnimationFrame(frame);
+}
+function stop(){playing=false;$('play').disabled=false;if(level&&level.arcade)$('play').textContent='▶ Start'}
+function frame(ts){
+  if(!playing)return;
+  const dt=Math.min(.1,(ts-last)/1000);last=ts;
+  const ap=activePath(),prevT=simT;
+  simT=Math.min(simT+dt*rate,ap.total);
+  if(demo)ap.pts.forEach((p,k)=>{if(k>0&&p.t>prevT&&p.t<=simT)flashTime(p.t,k===ap.pts.length-1)});
+  const c=posAt(ap,simT),dp=c.d-lastPos;
+  if(Math.abs(dp)>1e-9){facing=Math.sign(dp);const s=Math.min(TR.h*.45,64),pxPerM=(TR.w-2*Math.max(26,TR.w*.04))/DMAX;wheelAng+=dp*pxPerM/(s*.16)}
+  lastPos=c.d;updateReadout();draw();
+  if(simT>=ap.total){stop();if(demo){$('watch').textContent='Watch again';$('msg').textContent='Watch again as many times as you like, or build your movements and press Play.';$('msg').className=''}else check()}else requestAnimationFrame(frame);
+}
+function check(){
+  attempts++;results=true;
+  const mU=merge(userSegs()),mT=targetSegs();
+  const ok=!userPath.bonk&&startPos()===level.start&&mU.length===mT.length&&mU.every((s,i)=>s.v===mT[i].v&&s.t===mT[i].t);
+  draw();
+  if(ok){
+    let stars=attempts===1?3:attempts<=3?2:1;if(hintUsed)stars=Math.min(stars,2);
+    if(level.watch){revealed=true;draw()}
+    $('msg').textContent='Perfect match!';$('msg').className='ok';$('winTitle').textContent='Perfect match!';$('winStay').textContent='Stay here';
+    if(typeof li==='number'){best[li]=Math.max(best[li]||0,stars);saveBest();renderNav()}
+    $('winStars').innerHTML='★'.repeat(stars)+`<span class="off">${'★'.repeat(3-stars)}</span>`;
+    $('winText').textContent=`You matched the graph in ${attempts} ${attempts===1?'try':'tries'}${hintUsed?' with a hint':''}.`+(stars<3?' Match it on the first try with no hints for 3 stars.':'');
+    $('winNext').textContent=li==='RC'?'New random challenge →':li==='R'?'New random graph →':li===LEVELS.length-1?'Try a random graph →':'Next level →';
+    setTimeout(()=>{$('win').hidden=false;$('winNext').focus()},500);
+  }else{
+    $('msg').textContent='Not a match yet. Compare your orange graph with the blue one and try again.';
+    $('msg').className='bad';
+  }
+}
+function flashTime(t,end){
+  const bt=$('bigTimer'),f=$('btFlash');
+  bt.classList.add('flash');f.textContent=(end?'finished at ':'change at ')+fmt(t)+' s';f.classList.add('show');
+  clearTimeout(flashT);flashT=setTimeout(()=>{bt.classList.remove('flash');f.classList.remove('show')},1600);
+}
+function arcadeStart(){
+  resetSim();
+  arc={state:'count',t0:performance.now(),pos:level.start,samples:[{t:0,d:level.start}],err:0};
+  playing=true;$('play').textContent='■ Stop';$('msg').textContent='Get ready! You can press and hold on the robot now.';$('msg').className='';
+  updateArcScore();requestAnimationFrame(arcFrame);
+}
+function arcFrame(ts){
+  if(!playing||!arc)return;
+  if(arc.state==='count'){
+    if(ts-arc.t0>=3000){arc.state='run';last=ts;$('msg').textContent='Go! Follow the blue line.'}
+    draw();requestAnimationFrame(arcFrame);return;
+  }
+  const dt=Math.min(.1,(ts-last)/1000);last=ts;
+  if(dragging&&arc.aim!=null){const diff=arc.aim-arc.pos,mx=12*dt;arc.pos+=Math.max(-mx,Math.min(mx,diff))}
+  const kd=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);
+  if(kd)arc.pos=Math.max(0,Math.min(DMAX,arc.pos+kd*3*dt));
+  const prev=arc.samples[arc.samples.length-1].d;
+  simT=Math.min(simT+dt,targetPath.total);
+  arc.err+=Math.abs(arc.pos-posAt(targetPath,simT).d)*dt;
+  arc.samples.push({t:simT,d:arc.pos});
+  const dp=arc.pos-prev;
+  if(Math.abs(dp)>1e-6){facing=Math.sign(dp);const s=Math.min(TR.h*.45,64),pxPerM=(TR.w-2*Math.max(26,TR.w*.04))/DMAX;wheelAng+=dp*pxPerM/(s*.16)}
+  updateReadout();updateArcScore();draw();
+  if(simT>=targetPath.total)arcadeEnd();else requestAnimationFrame(arcFrame);
+}
+const arcScore=()=>arc&&simT>0?Math.max(0,Math.round(100*(1-arc.err/simT/4))):null;
+function updateArcScore(){const e=$('arcScore');if(!e)return;const sc=arcScore();e.textContent=sc==null?'–':sc;$('arcBar').style.width=(sc||0)+'%'}
+function arcadeEnd(){
+  arc.state='done';dragging=false;stop();
+  const sc=arcScore(),stars=sc>=90?3:sc>=75?2:sc>=50?1:0,nb=best.A==null||sc>best.A;
+  if(nb){best.A=sc;saveBest()}
+  renderNav();$('arcBest').textContent='Best score: '+best.A;
+  $('msg').textContent=`Time's up! Match score: ${sc} out of 100.`;$('msg').className=sc>=75?'ok':'bad';
+  $('winTitle').textContent=`Match score: ${sc}`;
+  $('winStars').innerHTML='★'.repeat(stars)+`<span class="off">${'★'.repeat(3-stars)}</span>`;
+  $('winText').textContent=(sc>=90?'Amazing tracking!':sc>=75?'Great match!':sc>=50?'Not bad. Keep practising!':'Keep trying. Think about the slope of each piece.')+(nb?' New best score!':` Your best is ${best.A}.`)+' The score is based on how far your robot was from the blue line, on average.';
+  $('winNext').textContent='New graph →';$('winStay').textContent='Try again';
+  setTimeout(()=>{$('win').hidden=false;$('winNext').focus()},600);
+}
+const trk=$('track');
+function ptrM(e){const r=trk.getBoundingClientRect(),pad=Math.max(26,r.width*.04);return(e.clientX-r.left-pad)/(r.width-2*pad)*DMAX}
+const clampM=m=>Math.max(0,Math.min(DMAX,m));
+trk.addEventListener('pointerdown',e=>{
+  if(!level.arcade||!arc||arc.state==='done')return;
+  const m=ptrM(e),r=trk.getBoundingClientRect(),tol=Math.max(3,80/((r.width-2*Math.max(26,r.width*.04))/DMAX));
+  // close to the robot: grab it where you clicked; anywhere else: the robot glides to the pointer
+  grabOff=Math.abs(m-arc.pos)<=tol?arc.pos-m:0;
+  dragging=true;arc.aim=clampM(m+grabOff);
+  try{trk.setPointerCapture(e.pointerId)}catch(_){}
+  e.preventDefault();
+});
+window.addEventListener('pointermove',e=>{if(dragging&&arc)arc.aim=clampM(ptrM(e)+grabOff)});
+['pointerup','pointercancel','blur'].forEach(t=>window.addEventListener(t,()=>{dragging=false}));
+document.addEventListener('keyup',e=>{if(e.key in keys)keys[e.key]=false});
+function watch(){
+  if(playing&&!demo)return;
+  if(playing&&demo){stop();paused=true;$('watch').textContent='Resume';return}
+  if(demo&&paused){paused=false;playing=true;$('play').disabled=true;$('watch').textContent='Pause';last=performance.now();requestAnimationFrame(frame);return}
+  resetSim();demo=true;playing=true;lastPos=level.start;facing=1;hintSeg=-1;
+  $('play').disabled=true;$('watch').textContent='Pause';$('msg').textContent='Watching the challenge robot…';$('msg').className='';
+  last=performance.now();updateReadout();requestAnimationFrame(frame);
+}
+function hint(){
+  if(playing)return;
+  hintUsed=true;hintSeg=-1;
+  const mU=merge(userSegs()),mT=targetSegs();let txt;
+  if(startPos()!==level.start)txt=level.watch?'Hint: watch where the robot starts. Your starting position is off.':'Hint: check your starting position. Where is the graph at 0 s?';
+  else if(level.watch){
+    const k=mT.findIndex((s,i)=>!mU[i]||mU[i].v!==s.v||mU[i].t!==s.t);
+    if(k===-1)txt=mU.length>mT.length?'Hint: your robot keeps moving after the challenge robot is done.':'Hint: this looks right. Press Play!';
+    else{const t0=mT.slice(0,k).reduce((a,s)=>a+s.t,0);txt=`Hint: watch the robot closely starting at ${fmt(t0)} s. Something in your movements doesn't match from there.`}
+  }
+  else{
+    const k=mT.findIndex((s,i)=>!mU[i]||mU[i].v!==s.v||mU[i].t!==s.t);
+    if(k===-1)txt=mU.length>mT.length?'Hint: your robot keeps moving after the blue graph ends.':'Hint: this looks right. Press Play!';
+    else{hintSeg=k;txt='Hint: look at the highlighted piece of the graph. Velocity = rise ÷ run, and down-sloping lines are negative.'}
+  }
+  $('msg').textContent=txt;$('msg').className='hint';draw();
+}
+$('play').onclick=play;
+$('hint').onclick=hint;
+$('watch').onclick=watch;
+$('reset').onclick=()=>{resetSim();renderSegs()};
+$('rate').onclick=()=>{rate=rate===2?1:rate===1?4:2;$('rate').textContent=rate+'×'};
+$('showPts').onchange=e=>{showPts=e.target.checked;draw()};
+$('help').onclick=()=>{$('intro').hidden=false;$('introGo').focus()};
+$('introGo').onclick=()=>$('intro').hidden=true;
+$('winStay').onclick=()=>$('win').hidden=true;
+$('winNext').onclick=()=>{$('win').hidden=true;loadLevel(li==='A'||li==='RC'?li:li==='R'||li===LEVELS.length-1?'R':li+1)};
+document.addEventListener('keydown',e=>{
+  if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&level.arcade){keys[e.key]=true;e.preventDefault();return}
+  if(e.key==='Escape'){$('intro').hidden=true;$('win').hidden=true}
+  if(e.code==='Space'&&!e.target.closest('button')&&$('intro').hidden&&$('win').hidden){e.preventDefault();play()}
+});
+const recolor=()=>{cssCache={};draw()};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',recolor);
+new MutationObserver(recolor).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+if(document.fonts)document.fonts.ready.then(draw);
+loadLevel(0);
+}
+</script>
+<script src="/zhome.js"></script>
+</body>
+</html>

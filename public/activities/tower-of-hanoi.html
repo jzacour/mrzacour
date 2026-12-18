@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tower of Hanoi</title>
+<meta name="claude:search" content="A playable Tower of Hanoi puzzle: move a stack of coloured wooden discs from the left peg to the right peg, one at a time, never placing a larger disc on a smaller one. Drag or tap discs, choose 3 to 8 discs, undo, get a hint, or watch it solve itself. Counts moves against the minimum and keeps a best score. Also called Tower of Brahma or Lucas' Tower.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful classroom toy, warm and tactile
+   IDEA: a wooden peg puzzle sitting on a plum felt stage
+   PICTURE: the board itself — maple base, three pegs, glossy toy-coloured discs
+   COLOUR and TYPE: plum stage, maple wood, marigold accent; Fredoka + Nunito
+   LAYOUT: modest title, big board, stats strip, controls row; stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#fbeee4,#1a0c14);--ink:light-dark(#2b1320,#f7e9ef);--soft:light-dark(#7a5566,#c9a9b8);--stage:light-dark(#4a1a2e,#2c0f1d);--stage2:light-dark(#65243f,#43172c);--wood:#d9a066;--wood2:#a86b38;--acc:#ffb81c;--card:light-dark(#fff,#2a1520);--line:light-dark(#ecd6c8,#3d2230)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:Fredoka,Nunito,sans-serif}
+button,select{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(16px,3vw,36px) max(4vw,14px) 40px}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 20px;margin-bottom:14px}
+h1{margin:0;font-size:clamp(32px,5vw,46px);line-height:1.05;font-weight:700;text-wrap:balance}
+.sub{margin:4px 0 0;color:var(--soft);max-width:60ch}
+</style>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Tower of Hanoi</h1>
+    <p class="sub">Move the whole stack to the right-hand peg. One disc at a time, and never a bigger disc on a smaller one.</p>
+  </div>
+</header>
+
+<style>
+.stage{position:relative;background:radial-gradient(120% 90% at 50% 0%,var(--stage2),var(--stage));border-radius:22px;box-shadow:0 18px 40px -18px #0008,inset 0 1px 0 #ffffff1a;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.board{position:relative;height:clamp(300px,52vw,440px)}
+.peg{position:absolute;top:0;bottom:0;cursor:pointer;border-radius:16px;transition:background .2s}
+.peg:hover{background:#ffffff08}
+.peg.target::after{content:"Goal";position:absolute;top:12px;left:50%;transform:translateX(-50%);font:600 13px Nunito,sans-serif;color:var(--acc);background:#0004;padding:2px 10px;border-radius:99px}
+.peg.ok{background:#ffffff10}
+.rod{position:absolute;left:50%;width:14px;margin-left:-7px;border-radius:8px 8px 0 0;background:linear-gradient(90deg,var(--wood2),var(--wood) 40%,#f0c493 55%,var(--wood2));pointer-events:none}
+.base{position:absolute;left:3%;right:3%;height:26px;border-radius:10px;background:linear-gradient(180deg,#f0c493,var(--wood) 30%,var(--wood2));box-shadow:0 10px 18px -6px #0009;pointer-events:none}
+.base::after{content:"";position:absolute;inset:auto 2% -10px;height:10px;background:#0003;filter:blur(6px);border-radius:50%}
+.disc{position:absolute;left:0;top:0;border-radius:99px;pointer-events:none;will-change:transform;transition:transform .22s cubic-bezier(.3,.7,.3,1);box-shadow:inset 0 -5px 0 #0003,inset 0 3px 0 #ffffff59,0 3px 4px #0005;display:grid;place-items:center;font:700 13px Fredoka,sans-serif;color:#fff8;}
+.disc.drag{transition:none;z-index:5}
+.disc.lift{z-index:4;box-shadow:inset 0 -5px 0 #0003,inset 0 3px 0 #ffffff59,0 14px 16px -4px #0007}
+.disc.shake{animation:shake .35s}
+@keyframes shake{25%{translate:-8px}50%{translate:7px}75%{translate:-4px}}
+.toast{position:absolute;left:50%;top:44px;transform:translate(-50%,-8px);opacity:0;background:#000b;color:#fff;padding:6px 14px;border-radius:99px;font-size:14px;font-weight:600;transition:.2s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.win{position:absolute;inset:0;display:none;place-items:center;background:#1a0a12b0;backdrop-filter:blur(2px);z-index:10}
+.win.on{display:grid}
+.win .box{background:var(--card);color:var(--ink);border-radius:20px;padding:24px 28px;text-align:center;max-width:min(92%,380px);box-shadow:0 20px 40px #0006}
+.win h2{margin:0 0 6px;font-size:32px;line-height:1.05}
+.win p{margin:0 0 16px;color:var(--soft)}
+.conf{position:absolute;width:9px;height:14px;top:-20px;border-radius:2px;animation:fall linear forwards;z-index:11;pointer-events:none}
+@keyframes fall{to{transform:translateY(520px) rotate(720deg);opacity:.2}}
+</style>
+<div class="stage" id="stage">
+  <div class="board" id="board"></div>
+  <div class="toast" id="toast"></div>
+  <div class="win" id="win"><div class="box"><h2 id="winT">Solved!</h2><p id="winP"></p><button class="btn pri" id="again">Play again</button> <button class="btn" id="more">Add a disc</button></div></div>
+</div>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.stat b{display:block;font-size:13px;font-weight:600;color:var(--soft)}
+.num{font-size:28px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.num small{font-size:15px;color:var(--soft);font-weight:500}
+.bar{height:6px;border-radius:9px;background:var(--line);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;cursor:pointer}
+.btn:hover{border-color:var(--soft)}
+.btn.pri{background:var(--stage);color:#fff;border-color:transparent}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,select:focus-visible,.peg:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.grp{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 6px 0 14px;min-height:44px}
+.grp label{font-weight:700;font-size:15px}
+select{font-size:16px;border:0;background:transparent;color:var(--ink);min-height:40px;padding:0 6px;font-weight:700;cursor:pointer}
+select option{background:var(--card);color:var(--ink)}
+.spacer{flex:1}
+.help{margin-top:18px;color:var(--soft);font-size:15px}
+.help kbd{font:600 13px Nunito,sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:0 6px;background:var(--card);color:var(--ink)}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.spacer{display:none}.ctrl .btn{flex:1 1 auto}.peg.target::after{top:8px}}
+</style>
+<div class="stats">
+  <div class="stat"><b>Moves</b><div class="num" id="sMoves">0</div><div class="bar"><i id="sBar"></i></div></div>
+  <div class="stat"><b>Fewest possible</b><div class="num" id="sMin">7</div></div>
+  <div class="stat"><b>Time</b><div class="num" id="sTime">0:00</div></div>
+  <div class="stat"><b>Your best</b><div class="num" id="sBest">—</div></div>
+</div>
+<div class="ctrl">
+  <div class="grp"><label for="nSel">Discs</label>
+    <select id="nSel"><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
+  <button class="btn" id="undo">Undo</button>
+  <button class="btn" id="hint">Hint</button>
+  <button class="btn" id="restart">Restart</button>
+  <span class="spacer"></span>
+  <div class="grp"><label for="spd">Speed</label>
+    <select id="spd"><option value="700">Slow</option><option value="380" selected>Normal</option><option value="140">Fast</option></select></div>
+  <button class="btn pri" id="solve">Watch it solve</button>
+</div>
+<p class="help">Drag a disc, or tap a peg to pick up its top disc and tap another peg to drop it. Keyboard: <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> to pick and drop, <kbd>Ctrl</kbd>+<kbd>Z</kbd> to undo, <kbd>H</kbd> for a hint. The fewest moves for <i>n</i> discs is 2<sup>n</sup> − 1.</p>
+</div>
+
+<script>
+{
+const COLORS=['#e63946','#ff8c1a','#ffc93c','#4caf50','#1e9bd7','#5b5fd6','#b34fc9','#ff5fa2'];
+const $=id=>document.getElementById(id);
+const board=$('board'),stage=$('stage');
+let n=4,pegs=[[],[],[]],moves=0,hist=[],held=null,discEls=[],t0=null,elapsed=0,timer=null,solving=false,won=false;
+let W=0,H=0,dH=24,baseY=0;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const saved=+store.get('hanoi-n');if(saved>=3&&saved<=8){n=saved;$('nSel').value=n}
+
+// build pegs, rods, base
+board.innerHTML='<div class="base" id="base"></div>'+[0,1,2].map(i=>`<div class="peg${i==2?' target':''}" data-p="${i}" tabindex="0" role="button" aria-label="Peg ${i+1}"><div class="rod"></div></div>`).join('');
+const pegEls=[...board.querySelectorAll('.peg')];
+
+function layout(){
+  W=board.clientWidth;H=board.clientHeight;
+  const colW=W/3;baseY=H-34;
+  dH=Math.max(14,Math.min(30,(H*0.62)/n));
+  $('base').style.top=baseY+'px';
+  pegEls.forEach((p,i)=>{p.style.left=(i*colW)+'px';p.style.width=colW+'px';const r=p.firstChild;r.style.top=(baseY-dH*n-34)+'px';r.style.height=(dH*n+34)+'px'});
+  discEls.forEach((el,d)=>{const w=discW(d);el.style.width=w+'px';el.style.height=(dH-2)+'px';el.style.fontSize=Math.min(13,dH*.5)+'px'});
+  place(false);
+}
+const discW=d=>{const colW=W/3,min=Math.max(34,colW*.28),max=colW*.92;return n==1?max:min+(max-min)*(d/(n-1))};
+const xy=(d,p,lvl)=>[p*W/3+W/6-discW(d)/2,baseY-(lvl+1)*dH+1];
+const liftY=()=>Math.max(8,baseY-dH*n-34-dH-14);
+function setPos(el,x,y){el.style.transform=`translate(${x}px,${y}px)`}
+function place(){
+  pegs.forEach((s,p)=>s.forEach((d,l)=>{const el=discEls[d];if(held&&held.d===d)return;el.classList.remove('lift');setPos(el,...xy(d,p,l))}));
+  if(held){const el=discEls[held.d];el.classList.add('lift');if(!held.drag)setPos(el,xy(held.d,held.at,0)[0],liftY())}
+  pegEls.forEach((el,i)=>el.classList.toggle('ok',!!held&&i!==held.from&&canDrop(held.d,i)));
+}
+function newGame(k){
+  stopSolve();n=k;store.set('hanoi-n',n);
+  pegs=[[],[],[]];for(let d=n-1;d>=0;d--)pegs[0].push(d);
+  moves=0;hist=[];held=null;won=false;resetTimer();
+  discEls.forEach(e=>e.remove());
+  discEls=Array.from({length:n},(_,d)=>{const e=document.createElement('div');e.className='disc';e.style.background=`linear-gradient(180deg,${COLORS[d]},${COLORS[d]} 55%,color-mix(in srgb,${COLORS[d]},#000 18%))`;e.textContent=d+1;board.appendChild(e);return e});
+  $('win').classList.remove('on');
+  layout();discEls.forEach(e=>{e.style.transition='none'});place();requestAnimationFrame(()=>discEls.forEach(e=>e.style.transition=''));
+  stats();
+}
+const top=p=>pegs[p].length?pegs[p][pegs[p].length-1]:-1;
+const canDrop=(d,p)=>top(p)===-1||top(p)>d;
+
+function stats(){
+  const min=2**n-1;$('sMoves').textContent=moves;$('sMin').textContent=min;
+  $('sBar').style.width=Math.min(100,moves/min*100)+'%';
+  const b=store.get('hanoi-best-'+n);$('sBest').innerHTML=b?`${b.split('|')[0]} <small>moves</small>`:'—';
+  $('undo').disabled=!hist.length||solving;$('hint').disabled=won||solving;
+  $('solve').textContent=solving?'Stop':'Watch it solve';
+}
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+function startTimer(){if(timer)return;t0=Date.now()-elapsed*1000;timer=setInterval(()=>{elapsed=(Date.now()-t0)/1000;$('sTime').textContent=fmt(elapsed)},250)}
+function resetTimer(){clearInterval(timer);timer=null;elapsed=0;$('sTime').textContent='0:00'}
+function stopTimer(){clearInterval(timer);timer=null}
+
+let tt;function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1500)}
+
+function pick(p){
+  if(won||!pegs[p].length)return false;
+  held={d:top(p),from:p,at:p,drag:false};place();return true;
+}
+function drop(p){
+  if(!held)return;const {d,from}=held;
+  if(p===from){held=null;place();return}
+  if(!canDrop(d,p)){const el=discEls[d];held=null;place();el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');toast('A bigger disc can’t go on a smaller one');return}
+  doMove(from,p,true,held.drag);
+}
+function doMove(from,to,user,direct){
+  const d=pegs[from].pop();pegs[to].push(d);moves++;hist.push([from,to]);
+  if(user&&!solving)startTimer();
+  const el=discEls[d];held=null;
+  if(direct){place()} // dragged: fall straight from where it was released
+  else{ // tapped or auto: slide across at current height, then drop
+    el.classList.add('lift');setPos(el,xy(d,to,0)[0],liftY());
+    setTimeout(()=>{place()},solving?Math.min(160,speed()*.4):150);
+  }
+  pegEls.forEach(e=>e.classList.remove('ok'));
+  stats();check();
+}
+function check(){
+  if(pegs[2].length!==n)return;
+  won=true;stopTimer();const wasSolve=solving;stopSolve();
+  const min=2**n-1;let msg;
+  if(wasSolve||hintsUsed){msg=`Done in ${moves} moves. Try it on your own to set a best score.`}
+  else{
+    const k='hanoi-best-'+n,b=store.get(k);const prev=b?+b.split('|')[0]:Infinity;
+    if(moves<prev)store.set(k,moves+'|'+Math.round(elapsed));
+    msg=moves===min?`Perfect — ${moves} moves, the fewest possible, in ${fmt(elapsed)}.`:`${moves} moves in ${fmt(elapsed)}. The fewest possible is ${min}.`;
+    if(moves<prev&&prev!==Infinity)msg+=' New best!';
+  }
+  $('winT').textContent=moves===min&&!wasSolve&&!hintsUsed?'Perfect!':'Solved!';
+  $('winP').textContent=msg;$('more').style.display=n<8?'':'none';
+  setTimeout(()=>{$('win').classList.add('on');if(!wasSolve)confetti()},450);
+  stats();
+}
+function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;for(let i=0;i<40;i++){const c=document.createElement('i');c.className='conf';c.style.left=Math.random()*100+'%';c.style.background=COLORS[i%8];c.style.animationDuration=(1.4+Math.random()*1.4)+'s';c.style.animationDelay=Math.random()*.4+'s';stage.appendChild(c);setTimeout(()=>c.remove(),3500)}}
+
+// optimal next move from any position toward peg 2
+function nextMove(){
+  const pos=[];pegs.forEach((s,p)=>s.forEach(d=>pos[d]=p));
+  let t=2,mv=null;
+  for(let d=n-1;d>=0;d--){if(pos[d]!==t){mv=[pos[d],t];t=3-pos[d]-t}}
+  return mv;
+}
+let hintsUsed=false;
+function hint(){
+  if(won||solving)return;held=null;place();const mv=nextMove();if(!mv)return;hintsUsed=true;
+  const d=top(mv[0]);const el=discEls[d];el.classList.add('lift');setPos(el,xy(d,mv[0],0)[0],liftY());
+  pegEls[mv[1]].classList.add('ok');toast(`Move disc ${d+1} to peg ${mv[1]+1}`);
+  setTimeout(()=>{if(!held&&!solving){place();pegEls[mv[1]].classList.remove('ok')}},1100);
+}
+const speed=()=>+$('spd').value;
+let solveT=null;
+function solveStep(){
+  if(!solving)return;const mv=nextMove();if(!mv){stopSolve();return}
+  const d=top(mv[0]);held=null;const el=discEls[d];el.classList.add('lift');setPos(el,xy(d,mv[0],0)[0],liftY());
+  solveT=setTimeout(()=>{doMove(mv[0],mv[1],false);if(solving)solveT=setTimeout(solveStep,speed())},Math.min(220,speed()*.5));
+}
+function startSolve(){if(won)newGame(n);held=null;place();solving=true;hintsUsed=true;stopTimer();stats();solveStep()}
+function stopSolve(){if(!solving)return;solving=false;clearTimeout(solveT);place();stats()}
+
+function undo(){
+  if(!hist.length||solving)return;held=null;$('win').classList.remove('on');won=false;
+  const [f,t]=hist.pop();pegs[f].push(pegs[t].pop());moves--;place();stats();
+}
+
+// pointer: tap-to-pick or drag
+let press=null;
+const pegAt=x=>Math.max(0,Math.min(2,Math.floor((x-board.getBoundingClientRect().left)/(W/3))));
+board.addEventListener('pointerdown',e=>{
+  if(solving||won)return;const p=pegAt(e.clientX);
+  if(held){drop(p);return}
+  if(!pick(p))return;
+  board.setPointerCapture(e.pointerId);
+  const r=board.getBoundingClientRect(),el=discEls[held.d];
+  press={x:e.clientX,y:e.clientY,ox:e.clientX-r.left-xy(held.d,p,0)[0],oy:dH/2,moved:false};
+  el.classList.add('lift');
+});
+board.addEventListener('pointermove',e=>{
+  if(!press||!held)return;
+  if(!press.moved&&Math.hypot(e.clientX-press.x,e.clientY-press.y)<7)return;
+  press.moved=true;held.drag=true;const r=board.getBoundingClientRect(),el=discEls[held.d];
+  el.classList.add('drag');setPos(el,e.clientX-r.left-press.ox,e.clientY-r.top-press.oy);
+  held.at=pegAt(e.clientX);pegEls.forEach((pe,i)=>pe.style.background=i===held.at&&i!==held.from?'#ffffff14':'');
+});
+const endPress=e=>{
+  if(!press)return;const moved=press.moved;press=null;pegEls.forEach(pe=>pe.style.background='');
+  if(!held)return;discEls[held.d].classList.remove('drag');
+  if(moved){drop(pegAt(e.clientX))}
+};
+board.addEventListener('pointerup',endPress);board.addEventListener('pointercancel',e=>{press=null;if(held){discEls[held.d].classList.remove('drag');held=null;place()}});
+
+function key(p){if(solving||won)return;held?drop(p):pick(p)}
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='SELECT')return;
+  if(['1','2','3'].includes(e.key))key(+e.key-1);
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}
+  else if(e.key.toLowerCase()==='h')hint();
+  else if(e.key==='Escape'&&held){held=null;place()}
+});
+pegEls.forEach((pe,i)=>pe.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();key(i)}}));
+
+$('nSel').addEventListener('change',e=>{hintsUsed=false;newGame(+e.target.value)});
+$('restart').addEventListener('click',()=>{hintsUsed=false;newGame(n)});
+$('again').addEventListener('click',()=>{hintsUsed=false;newGame(n)});
+$('more').addEventListener('click',()=>{hintsUsed=false;$('nSel').value=n+1;newGame(n+1)});
+$('undo').addEventListener('click',undo);
+$('hint').addEventListener('click',hint);
+$('solve').addEventListener('click',()=>solving?stopSolve():startSolve());
+const ro=new ResizeObserver(()=>layout());ro.observe(board);
+newGame(n);
+}
+</script>
+<script src="/zhome.js"></script>
+</body>
+</html>

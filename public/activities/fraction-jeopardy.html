@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fraction Jeopardy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@600;800&family=Barlow:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a TV quiz show in a classroom, loud, gold-on-blue, readable from the back row.
+   IDEA: the studio game board: a lit grid of blue screens with gold dollar values.
+   PICTURE: the board itself fills the first screen; clues open full-screen like the show.
+   COLOUR and TYPE: studio blue #0a1fb4 on night navy, gold #ffc93c values, white clues; Anton values, Barlow Condensed categories.
+   LAYOUT: slim header, 6x5 board, scoreboard strip beneath; clue overlay covers everything. */
+:root{color-scheme:dark;--bg:#040834;--tile:#0a1fb4;--tile2:#0717a0;--edge:#000418;--gold:#ffc93c;--ink:#fff;--soft:#b9c3ff;--ok:#2fd27a;--bad:#ff5a5a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#0b1466 0%,var(--bg) 60%);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px max(3vw,12px)}
+h1{margin:0;font:400 clamp(26px,4vw,42px)/1.05 Anton,Impact,sans-serif;letter-spacing:.02em;color:var(--gold);text-shadow:0 3px 0 var(--edge);flex:1 1 auto}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:44px;padding:8px 16px;border:2px solid var(--soft);background:transparent;color:var(--ink);border-radius:8px;font-weight:700}
+.btn:hover{background:#ffffff14}
+.btn.gold{background:var(--gold);color:#111;border-color:var(--gold)}
+main{padding:0 max(3vw,12px) 24px;max-width:1400px;margin:0 auto}
+.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(3px,.6vw,8px);background:var(--edge);padding:clamp(3px,.6vw,8px);border-radius:10px;box-shadow:0 18px 40px #0008}
+.cat,.tile{background:linear-gradient(180deg,var(--tile),var(--tile2));border:0;border-radius:4px;display:grid;place-items:center;text-align:center;color:var(--ink)}
+.cat{min-height:clamp(60px,9vw,96px);padding:6px;font:800 clamp(12px,1.9vw,24px)/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase;text-shadow:0 2px 0 var(--edge);border-bottom:3px solid var(--edge)}
+.tile{min-height:clamp(54px,10vh,110px);font:400 clamp(20px,4.2vw,56px)/1 Anton,Impact,sans-serif;color:var(--gold);text-shadow:0 3px 0 var(--edge);transition:transform .15s,filter .15s}
+.tile:hover:not(:disabled){filter:brightness(1.25);transform:scale(1.03)}
+.tile:disabled{cursor:default;color:transparent;text-shadow:none;background:var(--tile2);opacity:.55}
+.scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:16px}
+.team{position:relative;background:var(--tile2);border:2px solid var(--edge);border-radius:8px;padding:10px 12px 8px;text-align:center;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:background .2s}
+.team:hover{border-color:var(--gold)}
+.team.up{background:#1d7a52}.team.dn{background:#8a2a3a}
+.team input[readonly]{pointer-events:none;border-bottom-color:transparent}
+.team small{display:block;min-height:1.2em;font-weight:700;font-size:14px}
+.team .ren{background:none;border:0;color:var(--soft);font-size:13px;text-decoration:underline;min-height:32px;padding:0 6px}
+.team input{width:100%;background:transparent;border:0;border-bottom:1px dashed #ffffff55;color:var(--ink);font:700 17px Barlow,sans-serif;text-align:center;padding:2px}
+.team b{display:block;font:400 clamp(26px,3vw,38px)/1.2 Anton,Impact,sans-serif;font-weight:400}
+.team b.neg{color:var(--bad)}
+.foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;color:var(--soft);font-size:14px}
+.foot label{display:flex;gap:6px;align-items:center}
+.foot select{min-height:44px;font:inherit;font-size:16px;background:var(--tile2);color:var(--ink);border:2px solid var(--soft);border-radius:8px;padding:4px 8px}
+/* overlay */
+.ov{position:fixed;inset:0;background:linear-gradient(180deg,var(--tile),#06128a);display:none;flex-direction:column;align-items:center;justify-content:center;padding:clamp(16px,4vw,48px);text-align:center;z-index:10;overflow:auto}
+.ov.on{display:flex;animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.ov.on{animation:none}.tile{transition:none}}
+.ov .meta{font:800 clamp(16px,2.4vw,28px) "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--soft);letter-spacing:.03em}
+.ov .meta span{color:var(--gold)}
+.clue{font:700 clamp(28px,5.2vw,72px)/1.25 Barlow,sans-serif;max-width:1100px;margin:.4em 0;text-shadow:0 3px 0 #0006}
+.ans{font:400 clamp(30px,5.5vw,76px)/1.2 Anton,Impact,sans-serif;color:var(--gold);margin:.2em 0}
+.why{font-size:clamp(16px,2vw,24px);color:var(--soft);max-width:900px;margin:0 0 .8em}
+.dd{font:400 clamp(48px,11vw,150px)/1 Anton,Impact,sans-serif;color:var(--gold);text-shadow:0 6px 0 var(--edge)}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
+.award{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;width:min(100%,1200px);margin-top:10px}
+.aw{background:#0004;border-radius:10px;padding:10px}
+.aw div{font-weight:700;margin-bottom:6px;overflow-wrap:anywhere}
+.aw button{min-height:44px;min-width:64px;border:0;border-radius:8px;font-weight:700;color:#111;margin:2px}
+button.aw{border:2px solid #ffffff33;color:var(--ink);min-height:84px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:background .2s}
+button.aw:hover{border-color:var(--gold)}
+button.aw b{display:block;font:400 26px/1.1 Anton,Impact,sans-serif}
+button.aw b.neg{color:var(--bad)}
+button.aw small{display:block;min-height:1.3em;font-weight:700}
+button.aw.up{background:#2fd27a44}button.aw.up small{color:var(--ok)}
+button.aw.dn{background:#ff5a5a44}button.aw.dn small{color:var(--bad)}
+.plus{background:var(--ok)}.minus{background:var(--bad)}
+.aw.done{outline:3px solid var(--gold)}
+.wager{min-height:48px;width:9ch;font:700 22px Barlow,sans-serif;text-align:center;border-radius:8px;border:2px solid var(--gold);background:#0006;color:var(--ink)}
+.pick button.sel{background:var(--gold);color:#111;border-color:var(--gold)}
+.hint{font-size:15px;color:var(--soft);margin-top:10px}
+/* fractions */
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.78em;line-height:1.08;margin:0 .08em}
+.fr>span:first-child{border-bottom:.07em solid currentColor;padding:0 .12em}
+.mx{white-space:nowrap}
+@media(max-width:600px){header{padding:10px}.cat{font-size:11px;padding:3px}.tile{min-height:52px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Fraction Jeopardy</h1>
+  <div class="tools">
+    <button class="btn gold" id="finalBtn">Final Jeopardy</button>
+    <button class="btn" id="fsBtn">Full screen</button>
+    <button class="btn" id="newBtn">New game</button>
+  </div>
+</header>
+<main>
+  <div class="board" id="board" aria-label="Game board"></div>
+  <div class="scores" id="scores"></div>
+  <div class="foot">
+    <label>Teams <select id="teamCount"></select></label>
+    <label>Points per click <select id="pts"></select></label>
+    <button class="btn" id="undoBtn">Undo last score</button>
+    <span>Click a team to add points, right-click to take them away. Points per click follows the last question opened. Space shows the answer, Esc returns to the board.</span>
+  </div>
+</main>
+<div class="ov" id="ov" role="dialog" aria-modal="true"></div>
+
+<script>
+{
+const CATS = [
+ {name:"Reducing", q:[
+  ["Reduce {6/8} to lowest terms.","{3/4}","Divide top and bottom by 2."],
+  ["Reduce {12/18} to lowest terms.","{2/3}","The GCF of 12 and 18 is 6."],
+  ["Reduce {35/56} to lowest terms.","{5/8}","The GCF of 35 and 56 is 7."],
+  ["Reduce {54/90} to lowest terms.","{3/5}","The GCF of 54 and 90 is 18."],
+  ["Reduce {126/198} to lowest terms.","{7/11}","The GCF of 126 and 198 is 18."]]},
+ {name:"Mixed Numbers", q:[
+  ["Write {7/2} as a mixed number.","{3 1/2}","7 ÷ 2 = 3 remainder 1."],
+  ["Write {2 3/4} as an improper fraction.","{11/4}","2 × 4 + 3 = 11."],
+  ["Write {23/5} as a mixed number.","{4 3/5}","23 ÷ 5 = 4 remainder 3."],
+  ["Write {5 2/7} as an improper fraction.","{37/7}","5 × 7 + 2 = 37."],
+  ["Write {50/6} as a mixed number in lowest terms.","{8 1/3}","50 ÷ 6 = 8 remainder 2, and {2/6} reduces to {1/3}."]]},
+ {name:"Multiplying", q:[
+  ["{1/2} × {1/3}","{1/6}","Multiply the tops, multiply the bottoms."],
+  ["{2/3} × {3/5}","{2/5}","{6/15} reduces to {2/5}."],
+  ["{3/4} × 12","9","{3/4} of 12: 12 ÷ 4 × 3 = 9."],
+  ["{1 1/2} × {2 2/3}","4","{3/2} × {8/3} = {24/6} = 4."],
+  ["{2 1/4} × {1 1/3} × {2/5}","{1 1/5}","{9/4} × {4/3} = 3, then 3 × {2/5} = {6/5}."]]},
+ {name:"Dividing", q:[
+  ["{1/2} ÷ {1/4}","2","{1/2} × {4/1} = {4/2} = 2."],
+  ["{3/5} ÷ 3","{1/5}","{3/5} × {1/3} = {3/15} = {1/5}."],
+  ["{2/3} ÷ {4/9}","{1 1/2}","{2/3} × {9/4} = {18/12} = {3/2}."],
+  ["{3 1/3} ÷ {5/6}","4","{10/3} × {6/5} = {60/15} = 4."],
+  ["{5 1/4} ÷ {1 3/4}","3","{21/4} × {4/7} = {84/28} = 3."]]},
+ {name:"Adding", q:[
+  ["{1/5} + {2/5}","{3/5}","Same denominator: add the tops."],
+  ["{1/2} + {1/3}","{5/6}","{3/6} + {2/6} = {5/6}."],
+  ["{3/4} + {5/6}","{1 7/12}","{9/12} + {10/12} = {19/12}."],
+  ["{2 1/3} + {1 3/4}","{4 1/12}","3 + {4/12} + {9/12} = 3 + {13/12} = {4 1/12}."],
+  ["{3/8} + {5/12} + {1/6}","{23/24}","{9/24} + {10/24} + {4/24} = {23/24}."]]},
+ {name:"Which Is Bigger?", q:[
+  ["Which is bigger: {3/5} or {2/5}?","{3/5}","Same denominator: bigger top wins."],
+  ["Which is bigger: {1/3} or {1/4}?","{1/3}","Same top: smaller pieces when the bottom is bigger."],
+  ["Which is bigger: {5/8} or {3/5}?","{5/8}","{25/40} vs {24/40}."],
+  ["Which is bigger: {7/9} or {11/14}?","{11/14}","Cross-multiply: 7 × 14 = 98, 9 × 11 = 99."],
+  ["Which is bigger: {13/17} or {16/21}?","{13/17}","Cross-multiply: 13 × 21 = 273, 17 × 16 = 272."]]}
+];
+const FINAL = {cat:"Fractions in the Kitchen",
+  q:"A recipe needs {2 1/4} cups of flour. You make {2/3} of the recipe, then use {1/2} cup more for dusting the counter. How much flour do you use in total?",
+  a:"2 cups", why:"{9/4} × {2/3} = {18/12} = {1 1/2} cups, plus {1/2} cup = 2 cups."};
+const VALUES=[100,200,300,400,500], KEY="fraction-jeopardy-v1";
+
+const fmt=s=>s.replace(/\{(\d+) (\d+)\/(\d+)\}/g,'<span class="mx">$1<span class="fr"><span>$2</span><span>$3</span></span></span>')
+              .replace(/\{(\d+)\/(\d+)\}/g,'<span class="fr"><span>$1</span><span>$2</span></span>');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+
+const fresh=n=>({teams:Array.from({length:n},(_,i)=>({name:"Team "+(i+1),score:0})),used:{},dd:(1+Math.floor(Math.random()*4))+"-"+Math.floor(Math.random()*6),log:[],final:false});
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.teams)S=fresh(3);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+function renderBoard(){
+  let h=CATS.map(c=>`<div class="cat">${esc(c.name)}</div>`).join('');
+  VALUES.forEach((v,r)=>{CATS.forEach((c,ci)=>{const k=r+"-"+ci;
+    h+=`<button class="tile" data-k="${k}" ${S.used[k]?"disabled":""} aria-label="${esc(c.name)} for ${v}">${v}</button>`;});});
+  $("board").innerHTML=h;
+}
+function renderScores(){
+  $("scores").innerHTML=S.teams.map((t,i)=>`<div class="team" data-t="${i}" id="t${i}"><input data-i="${i}" value="${esc(t.name)}" aria-label="Team name" readonly><b class="${t.score<0?"neg":""}">${t.score}</b><small></small><button class="ren" data-ren="${i}">Rename</button></div>`).join('');
+  $("teamCount").value=S.teams.length;
+  $("pts").value=S.cur||100;
+}
+function score(i,delta){S.teams[i].score+=delta;S.log.push([i,delta]);save();renderScores();}
+
+const ov=$("ov");
+let stage=null; // {k, r, c, revealed, dd, team, wager}
+function close(){if(stage&&stage.k){S.used[stage.k]=true;save();renderBoard();}stage=null;ov.classList.remove("on");ov.innerHTML="";}
+function meta(c,v){return `<div class="meta">${esc(CATS[c].name)} · <span>${v}</span></div>`}
+
+function openTile(k){
+  const [r,c]=k.split("-").map(Number);
+  stage={k,r,c,revealed:false,dd:S.dd===k,team:null,wager:null};
+  S.cur=VALUES[r];save();$("pts").value=S.cur;
+  ov.classList.add("on");
+  stage.dd?drawDD():drawClue();
+}
+function drawDD(){
+  const {r,c}=stage;
+  ov.innerHTML=`<div class="dd">Daily Double!</div>${meta(c,VALUES[r])}
+   <p class="hint">Which team found it?</p>
+   <div class="row pick">${S.teams.map((t,i)=>`<button class="btn" data-pick="${i}">${esc(t.name)}</button>`).join('')}</div>
+   <p class="hint">Wager: up to 500, or the team's score if that's higher</p>
+   <div class="row"><input class="wager" id="wager" type="number" min="5" step="5" value="${VALUES[r]}"><button class="btn gold" id="goDD">Show clue</button></div>`;
+}
+function drawClue(){
+  const {r,c,revealed,dd}=stage, [q,a,why]=CATS[c].q[r], v=dd?stage.wager:VALUES[r];
+  let h=`${meta(c,dd?"Daily Double · "+esc(S.teams[stage.team].name)+" wagers "+v:v)}<div class="clue">${fmt(q)}</div>`;
+  if(revealed)h+=`<div class="ans">${fmt(a)}</div><div class="why">${fmt(why)}</div>`;
+  if(dd&&revealed)h+=`<div class="row"><button class="btn plus" style="color:#111;border:0" data-dd="1">Correct +${v}</button><button class="btn minus" style="color:#111;border:0" data-dd="-1">Wrong −${v}</button></div>`;
+  if(!dd)h+=cards("sc",`Click a team to add ${v}, right-click to take away ${v}`);
+  h+=`<div class="row">${revealed?"":`<button class="btn gold" id="reveal">Show answer</button>`}<button class="btn${revealed?" gold":""}" id="back">Back to board</button></div>`;
+  ov.innerHTML=h;
+  const b=$(revealed?"back":"reveal"); if(b)b.focus();
+}
+
+function cards(kind,hint,label){
+  return `<p class="hint">${hint}</p><div class="award">${S.teams.map((t,i)=>`<button class="aw" data-${kind}="${i}" id="c${i}"><div>${esc(t.name)}</div><b class="${t.score<0?"neg":""}">${t.score}</b><small>${label?label(i):""}</small></button>`).join('')}</div>`;
+}
+function bump(i,d){
+  score(i,d);
+  const el=$("c"+i);if(!el)return;
+  const b=el.querySelector("b");b.textContent=S.teams[i].score;b.className=S.teams[i].score<0?"neg":"";
+  el.querySelector("small").textContent=(d>0?"+":"−")+Math.abs(d);
+  el.classList.remove("up","dn");void el.offsetWidth;el.classList.add(d>0?"up":"dn");
+}
+function drawFinal(step){
+  stage={k:null,final:true,step,done:{}};
+  ov.classList.add("on");
+  let h=`<div class="meta">Final Jeopardy · <span>${esc(FINAL.cat)}</span></div>`;
+  if(step===0){
+    h+=`<div class="clue" style="font-size:clamp(26px,4vw,52px)">Each team writes down a secret wager</div>
+    <div class="award">${S.teams.map((t,i)=>`<div class="aw"><div>${esc(t.name)} (${t.score})</div><input class="wager" type="number" min="0" step="5" data-fw="${i}" value="0" aria-label="${esc(t.name)} wager"></div>`).join('')}</div>
+    <p class="hint">Wagers can go up to each team's score (teams at 0 or below wager 0).</p>
+    <div class="row"><button class="btn gold" id="fShow">Show clue</button><button class="btn" id="back">Back to board</button></div>`;
+  }else{
+    h+=`<div class="clue" style="font-size:clamp(24px,3.8vw,52px)">${fmt(FINAL.q)}</div>`;
+    if(step===1)h+=`<div class="row"><button class="btn gold" id="fReveal">Show answer</button></div>`;
+    else h+=`<div class="ans">${fmt(FINAL.a)}</div><div class="why">${fmt(FINAL.why)}</div>
+      ${cards("fr","Click a team that got it right, right-click a team that got it wrong (once each)",i=>"Wagered "+wagers[i])}
+      <div class="row"><button class="btn gold" id="back">Back to board</button></div>`;
+  }
+  ov.innerHTML=h;
+}
+let wagers=[];
+
+$("board").addEventListener("click",e=>{const t=e.target.closest(".tile");if(t&&!t.disabled)openTile(t.dataset.k);});
+function mainHit(e,sign){
+  const card=e.target.closest(".team");if(!card||e.target.closest(".ren"))return;
+  const inp=card.querySelector("input");if(!inp.readOnly)return;
+  if(sign<0)e.preventDefault();
+  const i=+card.dataset.t, d=sign*(S.cur||100);
+  score(i,d);
+  const el=$("t"+i);el.querySelector("small").textContent=(d>0?"+":"−")+Math.abs(d);
+  el.classList.add(d>0?"up":"dn");setTimeout(()=>el.classList.remove("up","dn"),500);
+}
+$("scores").addEventListener("click",e=>{
+  const r=e.target.closest(".ren");
+  if(r){const inp=r.parentNode.querySelector("input");inp.readOnly=false;inp.focus();inp.select();return;}
+  mainHit(e,1);
+});
+$("scores").addEventListener("contextmenu",e=>{if(e.target.closest(".team"))mainHit(e,-1);});
+$("scores").addEventListener("focusout",e=>{if(e.target.matches("input[data-i]"))e.target.readOnly=true;});
+$("scores").addEventListener("keydown",e=>{if(e.target.matches("input[data-i]")&&e.key==="Enter")e.target.blur();});
+$("pts").innerHTML=VALUES.map(v=>`<option value="${v}">${v}</option>`).join('');
+$("pts").addEventListener("change",e=>{S.cur=+e.target.value;save();});
+$("scores").addEventListener("input",e=>{const i=e.target.dataset.i;if(i!=null){S.teams[i].name=e.target.value||("Team "+(+i+1));save();}});
+ov.addEventListener("click",e=>{
+  const t=e.target;
+  if(t.id==="back")return close();
+  if(t.id==="reveal"){stage.revealed=true;return drawClue();}
+  if(t.dataset.pick!=null){stage.team=+t.dataset.pick;ov.querySelectorAll("[data-pick]").forEach(b=>b.classList.toggle("sel",b===t));return;}
+  if(t.id==="goDD"){
+    if(stage.team==null){ov.querySelector(".hint").textContent="Pick a team first.";return;}
+    const max=Math.max(500,S.teams[stage.team].score);
+    let w=Math.round(+$("wager").value||0);w=Math.min(Math.max(w,5),max);
+    stage.wager=w;return drawClue();
+  }
+  if(t.dataset.dd){score(stage.team,stage.wager*(+t.dataset.dd));return close();}
+  const card=t.closest("button.aw");
+  if(card)return hitCard(card,1);
+  if(t.id==="fShow"){
+    wagers=S.teams.map((tm,i)=>{const v=Math.round(+ov.querySelector(`[data-fw="${i}"]`).value||0);return Math.min(Math.max(v,0),Math.max(tm.score,0));});
+    return drawFinal(1);
+  }
+  if(t.id==="fReveal")return drawFinal(2);
+});
+function hitCard(card,sign){
+  if(card.dataset.sc!=null)return bump(+card.dataset.sc,sign*VALUES[stage.r]);
+  if(card.dataset.fr!=null){const i=+card.dataset.fr;if(stage.done[i])return;stage.done[i]=1;bump(i,sign*wagers[i]);card.querySelector("small").textContent=(sign>0?"Right +":"Wrong −")+wagers[i];}
+}
+ov.addEventListener("contextmenu",e=>{const card=e.target.closest("button.aw");if(card){e.preventDefault();hitCard(card,-1);}});
+document.addEventListener("keydown",e=>{
+  if(!ov.classList.contains("on"))return;
+  if(e.key==="Escape")close();
+  else if((e.key===" "||e.key==="Enter")&&stage&&!stage.final&&!stage.revealed&&$("reveal")){e.preventDefault();stage.revealed=true;drawClue();}
+});
+$("finalBtn").addEventListener("click",()=>drawFinal(0));
+$("newBtn").addEventListener("click",()=>{
+  if($("newBtn").dataset.arm){S=fresh(S.teams.length);save();renderBoard();renderScores();$("newBtn").textContent="New game";delete $("newBtn").dataset.arm;}
+  else{$("newBtn").dataset.arm=1;$("newBtn").textContent="Click again to reset";setTimeout(()=>{if($("newBtn").dataset.arm){delete $("newBtn").dataset.arm;$("newBtn").textContent="New game";}},3000);}
+});
+$("undoBtn").addEventListener("click",()=>{const l=S.log.pop();if(l){S.teams[l[0]].score-=l[1];save();renderScores();}});
+$("fsBtn").addEventListener("click",()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});}catch(e){}});
+$("teamCount").innerHTML=[2,3,4,5,6,7,8,9,10,11,12].map(n=>`<option value="${n}">${n}</option>`).join('');
+$("teamCount").addEventListener("change",e=>{const n=+e.target.value;
+  while(S.teams.length<n)S.teams.push({name:"Team "+(S.teams.length+1),score:0});
+  S.teams.length=n;save();renderScores();});
+renderBoard();renderScores();
+}
+</script>
+<script src="/zhome.js"></script>
+</body>
+</html>

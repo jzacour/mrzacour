@@ -4,8 +4,10 @@
  "home": "zhome.js",
  "sections": [
   "tools",
+  "worksheets",
+  "makers",
   "activities",
-  "worksheets"
+  "utilities"
  ],
  "items": {
   "binomial-plinko": {
@@ -64,6 +66,116 @@
    "slug": "dd484708-7662-4c4e-a0e8-2dcfec18e577",
    "hooks": true,
    "pos": "left"
+  },
+  "mathsheets": {
+   "file": "worksheets/mathsheets/",
+   "slug": "e60b47b5-27a5-4c6b-ac0f-bd4f7c21b39a",
+   "folder": true,
+   "note": "only the served files are copied (no .md/.txt notes, source/ or tests/)"
+  },
+  "mastery-quiz-generator": {
+   "file": "worksheets/mastery-quiz-generator.html",
+   "slug": "d11672b1-5fa3-4d5e-8e91-dfb89c8f4a70"
+  },
+  "worksheet-grapher": {
+   "file": "worksheets/worksheet-grapher.html",
+   "slug": "8a1af5f6-5356-466c-9bb2-a3615837c0ab"
+  },
+  "line-art-maker": {
+   "file": "worksheets/line-art-maker.html",
+   "slug": "487b870a-6c6d-4be5-a7cd-f825ff43fb22"
+  },
+  "word-search-maker": {
+   "file": "worksheets/word-search-maker.html",
+   "slug": "232fe7a5-a936-493e-a384-cca577dfff16"
+  },
+  "sudoku-generator": {
+   "file": "worksheets/sudoku-generator.html",
+   "slug": "ffdec1ee-a4dc-4b7b-a1f6-e5d9b4b6aee6"
+  },
+  "kakuro-generator": {
+   "file": "worksheets/kakuro-generator.html",
+   "slug": "7f77a9fe-9d73-4273-9c60-1b82141243bb"
+  },
+  "cage-math-puzzles": {
+   "file": "worksheets/cage-math-puzzles.html",
+   "slug": "79e4589e-43e4-4e85-9abb-d32a5d420575"
+  },
+  "where-lines-meet": {
+   "file": "activities/where-lines-meet.html",
+   "slug": "f0d29f0f-a61b-44a1-b9e1-055764bac266"
+  },
+  "balance-scale-equations": {
+   "file": "activities/balance-scale-equations.html",
+   "slug": "daa097dc-2938-4354-ad63-b8e638cc82fb"
+  },
+  "scattergories-timer": {
+   "file": "activities/scattergories-timer.html",
+   "slug": "da7c377e-a9de-4747-b7f0-b4df3012e68a"
+  },
+  "frog-pond-integers": {
+   "file": "activities/frog-pond-integers.html",
+   "slug": "769e10be-1ad4-48d6-8eb3-030133b34c21"
+  },
+  "robot-motion-graphs": {
+   "file": "activities/robot-motion-graphs.html",
+   "slug": "b1afb2bd-587c-4162-ad5e-e1fb6718a522"
+  },
+  "number-set-drop": {
+   "file": "activities/number-set-drop.html",
+   "slug": "ec79e8eb-48f4-4c16-815a-16e1d927c55b"
+  },
+  "fraction-jeopardy": {
+   "file": "activities/fraction-jeopardy.html",
+   "slug": "64bd1196-8cca-40c0-b63d-09b8bb34a1a6"
+  },
+  "transformations-lab": {
+   "file": "activities/transformations-lab.html",
+   "slug": "4d1b26b0-1f82-4a2a-9950-2f6fb2d53518"
+  },
+  "slope-maze-runner": {
+   "file": "activities/slope-maze-runner.html",
+   "slug": "a9254a71-6278-49fc-8c98-ad74c08d9209"
+  },
+  "permutations-explorer": {
+   "file": "activities/permutations-explorer.html",
+   "slug": "1daab0e2-3037-4b54-aee2-ad01c267c5a2"
+  },
+  "carnival-games-simulator": {
+   "file": "activities/carnival-games-simulator.html",
+   "slug": "ac34fccb-a372-4413-a46f-3ba431aea74a"
+  },
+  "binomial-distribution-lab": {
+   "file": "activities/binomial-distribution-lab.html",
+   "slug": "e1c0f316-a995-4651-b9ab-c5641db8002b"
+  },
+  "normal-approximation": {
+   "file": "activities/normal-approximation.html",
+   "slug": "c9a1dcbd-b719-4ff6-bc61-bafa2ed59c1a"
+  },
+  "sampling-methods-demo": {
+   "file": "activities/sampling-methods-demo.html",
+   "slug": "a0983e0e-5e26-4ae7-8012-07c5c65708c0"
+  },
+  "tangram": {
+   "file": "activities/tangram.html",
+   "slug": "92eb7ba5-0c3c-4533-8b80-e9c51d52853f"
+  },
+  "tower-of-hanoi": {
+   "file": "activities/tower-of-hanoi.html",
+   "slug": "f490a934-d1ad-4289-be2d-ee8e17cc5da2"
+  },
+  "skyscrapers-puzzle": {
+   "file": "activities/skyscrapers-puzzle.html",
+   "slug": "fe11ba1b-9aa1-4b89-9fa5-673b99c60c21"
+  },
+  "heic-to-jpg": {
+   "file": "utilities/heic-to-jpg.html",
+   "slug": "94573390-c2b5-4a24-b37a-14fa6dbe291b"
+  },
+  "background-remover": {
+   "file": "utilities/background-remover.html",
+   "slug": "3d0e6bc6-97a0-4293-9fc9-001d0bf8cd21"
   }
  }
 }

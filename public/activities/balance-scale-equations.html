@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Balance Scale Equations</title>
+<meta name="claude:search" content="An interactive balance-scale equation trainer for kids. Learners balance blocks on a tilting scale, find how many blocks hide in boxes, share blocks among several boxes, pop balloons that stand for subtraction, then move to equations with a box symbol and finally with x. Worked solutions show each step with the equals signs lined up; in the letter stages learners choose the opposite operation and apply it to both sides. Similar to Hands-On Equations or a pan-balance algebra manipulative.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly classroom manipulative, clear and calm
+   IDEA: a wooden pan balance on a teacher's desk with coloured counting blocks
+   PICTURE: the big tilting scale itself, filling the left of the screen
+   COLOUR and TYPE: sky blue field, warm wood, bright block colours; Fredoka titles, Nunito body
+   LAYOUT: scale left (or top on phones), question/tools panel right */
+:root{color-scheme:light dark;--bg:light-dark(#e8f1fb,#0f1a26);--card:light-dark(#ffffff,#172636);--ink:light-dark(#14202c,#eaf1f8);--muted:light-dark(#4d5d6c,#a9b8c6);--line:light-dark(#c9d8e8,#2a3d52);--blue:light-dark(#1d64c8,#5aa1ff);--good:light-dark(#137a3a,#4bd17f);--bad:light-dark(#b42318,#ff7a6e);--wood:#a0723f;--wood2:#7c5428}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
+h1,h2,.big{font-family:Fredoka,Nunito,sans-serif;font-weight:600}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px max(3vw,14px);background:var(--blue);color:#fff}
+header h1{margin:0;font-size:24px;line-height:1.1}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+nav button{min-height:40px;padding:6px 12px;border-radius:999px;border:2px solid rgba(255,255,255,.55);background:transparent;color:#fff;font-weight:700;font-size:15px}
+nav button.on{background:#fff;color:#1d64c8;border-color:#fff}
+nav button .dn{margin-left:4px}
+nav button.lvb{background:#ffd23f;color:#1b1400;border-color:#ffd23f;border-radius:18px 18px 18px 4px;animation:lvp 2.4s ease-in-out infinite}
+@keyframes lvp{0%,100%{box-shadow:0 0 0 0 rgba(255,210,63,.7)}50%{box-shadow:0 0 0 6px rgba(255,210,63,0)}}
+</style>
+<header>
+  <h1>Balance the Scale</h1>
+  <nav id="nav"></nav>
+</header>
+
+<style>
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:14px;padding:14px max(2vw,12px);align-items:start}
+.col{display:flex;flex-direction:column;gap:12px}
+.stagewrap{position:relative}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:18px;display:flex;align-items:center;justify-content:center;height:clamp(380px,calc(100vh - 290px),760px);overflow:hidden;position:relative}
+.stage svg{width:100%;height:100%;min-height:0;display:block}
+.stage.withlive{flex-direction:column}
+.stage.withlive svg{flex:1 1 0;height:auto}
+.stage.withlive .live{flex:0 0 auto;height:calc(4*1.2em + 3*.12em + 18px);padding-bottom:12px;overflow:hidden;width:100%;display:flex;justify-content:center}
+.live:empty{display:none}
+.live{padding:0 12px 14px}
+.live{font-size:clamp(17px,2vw,24px)}
+.live .steps{font-size:inherit;background:transparent;padding:2px 8px;row-gap:.12em;line-height:1.2}
+.live .cur{color:var(--blue);font-weight:600}
+.live .bxs{margin:0 .08em}
+.stage.win{box-shadow:0 0 0 5px var(--good);transition:box-shadow .2s}
+.eqbig{font-size:clamp(44px,9vw,104px);letter-spacing:.02em;padding:24px;text-align:center;line-height:1.1}
+.eqbig .bx{display:inline-block;width:.85em;height:.85em;border:.08em solid currentColor;border-radius:.1em;vertical-align:-.08em}
+.bar{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 18px;display:flex;flex-direction:column;gap:10px}
+.bhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.bar h2{margin:0;font-size:22px;line-height:1.1}
+.acts{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:flex-end;min-height:46px}
+.acts .tools{justify-content:flex-end}
+.acts.left{justify-content:flex-start}
+.fb:empty{display:none}
+.side{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.side h3{margin:0;font-size:15px;color:var(--muted);font-weight:800}
+.side .steps{font-size:18px;padding:10px 12px;overflow-x:auto}
+.side .steps>span{white-space:nowrap}
+.side .steps:empty{display:block;font:15px/1.4 Nunito,sans-serif;color:var(--muted)}
+.side .steps:empty::before{content:'Get a question right to see its worked solution here.'}
+.flash{position:absolute;left:50%;top:50%;z-index:5;pointer-events:none;background:var(--good);color:#fff;font:600 clamp(30px,5vw,56px)/1 Fredoka,Nunito,sans-serif;padding:.4em .9em;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.25);opacity:0;transform:translate(-50%,-50%) scale(.5)}
+.flash.show{animation:pop 1.7s ease-out both}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}25%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+.intro{margin:0;color:var(--muted)}
+.dots{position:absolute;top:10px;left:12px;z-index:4;display:flex;gap:4px;opacity:.75}
+.dots span{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--blue)}
+.dots span.f{background:var(--blue)}
+.dots span.c{box-shadow:0 0 0 2px light-dark(#bcd6f7,#28476e)}
+.q{font-size:19px;font-weight:800;margin:0}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:46px;padding:8px 16px;border-radius:12px;border:2px solid var(--blue);background:transparent;color:var(--blue);font-weight:800}
+.btn.solid{background:var(--blue);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.ans{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ans label{font-weight:800}
+.opl{font-weight:800;align-self:center}
+.opt{font:inherit;min-width:1.7em;height:1.6em;padding:0 .2em;border:2px solid var(--blue);border-radius:8px;background:var(--card);color:var(--blue);line-height:1;vertical-align:middle}
+.inl{width:2.8em;font:inherit;height:1.6em;text-align:center;border:2px solid var(--blue);border-radius:8px;background:var(--card);color:var(--ink);padding:0 4px;vertical-align:middle;-moz-appearance:textfield}
+.inl::-webkit-inner-spin-button,.inl::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.mir{color:var(--blue)}
+.eqgrid{display:grid;grid-template-columns:auto auto auto;gap:.35em .3em;align-items:center;font-family:Fredoka,Nunito,sans-serif;font-size:clamp(22px,3.8vw,58px);padding:16px;line-height:1.2}
+.tiles{width:100%;height:100%;display:flex;flex-direction:column;gap:10px;padding:34px 14px 12px}
+.legend{position:absolute;top:8px;right:14px;display:flex;gap:12px;font:800 13px Nunito,sans-serif;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:4px}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px}
+.legend .lx{background:#3aa655;height:20px;width:8px}.legend .lp{background:#f5c518}.legend .ln{background:#e4572e}
+.mat{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:stretch;flex:1 1 0;min-height:0}
+.half{--t:clamp(24px,3.2vw,38px);background:light-dark(#f3efe4,#22303f);border:2px solid var(--line);border-radius:14px;display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;gap:8px;padding:14px}
+.meq{align-self:center;font:600 clamp(32px,4vw,52px) Fredoka,sans-serif}
+.tl{display:flex;align-items:center;justify-content:center;border-radius:6px;font:700 calc(var(--t)*.42) Fredoka,sans-serif;color:#1b1400;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);border:1.5px solid rgba(0,0,0,.35)}
+.tx{width:var(--t);height:calc(var(--t)*2.6);background:#3aa655;color:#fff;font-size:calc(var(--t)*.6)}
+.tu{width:var(--t);height:var(--t);background:#f5c518}
+.tu.neg{background:#e4572e;color:#fff}
+.tu.part{background:transparent;border-style:dashed;position:relative;overflow:hidden}.tu.part i{position:absolute;inset:0 auto 0 0;width:calc(var(--f)*100%);background:#f5c518}.tu.part.neg i{background:#e4572e}
+.tgrp{display:flex;flex-wrap:wrap;gap:4px;padding:8px;border:3px dashed;border-radius:12px;max-width:calc(var(--t)*3 + 32px);margin:4px 10px}
+.zp{animation:zp .75s ease-in both}
+@keyframes zp{0%{transform:scale(1);box-shadow:0 0 0 0 #ffd23f}40%{transform:scale(1.15);box-shadow:0 0 0 6px #ffd23f}100%{transform:scale(.2);opacity:0}}
+.empty{font:600 28px Fredoka,sans-serif;color:var(--muted)}
+.tiles .live{padding:0;flex:0 0 auto;height:calc(4*1.2em + 3*.12em + 8px);overflow:hidden}.tiles .live .steps{justify-content:center}
+.eqgrid.l2{font-size:clamp(20px,3.2vw,46px);gap:.3em .3em}
+.eqgrid .l{text-align:right;white-space:nowrap}.eqgrid .r{text-align:left;white-space:nowrap}
+.eqgrid{min-width:max-content}
+.eqgrid .inl{width:2.3em;height:1.45em;font-size:.8em;border-radius:10px}
+.tg{position:relative;display:inline-block;vertical-align:middle;margin:0 .12em}
+.tg small{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:.12em;white-space:nowrap;font-size:.3em;color:var(--muted);line-height:1.3;font-family:Nunito,sans-serif;font-weight:800}
+.sg{vertical-align:middle;font:inherit;font-size:.8em;width:1.5em;height:1.45em;border:2px solid var(--blue);border-radius:10px;padding:0;background:var(--card);color:var(--blue);line-height:1}
+.mir{display:inline-block;min-width:2.4em;color:var(--blue)}
+.ck{position:relative;display:inline-block;color:var(--bad)}
+.ck::after{content:'';position:absolute;left:-.08em;right:-.08em;top:50%;height:.09em;border-radius:1em;background:var(--bad);transform:rotate(-12deg)}
+.ck.an::after{animation:strike .5s ease-out both}
+@keyframes strike{from{transform:rotate(-12deg) scaleX(0);transform-origin:left}to{transform:rotate(-12deg) scaleX(1);transform-origin:left}}
+.eqgrid .nx{animation:fadein .5s ease-out}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.stage{overflow-x:auto}
+.btn.op{min-width:52px;font-size:22px}
+.ans input{width:110px;font:inherit;font-size:22px;padding:6px 10px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);text-align:center}
+.fb{min-height:1.5em;font-weight:800;margin:0}
+.fb.good{color:var(--good)}.fb.bad{color:var(--bad)}
+.steps{display:grid;grid-template-columns:auto auto auto;justify-content:start;gap:6px 10px;font-size:24px;font-family:Fredoka,Nunito,sans-serif;align-items:center;background:var(--bg);border-radius:14px;padding:12px 16px}
+.steps:empty{display:none}
+.steps .l{text-align:right}.steps .r{text-align:left}
+.cx{color:var(--bad);text-decoration:line-through;text-decoration-thickness:3px}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.1}
+.fr>span:first-child{border-bottom:2px solid currentColor;padding:0 4px}
+.bxs{display:inline-block;width:.8em;height:.8em;border:3px solid currentColor;border-radius:4px;vertical-align:-.05em}
+.note{font-size:14px;color:var(--muted);margin:0}
+.hidden{display:none!important}
+</style>
+<main>
+  <div class="col">
+    <div class="stagewrap">
+      <div class="dots" id="dots" aria-label="Progress"></div>
+      <div class="flash" id="flash" aria-hidden="true"></div>
+      <section class="stage" id="stage" aria-label="Puzzle"></section>
+    </div>
+    <div class="acts" id="acts">
+      <div class="tools" id="tools"></div>
+      <div class="ans" id="ansRow">
+        <label for="ans" id="ansLbl">Answer</label>
+        <input id="ans" type="number" inputmode="numeric" min="0" autocomplete="off">
+        <button class="btn solid" id="check">Check</button>
+      </div>
+      <button class="btn hidden" id="peek">Peek inside</button>
+      <button class="btn solid hidden" id="next">Next</button>
+    </div>
+    <section class="bar">
+      <p class="fb" id="fb" role="status"></p>
+      <div class="bhead"><h2 id="title"></h2><p class="q" id="q"></p></div>
+      <p class="intro" id="intro"></p>
+    </section>
+  </div>
+  <aside class="side">
+    <h3>Last solution</h3>
+    <div class="steps" id="steps"></div>
+    <p class="note" id="note"></p>
+  </aside>
+</main>
+<style>
+.tut{position:absolute;z-index:50;max-width:min(300px,calc(100vw - 16px));background:#ffd23f;color:#1b1400;font:800 17px/1.3 Nunito,sans-serif;padding:12px 38px 12px 16px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:none}
+.tut.show{display:block;animation:bob 1.4s ease-in-out infinite}
+.tut::after{content:'';position:absolute;left:var(--ax,50%);top:100%;transform:translateX(-50%);border:12px solid transparent;border-top-color:#ffd23f}
+.tut.below::after{top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:#ffd23f}
+#tut.side{padding-right:38px}
+.tut.side{padding-right:16px;max-width:min(240px,calc(100vw - 16px));animation-name:bobs}
+.tut.side::after{left:auto;right:100%;top:var(--ay,50%);transform:translateY(-50%);border-top-color:transparent;border-right-color:#ffd23f}
+.tut.side.left::after{right:auto;left:100%;border-right-color:transparent;border-left-color:#ffd23f}
+@keyframes bobs{0%,100%{translate:0 0}50%{translate:4px 0}}
+.tut .tx{position:absolute;top:4px;right:4px;width:30px;height:30px;border:0;background:transparent;color:#1b1400;font-size:20px;border-radius:8px}
+@keyframes bob{0%,100%{translate:0 0}50%{translate:0 -5px}}
+.tut.below{animation-name:bobd}
+@keyframes bobd{0%,100%{translate:0 0}50%{translate:0 5px}}
+.shine{position:relative;z-index:2;box-shadow:0 0 0 4px #ffd23f;animation:shine 1.2s ease-in-out infinite!important;border-color:#f5b400!important}
+@keyframes shine{0%,100%{box-shadow:0 0 0 0 rgba(255,200,0,.9),0 0 14px 2px rgba(255,210,60,.7)}50%{box-shadow:0 0 0 9px rgba(255,200,0,0),0 0 24px 8px rgba(255,210,60,.95)}}
+</style>
+<div class="tut side" id="tut2" role="note">Balloons make the box lighter. Add blocks to cancel them out.</div>
+<div class="tut" id="tut" role="status"><span id="tmsg"></span><button class="tx" id="tx" aria-label="Hide tips for this stage">×</button></div>
+
+<script>
+{
+const COL={red:'#e4572e',blue:'#2f7dd1',gray:'#8b929c',green:'#2fa556',gold:'#e8b007'};
+const GC=['#e4572e','#2f7dd1','#2fa556','#9b5de5','#f29e1f','#14a3a3','#d6409f','#6b7c3a'];
+const isLet=k=>k==='letters'||k==='muldiv';
+const ST=[
+ {k:'balance',t:'Balance it',i:'Both sides must weigh the same. Add blocks to the lighter pan until the scale is level.'},
+ {k:'peek',t:'Peek in the box',i:'The scale is balanced and you can see inside the box. Take blocks off both sides until the box is alone. Then say how many blocks are in it.'},
+ {k:'mystery',t:'Mystery box',i:'Now the box is closed, but the scale is still balanced. Take the same number of blocks off both sides to get the box by itself.'},
+ {k:'times',t:'Many boxes',i:'Every box holds the same number of blocks. Split the loose blocks into groups until there is one group for each box.'},
+ {k:'balloons',t:'Balloons',i:'Balloons pull up! Each balloon cancels out one block. Add a block to both sides to pop a balloon.'},
+ {k:'bridge',n:6,t:'Scale + symbols',i:'The equation under the scale says the same thing as the scale. The square stands for the box. Watch the equation change each time you change the scale.'},
+ {k:'symbols',t:'Symbols',i:'No more scale. The square is the box. What number goes in it?'},
+ {k:'tiles',n:6,t:'Algebra tiles',i:'A green tile is x, a mystery number. Yellow tiles are +1 and red tiles are −1. A +1 and a −1 make a zero pair and cancel. Get the x tiles alone on one side.'},
+ {k:'letters',n:10,t:'Letters',i:'Mathematicians use a letter instead of a box. Cancel the number next to x by doing the opposite to both sides, then write what x equals.'},
+ {k:'muldiv',n:10,t:'Multiply & divide',i:'Now x is multiplied or divided. Undo it by doing the opposite to both sides, then write what x equals.'},
+ {k:'two',lv:2,n:6,t:'Two-step scale',i:'Get the boxes alone first: take blocks off both sides, or pop the balloons. Then split the blocks into one group for each box.'},
+ {k:'tiles2',lv:2,n:6,t:'Two-step tiles',i:'Get the x tiles alone first by making zero pairs on both sides. Then split the unit tiles into one group for each x tile.'},
+ {k:'twoL',lv:2,n:8,t:'Two-step letters',i:'Undo the adding or subtracting first, then the multiplying. Do the same thing to both sides every time.'},
+ {k:'both',lv:2,n:6,t:'Boxes on both sides',i:'There are boxes on both sides. Take a box off both sides until only one side has boxes. Then get the boxes alone.'},
+ {k:'tilesB',lv:2,n:6,t:'Tiles on both sides',i:'There are x tiles on both sides. Remove an x tile from both sides until only one side has x tiles. Then finish solving.'},
+ {k:'bothL',lv:2,n:8,t:'x on both sides',i:'Take the smaller x term away from both sides first. Then solve the two-step equation that is left.'}
+];
+const lvOf=i=>ST[i].lv||1;
+const isL2=k=>k==='twoL'||k==='bothL',isSc2=k=>k==='two'||k==='both',isTi=k=>k==='tiles'||k==='tiles2'||k==='tilesB';
+const cnt=i=>ST[i].n||5;
+const S={st:0,ix:0,done:ST.map(()=>0),seen:{}};
+let P=null,ang=0,tgt=0,busy=false;
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const side=()=>({boxes:[],blocks:[],balloons:0});
+const wt=s=>s.boxes.reduce((t,b)=>t+b.v,0)+s.blocks.length-s.balloons;
+const M='−';
+
+function gen(){
+  if(S.ix===0||!S.seen[S.st])S.seen[S.st]=new Set();
+  const seen=S.seen[S.st],ss=d=>d?[d.boxes.length,d.blocks.length,d.balloons].join(','):'';
+  let p,sig;
+  for(let t=0;t<80;t++){
+    p=gen1();
+    const T=p.T?[[p.T.L.x,p.T.L.u].join(','),[p.T.R.x,p.T.R.u].join(',')].sort():null;
+    const sc=p.L.boxes.length+p.L.blocks.length+p.R.boxes.length+p.R.blocks.length>0;
+    sig=JSON.stringify(sc?[p.kk,p.ans,[ss(p.L),ss(p.R)].sort()]:[p.t,p.a,p.b,p.c,p.ans,p.E,T]);
+    if(!seen.has(sig))break;
+  }
+  seen.add(sig);P=p;
+}
+function gen1(){
+  const k=ST[S.st].k,i=S.ix,p={k,solved:false,wrong:0,groups:1,L:side(),R:side()};
+  if(k==='balance'){
+    const a=rnd(1,6),b=rnd(1,6),c=i<2?0:rnd(1,a+b-1);
+    Object.assign(p,{a,b,c,ans:a+b-c});
+    p.L.blocks=Array(a+b).fill('blue');
+    p.R.blocks=Array(c).fill('gray');
+  }else if(['peek','mystery','times','balloons','bridge'].includes(k)){
+    const kk=k==='bridge'?(i<3?['mystery','balloons','times'][i]:['mystery','balloons','times'][rnd(0,2)]):k;p.kk=kk;
+    if(kk==='peek'||kk==='mystery'){
+    const n=k==='peek'?rnd(1,6):rnd(2,8),a=rnd(1,k==='peek'?5:6);
+    Object.assign(p,{t:'add',a,ans:n,c:n+a});
+    p.L.boxes=[{v:n,open:k==='peek',g:0}];p.L.blocks=Array(a).fill('blue');p.R.blocks=Array(n+a).fill('gray');
+    }else if(kk==='times'){
+    const m=rnd(2,4),n=rnd(1,5);
+    Object.assign(p,{t:'mult',a:m,ans:n,c:m*n});
+    p.L.boxes=Array.from({length:m},(_,j)=>({v:n,open:k==='times'&&i<2,g:j}));p.R.blocks=Array(m*n).fill('gray');
+    }else{
+    const b=rnd(1,3),n=rnd(b+2,9);
+    Object.assign(p,{t:'sub',a:b,ans:n,c:n-b});
+    p.L.boxes=[{v:n,open:k==='balloons'&&i===0,g:0}];p.L.balloons=b;p.R.blocks=Array(n-b).fill('gray');
+    }
+  }else if(k==='two'){
+    const m=rnd(2,3),n=rnd(1,5),sub=i>=3&&Math.random()<.5;
+    p.ans=n;p.L.boxes=Array.from({length:m},(_,j)=>({v:n,open:false,g:j}));
+    if(sub){const b=rnd(1,Math.min(3,m*n-1));p.L.balloons=b;p.R.blocks=Array(m*n-b).fill('gray');}
+    else{const a=rnd(1,5);p.L.blocks=Array(a).fill('blue');p.R.blocks=Array(m*n+a).fill('gray');}
+  }else if(k==='both'){
+    const a=rnd(3,4),c=rnd(1,a-2),n=rnd(1,4),b=rnd(i===0?1:0,a===4?2:4),d=(a-c)*n+b;
+    p.ans=n;
+    p.L.boxes=Array.from({length:a},(_,j)=>({v:n,open:false,g:j}));p.L.blocks=Array(b).fill('blue');
+    p.R.boxes=Array.from({length:c},(_,j)=>({v:n,open:false,g:j}));p.R.blocks=Array(d).fill('gray');
+  }else if(isTi(k)){
+    let L,R,n;
+    if(k==='tiles'){
+      const t=i<3?['add','sub','mult'][i]:['add','sub','mult'][rnd(0,2)];
+      if(t==='add'){n=rnd(1,6);const a=rnd(1,5);L={x:1,u:a};R={x:0,u:n+a};}
+      else if(t==='sub'){const a=rnd(1,4);n=rnd(a+1,a+6);L={x:1,u:-a};R={x:0,u:n-a};}
+      else{const m=rnd(2,4);n=rnd(1,4);L={x:m,u:0};R={x:0,u:m*n};}
+    }else if(k==='tiles2'){
+      const m=rnd(2,3);n=rnd(1,4);const neg=i>=2&&Math.random()<.5,a=rnd(1,neg?Math.min(4,m*n-1):4);
+      L={x:m,u:neg?-a:a};R={x:0,u:neg?m*n-a:m*n+a};
+    }else{
+      let a,c,b,d;do{a=rnd(3,4);c=rnd(1,a-2);n=rnd(1,4);b=i>=2&&Math.random()<.4?-rnd(1,3):rnd(0,4);d=(a-c)*n+b;}while(d<1);
+      L={x:a,u:b};R={x:c,u:d};
+    }
+    if(i>=2&&Math.random()<.5){[L,R]=[R,L];p.flip=true;}
+    Object.assign(p,{ans:n,T:{L:{...L,zp:0},R:{...R,zp:0}},tg:1,tlines:[]});
+  }else if(isL2(k)){
+    let a,b,c=0,d,n;
+    do{
+      a=rnd(2,6);b=(i<3||Math.random()<.5?1:-1)*rnd(1,9);
+      if(k==='twoL'){n=rnd(1,9);d=a*n+b;}else{a=rnd(3,6);c=rnd(1,a-2);n=rnd(1,8);d=(a-c)*n+b;}
+    }while(d<1);
+    Object.assign(p,{ans:n,E:{a,b,c,d},rows:[],ph:'op',op:'+',opn:'',fv:''});
+  }else{
+    let ty,t;
+    if(k==='symbols'){ty=['add','addR','mult','sub'];t=i<4?ty[i]:ty[rnd(0,3)];}
+    else if(k==='letters'){ty=['add','sub','addR'];t=i<3?ty[i]:ty[rnd(0,2)];}
+    else{ty=['mult','div'];t=i<2?ty[i]:ty[rnd(0,1)];}
+    let a,ans,c;
+    if(t==='add'||t==='addR'){a=rnd(2,9);ans=rnd(1,12);c=ans+a}
+    else if(t==='mult'){a=rnd(2,9);ans=rnd(2,9);c=a*ans}
+    else if(t==='div'){a=rnd(2,6);c=rnd(2,9);ans=a*c}
+    else{a=rnd(2,9);ans=rnd(a+1,a+12);c=ans-a}
+    Object.assign(p,{t,a,ans,c,applied:false,op:'',opn:'',xv:'',flip:isLet(k)&&i>=5&&Math.random()<.6});
+  }
+  if(['balance','peek','mystery','times','balloons','bridge','two','both'].includes(k)&&i>=2&&Math.random()<.5){[p.L,p.R]=[p.R,p.L];p.flip=true;}
+  return p;
+}
+
+/* ---------- scale drawing ---------- */
+function blk(x,y,c,s=20){return `<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="3" fill="${c}" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/><rect x="${x+3}" y="${y+3}" width="${s-10}" height="4" rx="2" fill="rgba(255,255,255,.45)"/>`}
+function panItems(s,right){
+  let o='';const nb=s.boxes.length,x0=-96,BW=nb>=4?38:44,BS=BW+6;
+  s.boxes.forEach((b,j)=>{
+    const x=x0+j*BS,y=-BW,on=P.groups>1&&P.groups===s.boxes.length,sc=on?GC[b.g]:'#5a3e1b',sw=on?4:2.5;
+    if(b.open){
+      o+=`<rect x="${x}" y="${y}" width="44" height="44" rx="4" fill="rgba(150,200,255,.28)" stroke="${sc}" stroke-width="${sw}"/>`;
+      for(let m=0;m<b.v;m++)o+=blk(x+4+(m%3)*13,y+29-Math.floor(m/3)*13,'#f2a541',11);
+    }else{
+      o+=`<rect x="${x}" y="${y}" width="${BW}" height="${BW}" rx="4" fill="#c58a45" stroke="${sc}" stroke-width="${sw}"/><rect x="${x}" y="${y+6}" width="${BW}" height="6" fill="rgba(0,0,0,.15)"/><text x="${x+BW/2}" y="${y+BW*.8}" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="${BW*.6}" font-weight="600" fill="#fff">?</text>`;
+    }
+  });
+  if(s.balloons>0){
+    const bx=x0+22,n=s.balloons;
+    for(let i=0;i<n;i++){
+      const px=bx+(i-(n-1)/2)*34,py=-128-(i%2)*14;
+      o+=`<path d="M${bx},-44 Q${(bx+px)/2+5},${(py-30)/2} ${px},${py+20}" stroke="#555" stroke-width="1.5" fill="none"/><ellipse class="bal" cx="${px}" cy="${py}" rx="15" ry="19" fill="#ff6fa8" stroke="#c23c78" stroke-width="1.5"/><ellipse cx="${px-5}" cy="${py-7}" rx="4" ry="6" fill="rgba(255,255,255,.5)"/><path d="M${px-3},${py+19} L${px+3},${py+19} L${px},${py+23}Z" fill="#c23c78"/>`;
+    }
+  }
+  if(P.groups>1&&!s.boxes.length&&(tk()==='times'||isSc2(P.k))){
+    const g=P.groups,GAP=g>5?6:12,w=(212-GAP*(g-1))/g,bs=Math.max(10,Math.min(20,w-8)),pt=bs+2,per=Math.max(1,Math.floor((w-6+2)/pt)),each=s.blocks.length/g,whole=Math.floor(each+1e-9),fr=each-whole,cnt=whole+(fr>1e-6?1:0),rowsN=Math.ceil(cnt/per);
+    for(let q=0;q<g;q++){
+      const gx=-106+q*(w+GAP),used=Math.min(per,cnt)*pt-2,ox=gx+(w-used)/2;
+      o+=`<rect x="${gx}" y="${-rowsN*pt-6}" width="${w}" height="${rowsN*pt+6}" rx="6" fill="${GC[q%8]}" fill-opacity=".1" stroke="${GC[q%8]}" stroke-width="1.6" stroke-dasharray="4 3"/>`;
+      for(let m=0;m<cnt;m++){
+        const x=ox+(m%per)*pt,y=-pt*(Math.floor(m/per)+1)-2;
+        if(m<whole)o+=blk(x,y,GC[q%8],bs);
+        else o+=`<rect x="${x}" y="${y}" width="${bs}" height="${bs}" rx="3" fill="none" stroke="${GC[q%8]}" stroke-width="1.5" stroke-dasharray="3 2"/><rect x="${x}" y="${y}" width="${(bs*fr).toFixed(1)}" height="${bs}" rx="2" fill="${GC[q%8]}" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/>`;
+      }
+    }
+  }else{
+    const st=nb?x0+nb*BS+2:-88,per=Math.max(1,Math.floor((96-st+2)/22));
+    s.blocks.forEach((c,m)=>{o+=blk(st+(m%per)*22,-22*(Math.floor(m/per)+1),COL[c])});
+  }
+  return o;
+}
+function pan(id){return `<g id="${id}"><line x1="0" y1="-170" x2="-104" y2="0" stroke="#6b5640" stroke-width="2"/><line x1="0" y1="-170" x2="104" y2="0" stroke="#6b5640" stroke-width="2"/><path d="M-110,0 L110,0 Q92,28 0,28 Q-92,28 -110,0Z" fill="#c9a46a" stroke="${'#7c5428'}" stroke-width="2"/><g id="${id}i"></g><circle cx="0" cy="-170" r="5" fill="#5a3e1b"/></g>`}
+function drawStage(){
+  const el=$('stage');
+  if(isTi(P.k)){el.innerHTML=tilesHTML();return;}
+  if(isL2(P.k)){el.innerHTML=`<div class="eqgrid l2">${eq2HTML()}</div>`;return;}
+  if(isLet(P.k)){
+    const a=P.a,c=P.c,cx=t=>`<span class="cx">${t}</span>`,ops=P.k==='letters'?['+',M]:['×','÷'];
+    const xs={add:`x + ${a}`,addR:`${a} + x`,sub:`x ${M} ${a}`,mult:`${a}x`,div:`<span class="fr"><span>x</span><span>${a}</span></span>`}[P.t];
+    let X,C;
+    if(!P.applied){
+      if(!P.op)P.op=ops[0];
+      const seg=`<span class="tg"><small>${ops.join('/')}</small><button class="sg" data-op aria-label="Operation: tap to switch">${P.op}</button></span>`;
+      X=`${xs} ${seg}<input class="inl" id="opn" type="number" inputmode="numeric" min="1" aria-label="Number" value="${P.opn}">`;
+      C=`${c} <span class="mir" id="mir">${mirTxt()}</span>`;
+    }else{
+      const sk=(t,i)=>P.cross>i?`<span class="ck${P.anim===i?' an':''}">${t}</span>`:`<span>${t}</span>`;
+      X={add:`x ${sk('+ '+a,0)} ${sk(M+' '+a,1)}`,addR:`${sk(a,0)} + x ${sk(M+' '+a,1)}`,sub:`x ${sk(M+' '+a,0)} ${sk('+ '+a,1)}`,mult:`${sk(a,0)}x ÷ ${sk(a,1)}`,div:`<span class="fr"><span>x</span><span>${sk(a,0)}</span></span> × ${sk(a,1)}`}[P.t];
+      C=`${c} ${P.op} ${a}`;
+    }
+    const row=r=>`<span class="l">${r[0]}</span><span>=</span><span class="r">${r[1]}</span>`;
+    let h=row(P.flip?[C,X]:[X,C]);
+    if(P.showX){const xin=P.solved?P.ans:`<input class="inl" id="xin" type="number" inputmode="numeric" aria-label="Answer" value="${P.xv}">`;h+=row(P.flip?[xin,'x']:['x',xin]).replace(/<span class="(l|r)">|<span>=/g,m=>m.replace('<span','<span data-nx').replace('data-nx class="','class="nx ').replace('data-nx>','class="nx">'));}
+    el.innerHTML=`<div class="eqgrid">${h}</div>`;return;
+  }
+  if(P.k==='symbols'){
+    const s='<span class="bx"></span>';
+    const L={add:`${s} + ${P.a}`,addR:`${P.a} + ${s}`,mult:isLet(P.k)?`${P.a}x`:`${P.a} × ${s}`,div:`<span class="fr"><span>x</span><span>${P.a}</span></span>`,sub:`${s} ${M} ${P.a}`}[P.t];
+    el.innerHTML=`<div class="eqbig">${L} = ${P.c}</div>`;return;
+  }
+  if(!$('beam')){
+    el.innerHTML=`<svg viewBox="0 30 800 362" role="img" aria-label="Pan balance">
+      <ellipse cx="400" cy="384" rx="150" ry="9" fill="rgba(0,0,0,.12)"/>
+      <rect x="300" y="362" width="200" height="20" rx="8" fill="#7c5428"/>
+      <rect x="391" y="112" width="18" height="254" rx="4" fill="#a0723f"/><rect x="391" y="112" width="5" height="254" fill="rgba(255,255,255,.18)"/>
+      ${pan('panL')}${pan('panR')}
+      <g id="beam"><rect x="160" y="102" width="480" height="16" rx="8" fill="#a0723f" stroke="#7c5428" stroke-width="2"/><circle cx="170" cy="110" r="4" fill="#5a3e1b"/><circle cx="630" cy="110" r="4" fill="#5a3e1b"/></g>
+      <circle cx="400" cy="110" r="13" fill="#5a3e1b"/><circle cx="400" cy="110" r="5" fill="#e8c38a"/>
+      <polygon id="needle" points="400,92 395,60 405,60" fill="#e4572e"/>
+    </svg>`;
+  }
+  $('panLi').innerHTML=panItems(P.L,false);
+  $('panRi').innerHTML=panItems(P.R,true);
+  let lv=$('live');if(!lv){lv=document.createElement('div');lv.id='live';lv.className='live';el.appendChild(lv);}
+  const lvOn=P.k==='bridge'||isSc2(P.k);el.classList.toggle('withlive',lvOn);lv.innerHTML=lvOn?liveHTML():'';
+  const d=wt(P.R)-wt(P.L);tgt=Math.max(-14,Math.min(14,d*4));
+}
+/* equation that mirrors the pans, one line per change */
+function sideExpr(sd){
+  const B='<span class="bxs"></span>',k=sd.boxes.length,n=sd.blocks.length,b=sd.balloons;
+  let t=k===0?'':k===1?B:`${k}${B}`;
+  if(n)t+=t?` + ${n}`:`${n}`;
+  if(b)t+=t?` ${M} ${b}`:`${M}${b}`;
+  return t||'0';
+}
+function liveHTML(){
+  const B='<span class="bxs"></span>',cur=[sideExpr(P.L),sideExpr(P.R)],key=cur.join('|');
+  if(!P.lines)P.lines=[];
+  if(!P.lines.length||P.lines[P.lines.length-1].join('|')!==key)P.lines.push(cur);
+  let rows=P.lines.slice();
+  const lb=P.L.boxes.length,rb=P.R.boxes.length,BS=lb&&!rb?P.L:rb&&!lb?P.R:null;
+  if(BS&&BS.boxes.length>1&&P.groups===BS.boxes.length&&!P.solved){const O=BS===P.L?P.R:P.L,e=`${O.blocks.length} ÷ ${BS.boxes.length}`;rows.push(BS===P.L?[B,e]:[e,B]);}
+  if(P.solved){const fin=lb?[B,String(P.ans)]:[String(P.ans),B],last=rows[rows.length-1];if(!last||last.join('|')!==fin.join('|'))rows.push(fin);}
+  if(rows.length>4)rows=[rows[0],['⋮','',''],...rows.slice(-2)];
+  return `<div class="steps">${rows.map((r,i)=>r.length===3?`<span class="l">⋮</span><span></span><span></span>`:`<span class="l${i===rows.length-1?' cur':''}">${r[0]}</span><span>=</span><span class="r${i===rows.length-1?' cur':''}">${r[1]}</span>`).join('')}</div>`;
+}
+function tk(){return P.kk||P.k}
+/* the box is isolated: nothing else on its pan, or the loose blocks are split into one group per box */
+function isolated(){const lb=P.L.boxes.length,rb=P.R.boxes.length;if(lb&&rb)return false;const B=lb?P.L:P.R;if(B.blocks.length||B.balloons)return false;return B.boxes.length<=1||P.groups===B.boxes.length}
+function readyGroup(){const lb=P.L.boxes.length,rb=P.R.boxes.length;if(lb&&rb)return false;const B=lb?P.L:P.R;return !B.blocks.length&&!B.balloons&&B.boxes.length>1}
+function boxN(){return P.L.boxes.length||P.R.boxes.length}
+
+/* ---------- algebra tiles ---------- */
+function tSides(){const{L,R}=P.T;return L.x&&!R.x?[L,R]:R.x&&!L.x?[R,L]:[null,null]}
+function tReady(){const[X,U]=tSides();return !!X&&X.x>1&&!X.u&&U.u>0}
+function tIso(){const[X,U]=tSides();return !!X&&!X.u&&U.u>0&&(X.x===1||P.tg===X.x)}
+function tExpr(sd){let t=sd.x?(sd.x===1?'x':`${sd.x}x`):'';if(sd.u)t+=t?` ${sd.u>0?'+':M} ${Math.abs(sd.u)}`:(sd.u<0?`${M}${-sd.u}`:`${sd.u}`);return t||'0'}
+function tRows(){
+  const T=P.T,cur=[tExpr(T.L),tExpr(T.R)],key=cur.join('|');
+  if(!T.L.zp&&!T.R.zp&&(!P.tlines.length||P.tlines[P.tlines.length-1].join('|')!==key))P.tlines.push(cur);
+  let rows=P.tlines.slice();const[X,U]=tSides();
+  if(X&&X.x>1&&P.tg===X.x&&!X.u&&!P.solved){const e=`${U.u} ÷ ${X.x}`;rows.push(X===T.L?['x',e]:[e,'x']);}
+  if(P.solved){const fin=X===T.L?['x',String(P.ans)]:[String(P.ans),'x'],last=rows[rows.length-1];if(last.join('|')!==fin.join('|'))rows.push(fin);}
+  return rows;
+}
+function tilesHTML(){
+  const T=P.T,[X,U]=tSides(),hl=X&&X.x>1&&P.tg===X.x;
+  const half=(sd)=>{
+    let h='';
+    for(let j=0;j<sd.x;j++)h+=`<div class="tl tx"${hl&&sd===X?` style="outline:4px solid ${GC[j]};outline-offset:2px"`:''}>x</div>`;
+    const n=Math.abs(sd.u),neg=sd.u<0,one=ng=>`<div class="tl tu${ng?' neg':''}">${ng?M:'+'}1</div>`;
+    if(sd===U&&P.tg>1&&!sd.x&&n){
+      const g=P.tg,each=n/g,whole=Math.floor(each+1e-9),fr=each-whole;
+      for(let q=0;q<g;q++){let gh='';for(let m=0;m<whole;m++)gh+=one(neg);if(fr>1e-6)gh+=`<div class="tl tu part${neg?' neg':''}" style="--f:${fr.toFixed(3)}"><i></i></div>`;h+=`<div class="tgrp" style="border-color:${GC[q%8]}">${gh}</div>`;}
+    }else{
+      for(let m=0;m<n;m++)h+=`<div class="tl tu${neg?' neg':''}${sd.zp&&m===n-1?' zp':''}">${neg?M:'+'}1</div>`;
+      if(sd.zp)h+=`<div class="tl tu zp${sd.zp<0?' neg':''}">${sd.zp<0?M:'+'}1</div>`;
+    }
+    return h||'<span class="empty">0</span>';
+  };
+  const rows=tRows(),rr=rows.length>4?[rows[0],null,...rows.slice(-2)]:rows;
+  const live=rr.map((r,i)=>!r?`<span class="l">⋮</span><span></span><span></span>`:`<span class="l${i===rr.length-1?' cur':''}">${r[0]}</span><span>=</span><span class="r${i===rr.length-1?' cur':''}">${r[1]}</span>`).join('');
+  return `<div class="tiles"><div class="legend"><span><i class="lx"></i>x</span><span><i class="lp"></i>+1</span><span><i class="ln"></i>${M}1</span></div><div class="mat"><div class="half" id="tL">${half(T.L)}</div><div class="meq">=</div><div class="half" id="tR">${half(T.R)}</div></div><div class="live"><div class="steps">${live}</div></div></div>`;
+}
+function tAdd(sign){
+  busy=true;let zp=false;
+  for(const sd of[P.T.L,P.T.R]){if(sd.u*sign<0){sd.zp=sign;zp=true}else sd.u+=sign;}
+  render();
+  const done=()=>{busy=false;const[X]=tSides();$('fb').className='fb';$('fb').textContent=zp?`Zero pair! +1 and ${M}1 make 0.`:'Both sides changed the same way.';if(tReady()&&P.tg!==X.x)$('fb').textContent+=' The x tiles are alone. Now split into groups.';else if(tIso())$('fb').textContent+=' x is alone! What is x?';render();};
+  if(zp)setTimeout(()=>{for(const sd of[P.T.L,P.T.R])if(sd.zp){sd.u+=sd.zp;sd.zp=0}done()},750);else done();
+}
+
+/* ---------- level 2 letters: ax + b = cx + d, solved one move at a time ---------- */
+const tx=a=>a===1?'x':`${a}x`;
+function sx(a,b){if(a&&b)return `${tx(a)} ${b>0?'+':M} ${Math.abs(b)}`;if(a)return tx(a);return b<0?`${M}${-b}`:String(b)}
+function parseOp(v){v=String(v).trim().toLowerCase();let m;if(/^\d+$/.test(v))return{x:false,k:+v};if(m=v.match(/^(\d*)x$/))return{x:true,k:+(m[1]||1)};return null}
+function sidesOf(E,S){return S==='L'?{A:E.a,B:E.b,C:E.c,D:E.d}:{A:E.c,B:E.d,C:E.a,D:E.b}}
+function evalMove(op,o){
+  const E=P.E;
+  if(!o)return{err:P.k==='bothL'?'Type a number, or an x term like 2x.':'Type a number.'};
+  if(op==='÷'){
+    if(o.x)return{err:'Divide by a number, not an x term.'};
+    for(const S of['L','R']){const{A,B,C,D}=sidesOf(E,S);if(A>1&&A===o.k&&!B&&!C){if(D%o.k)return{err:"That won't divide evenly. Check the number."};return{side:S,type:'div',k:o.k}}}
+    if((E.a&&E.b)||(E.c&&E.d))return{err:'Not yet! Undo the + or − first. Divide last.'};
+    if(E.a&&E.c)return{err:'Not yet! Get all the x terms on one side first.'};
+    return{err:`÷ ${o.k} won't leave x by itself. Divide by the number in front of x.`};
+  }
+  const sg=op==='+'?1:-1;
+  for(const S of['L','R']){
+    const{A,B,C,D}=sidesOf(E,S);
+    if(o.x&&A&&A+sg*o.k===0){if(C+sg*o.k<1)return{err:'Take away the smaller x term, so there is still an x left.'};return{side:S,type:'x',k:o.k}}
+    if(!o.x&&A&&B&&B+sg*o.k===0){if(D+sg*o.k<0)return{err:'That makes a negative number. Try a different move.'};return{side:S,type:'c',k:o.k}}
+  }
+  return{err:`${op} ${o.x?tx(o.k):o.k} won't cancel anything. Find a term to cancel and do the opposite.`};
+}
+function crossRow(mv,cross,anim){
+  const E=mv.from,{A,B,C,D}=sidesOf(E,mv.side),sk=(t,i)=>cross>i?`<span class="ck${anim===i?' an':''}">${t}</span>`:`<span>${t}</span>`;
+  const ot=mv.op==='÷'?`÷ ${mv.k}`:`${mv.op} ${mv.type==='x'?tx(mv.k):mv.k}`;
+  let own;
+  if(mv.type==='div')own=`${sk(A,0)}x ${sk(ot,1)}`;
+  else if(mv.type==='x'){const cpart=B?` ${B>0?'+':M} ${Math.abs(B)}`:'';own=`${sk(tx(A),0)}${cpart} ${sk(ot,1)}`;}
+  else own=`${tx(A)} ${sk(`${B>0?'+':M} ${Math.abs(B)}`,0)} ${sk(ot,1)}`;
+  const oth=`${sx(C,D)} ${ot}`;
+  return mv.side==='L'?[own,oth]:[oth,own];
+}
+function applyMv(mv){
+  const E={...mv.from},sg=mv.op==='+'?1:-1,own=mv.side==='L'?['a','b']:['c','d'],oth=mv.side==='L'?['c','d']:['a','b'];
+  if(mv.type==='c'){E[own[1]]=0;E[oth[1]]+=sg*mv.k;P.blank={side:mv.side==='L'?'R':'L',part:'c'};P.exp=E[oth[1]];}
+  else if(mv.type==='x'){E[own[0]]=0;E[oth[0]]+=sg*mv.k;P.blank={side:mv.side==='L'?'R':'L',part:'x'};P.exp=E[oth[0]];}
+  else{E[own[0]]=1;E[oth[1]]/=mv.k;P.blank={side:mv.side==='L'?'R':'L',part:'c'};P.exp=E[oth[1]];}
+  P.E=E;
+}
+function fillRow(){
+  const E=P.E,inp=`<input class="inl" id="fill" type="number" inputmode="numeric" aria-label="Missing number" value="${P.fv}">`,bl=P.blank;
+  const side=S=>{const{A,B}=sidesOf(E,S);if(bl.side!==S)return sx(A,B);
+    if(bl.part==='c')return A?`${tx(A)} + ${inp}`:inp;
+    return `${inp}x${B?` ${B>0?'+':M} ${Math.abs(B)}`:''}`;};
+  return[side('L'),side('R')];
+}
+const solvedE=E=>(E.a===1&&!E.b&&!E.c)||(E.c===1&&!E.d&&!E.a);
+function eq2HTML(){
+  const row=(r,c='')=>`<span class="l${c}">${r[0]}</span><span class="${c.trim()}">=</span><span class="r${c}">${r[1]}</span>`;
+  let h=P.rows.map(r=>row(r)).join('');
+  if(P.ph==='op'){
+    const E=P.E,ops=['+',M,'÷'];
+    const seg=`<span class="tg"><small>+/−/÷</small><button class="sg" data-op aria-label="Operation: tap to switch">${P.op}</button></span>`;
+    const inp=`<input class="inl" id="opn" type="${P.k==='bothL'?'text':'number'}" inputmode="${P.k==='bothL'?'text':'numeric'}" maxlength="4" autocomplete="off" aria-label="Number or x term" value="${P.opn}">`;
+    h+=row([`${sx(E.a,E.b)} ${seg}${inp}`,`${sx(E.c,E.d)} <span class="mir" id="mir">${mirTxt()}</span>`]);
+  }else if(P.ph==='anim')h+=row(crossRow(P.mv,P.cross,P.anim));
+  else if(P.ph==='fill')h+=row(fillRow(),' nx');
+  return h;
+}
+function nextHint(){
+  const E=P.E;if(P.ph==='fill')return 'Do the arithmetic on that side to find the missing number.';
+  if(E.a&&E.c)return `Take ${tx(Math.min(E.a,E.c))} away from both sides.`;
+  const[A,B]=E.a?[E.a,E.b]:[E.c,E.d];
+  if(B)return B>0?`Take ${B} away from both sides.`:`Add ${-B} to both sides.`;
+  return `Divide both sides by ${A}.`;
+}
+function apply2(){
+  if(P.ph!=='op')return;
+  const r=evalMove(P.op,parseOp(P.opn));
+  if(r.err){$('fb').className='fb bad';$('fb').textContent=r.err;return}
+  P.mv={...r,from:{...P.E},op:P.op};P.ph='anim';P.cross=0;P.anim=null;
+  $('fb').className='fb good';$('fb').textContent='Both sides changed the same way. Watch what cancels...';render();
+  const p=P,step=(f,ms)=>setTimeout(()=>{if(P===p){f();render();}},ms);
+  step(()=>{p.cross=1;p.anim=0},700);
+  step(()=>{p.cross=2;p.anim=1},1500);
+  step(()=>{p.rows.push(crossRow(p.mv,2,null));applyMv(p.mv);p.ph='fill';p.fv='';$('fb').textContent='Now fill in the missing number.';setTimeout(()=>{const f=$('fill');if(f&&P===p)f.focus()},0)},2400);
+}
+function fillCheck(){
+  if(P.ph!=='fill'||P.solved)return;
+  const v=String(P.fv).trim();if(v==='')return;
+  if(+v===P.exp){
+    if(solvedE(P.E)){P.rows.push([sx(P.E.a,P.E.b),sx(P.E.c,P.E.d)]);P.ph='done';win(['Correct!','You got it!','Exactly right!'][rnd(0,2)]);return}
+    P.ph='op';P.op='+';P.opn='';$('fb').className='fb good';$('fb').textContent='Yes! Now do the next step.';render();const o=$('opn');if(o)o.focus();
+  }else{P.wrong++;$('fb').className='fb bad';$('fb').textContent='Not quite. Work out the number on that side again.';}
+}
+
+/* ---------- first-question tutorial: message + arrow + shining target ---------- */
+const tutOff={};
+function tutStep(){
+  const k=tk(),ans={sel:'#ans'};
+  if(isSc2(P.k)){
+    const lb=P.L.boxes.length,rb=P.R.boxes.length;
+    if(lb&&rb)return{sel:'[data-a=boxpair]',msg:'Take 1 box off both sides until only one side has boxes.'};
+    const B=lb?P.L:P.R,n=B.boxes.length;
+    if(B.balloons)return{sel:'[data-a=pop]',msg:'Balloons make the boxes lighter. Add a block to both sides to pop one.'};
+    if(B.blocks.length)return{sel:'[data-a=pair]',msg:P.k==='both'?'Now take blocks off both sides until the boxes are alone.':'First get the boxes alone. Take 1 block off both sides.'};
+    if(n>1&&P.groups<n)return{sel:'[data-a=gadd]',msg:'Now split the blocks into one group for each box.'};
+    if(n>1&&P.groups>n)return{sel:'[data-a=grem]',msg:'Too many groups! Remove a group.'};
+    return{...ans,msg:n>1?'Count the blocks in one group. Type the number here.':'The box is alone! Type how many blocks it holds.'};
+  }
+  if(isTi(P.k)){
+    const T=P.T,[X,U]=tSides();
+    if(T.L.x&&T.R.x)return{sel:'[data-a=rx]',msg:'Remove an x tile from both sides until only one side has x tiles.'};
+    if(X&&X.u<0)return{sel:'[data-a=tp]',msg:'Red tiles are −1. Add +1 to both sides to make zero pairs.'};
+    if(X&&X.u>0)return{sel:'[data-a=tm]',msg:'Add −1 to both sides. A +1 and a −1 make a zero pair and disappear.'};
+    if(X&&X.x>1&&P.tg<X.x)return{sel:'[data-a=tga]',msg:'Now split the unit tiles into one group for each x tile.'};
+    if(X&&X.x>1&&P.tg>X.x)return{sel:'[data-a=tgr]',msg:'Too many groups! Remove a group.'};
+    return{...ans,msg:X&&X.x>1?'Count the tiles in one group. That is x. Type it here.':'x is alone! Count the tiles on the other side and type the number.'};
+  }
+  if(isL2(P.k)){
+    if(P.ph==='fill')return{sel:'#fill',pos:'below',msg:'Type the missing number.'};
+    if(P.ph!=='op')return null;
+    if(!P.rows.length)return{sel:'#opn',pos:'below',msg:P.k==='twoL'?'Undo the + or − first. Tap the box to switch the operation, type a number, then press Do it to both sides.':'Take away the smaller x term first. Type it with the x, like 2x, then press Do it to both sides.'};
+    return{sel:'#opn',pos:'below',msg:'Now undo the next part. Pick an operation and type a number.'};
+  }
+  if(P.k==='balance'){const d=wt(tside())-wt(P.flip?P.R:P.L);return d>0?{sel:'[data-a=rem]',msg:'Too many! Remove a block.'}:{sel:'[data-a=add]',msg:'Add a block to balance the scale.'};}
+  if(k==='peek'||k==='mystery')return !isolated()?{sel:'[data-a=pair]',msg:P.k==='bridge'?'Take 1 block off both sides until the box is alone. Watch the equation change!':'Take 1 block off both sides until the box is alone. The scale stays balanced.'}:{...ans,msg:k==='peek'?'The box is alone! Count the blocks inside it and type the number here.':'The box is alone! Type how many blocks it holds.'};
+
+  if(k==='times')return P.groups<P.a?{sel:'[data-a=gadd]',msg:'Add a group until there is one group for each box.'}:P.groups>P.a?{sel:'[data-a=grem]',msg:'Too many groups! Remove a group.'}:{...ans,msg:'Count the blocks in one group. Type the number here.'};
+  if(k==='balloons')return P.L.balloons||P.R.balloons?{sel:'[data-a=pop]',msg:'Add a block to both sides to pop a balloon.'}:{...ans,msg:'No balloons left! Type how many blocks are in the box.'};
+  if(k==='symbols')return{...ans,msg:'What number goes in the square? Type it here.'};
+  if(isLet(k)){
+    if(P.showX)return{sel:'#xin',pos:'below',msg:'Now type what x equals.'};
+    if(P.applied)return null;
+    const need={add:M,addR:M,sub:'+',mult:'÷',div:'×'}[P.t];
+    if(P.op!==need)return{sel:'[data-op]',pos:'below',msg:'Tap here to switch to the opposite operation.'};
+    return{sel:'#opn',pos:'below',msg:`Type the number that is with x. It appears on the other side too.`};
+  }
+  return null;
+}
+function placeTut(){
+  document.querySelectorAll('.shine').forEach(e=>e.classList.remove('shine'));
+  const T=$('tut');
+  const t=(!P||P.solved||busy||S.ix!==0||tutOff[S.st])?null:tutStep();
+  const el=t&&document.querySelector(t.sel);
+  const T2=$('tut2'),bl=P&&P.k==='balloons'&&S.ix===0&&!P.solved&&!tutOff[S.st]&&[...document.querySelectorAll('#stage .bal')].sort((x,y)=>y.getBoundingClientRect().right-x.getBoundingClientRect().right)[0];
+  if(bl){
+    T2.classList.add('show');const r=bl.getBoundingClientRect(),tw=T2.offsetWidth,th=T2.offsetHeight,right=r.right+tw+24<innerWidth;
+    T2.classList.toggle('left',!right);
+    T2.style.left=((right?r.right+16:r.left-tw-16)+scrollX)+'px';
+    T2.style.top=(Math.max(8,r.top+r.height/2-th/2)+scrollY)+'px';
+    T2.style.setProperty('--ay',Math.max(14,Math.min(th-14,r.top+r.height/2-Math.max(8,r.top+r.height/2-th/2)))+'px');
+  }else T2.classList.remove('show');
+  if(!el||el.disabled||el.offsetParent===null){T.classList.remove('show');return}
+  el.classList.add('shine');$('tmsg').textContent=t.msg;T.classList.add('show');T.classList.remove('side','below');T.style.maxWidth='';
+  if(el.closest('#acts')&&!t.pos){
+    const sr=$('stage').getBoundingClientRect(),x0=sr.right+14,avail=innerWidth-x0-8;
+    if(avail>=200){
+      T.style.maxWidth=Math.min(270,avail)+'px';T.classList.add('side');
+      const r=el.getBoundingClientRect(),th=T.offsetHeight,top=r.top+r.height/2-th/2;
+      T.style.left=(x0+scrollX)+'px';T.style.top=(top+scrollY)+'px';T.style.setProperty('--ay',(th/2)+'px');return;
+    }
+    t.pos='below';
+  }
+  const r=el.getBoundingClientRect(),tw=T.offsetWidth,th=T.offsetHeight;
+  const x=Math.max(8,Math.min(innerWidth-tw-8,r.left+r.width/2-tw/2)),below=t.pos==='below'||r.top<th+24;
+  T.classList.toggle('below',below);
+  T.style.left=(x+scrollX)+'px';T.style.top=((below?r.bottom+16:r.top-th-16)+scrollY)+'px';
+  T.style.setProperty('--ax',Math.max(16,Math.min(tw-16,r.left+r.width/2-x))+'px');
+}
+addEventListener('resize',placeTut);
+function frame(){
+  const b=$('beam');
+  if(b){
+    ang+=(tgt-ang)*.12;const r=ang*Math.PI/180,A=230;
+    b.setAttribute('transform',`rotate(${ang} 400 110)`);
+    $('needle').setAttribute('transform',`rotate(${ang} 400 110)`);
+    $('panL').setAttribute('transform',`translate(${400-A*Math.cos(r)} ${110-A*Math.sin(r)+170})`);
+    $('panR').setAttribute('transform',`translate(${400+A*Math.cos(r)} ${110+A*Math.sin(r)+170})`);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- worked steps, equals signs lined up ---------- */
+function steps(sym,upto=3){
+  const s=sym==='x'?'x':'<span class="bxs"></span>',a=P.a,c=P.c,x=`<span class="cx">`,e='</span>';
+  let rows;
+  if(P.t==='add')rows=[[`${s} + ${a}`,c],[`${s} ${x}+ ${a}${e} ${x}${M} ${a}${e}`,`${c} ${M} ${a}`]];
+  else if(P.t==='addR')rows=[[`${a} + ${s}`,c],[`${x}${a}${e} ${x}${M} ${a}${e} + ${s}`,`${c} ${M} ${a}`]];
+  else if(P.t==='sub')rows=[[`${s} ${M} ${a}`,c],[`${s} ${x}${M} ${a}${e} ${x}+ ${a}${e}`,`${c} + ${a}`]];
+  else if(P.t==='div')rows=[[`<span class="fr"><span>${s}</span><span>${a}</span></span>`,c],[`<span class="fr"><span>${s}</span><span>${x}${a}${e}</span></span> × ${x}${a}${e}`,`${c} × ${a}`]];
+  else{const k=sym==='x'?`${a}x`:`${a} × ${s}`,kc=sym==='x'?`${x}${a}${e}x`:`${x}${a}${e} × ${s}`;
+    rows=[[k,c],[`<span class="fr"><span>${kc}</span><span>${x}${a}${e}</span></span>`,`<span class="fr"><span>${c}</span><span>${a}</span></span>`]];}
+  rows.push([s,upto===3?P.ans:`<input class="inl" id="xin" type="number" inputmode="numeric" aria-label="x equals" value="${P.xv??''}">`]);
+  if(upto===1)rows=[rows[0]];
+  if(P.flip)rows=rows.map(r=>[r[1],r[0]]);
+  return rows.map(r=>`<span class="l">${r[0]}</span><span>=</span><span class="r">${r[1]}</span>`).join('');
+}
+
+/* inline row: left side gets an operation box and number box, right side mirrors them */
+function opRow(){
+  const a=P.a,lhs={add:`x + ${a}`,addR:`${a} + x`,sub:`x ${M} ${a}`,mult:`${a}x`,div:`<span class="fr"><span>x</span><span>${a}</span></span>`}[P.t];
+  return `<span class="l">${lhs} <button class="opt" id="opt" aria-label="Choose operation">${P.op||'?'}</button> <input class="inl" id="opn" type="number" inputmode="numeric" min="1" aria-label="Number" value="${P.opn}"></span><span>=</span><span class="r">${P.c} <span class="mir" id="mop">${P.op||'?'}</span> <span class="mir" id="mnum">${P.opn||'\u2002'}</span></span>`;
+}
+
+/* ---------- panel ---------- */
+function toolBtns(){
+  const k=tk(),t=$('tools'),br=P.k==='bridge';
+  if(k==='balance')t.innerHTML=`<button class="btn" data-a="add">+ Add a block</button><button class="btn" data-a="rem">${M} Remove a block</button>`;
+  else if(k==='peek'||k==='mystery')t.innerHTML=`<button class="btn" data-a="pair">Take 1 block off both sides${br?` (${M}1)`:''}</button>`;
+  else if(k==='times')t.innerHTML=`<button class="btn" data-a="gadd">+ Add a group</button><button class="btn" data-a="grem">${M} Remove a group</button>`;
+  else if(k==='balloons')t.innerHTML=`<button class="btn" data-a="pop">Add 1 block to both sides${br?' (+1)':''}</button>`;
+  else if(isTi(P.k))t.innerHTML=`<button class="btn" data-a="tp">+1 to both sides</button><button class="btn" data-a="tm">${M}1 to both sides</button>`+(P.k==='tilesB'?`<button class="btn" data-a="rx">Remove an x from both sides</button>`:'')+(P.k!=='tiles'||P.T.L.x>1||P.T.R.x>1?`<button class="btn" data-a="tga">+ Add a group</button><button class="btn" data-a="tgr">${M} Remove a group</button>`:'');
+  else if(P.k==='two')t.innerHTML=(P.L.balloons||P.R.balloons||P.popped?`<button class="btn" data-a="pop">Add 1 block to both sides (+1)</button>`:`<button class="btn" data-a="pair">Take 1 block off both sides (${M}1)</button>`)+`<button class="btn" data-a="gadd">+ Add a group</button><button class="btn" data-a="grem">${M} Remove a group</button>`;
+  else if(P.k==='both')t.innerHTML=`<button class="btn" data-a="boxpair">Take 1 box off both sides</button><button class="btn" data-a="pair">Take 1 block off both sides</button><button class="btn" data-a="gadd">+ Add a group</button><button class="btn" data-a="grem">${M} Remove a group</button>`;
+  else if(isL2(P.k)&&!P.solved)t.innerHTML=(P.ph==='op'?`<button class="btn solid" data-a="apply2">Do it to both sides</button>`:P.ph==='fill'?`<button class="btn solid" data-a="fill">Check</button>`:'')+`<button class="btn" data-a="hint">Hint</button>`;
+  else if(isLet(k)&&!P.solved)t.innerHTML=(P.showX?`<button class="btn solid" data-a="check">Check</button>`:'')+`<button class="btn" data-a="hint">Hint</button>`;
+  else t.innerHTML=`<button class="btn" data-a="hint">Hint</button>`;
+  const q=t.querySelector('[data-a=pair]');if(q)q.disabled=P.solved||!P.L.blocks.length||!P.R.blocks.length;
+  const db=t.querySelector('[data-a=gadd]');if(db)db.disabled=P.solved||P.groups>=8||!readyGroup();
+  if(isTi(P.k)){const T=P.T,q=(a,d)=>{const b=t.querySelector(`[data-a=${a}]`);if(b)b.disabled=P.solved||busy||d};
+    q('tp',Math.abs(T.L.u+1)>20||Math.abs(T.R.u+1)>20);q('tm',Math.abs(T.L.u-1)>20||Math.abs(T.R.u-1)>20);q('rx',!(T.L.x&&T.R.x));q('tga',!tReady()||P.tg>=8);q('tgr',P.tg<=1);}
+  const xb=t.querySelector('[data-a=boxpair]');if(xb)xb.disabled=P.solved||!P.L.boxes.length||!P.R.boxes.length;
+  const ub=t.querySelector('[data-a=grem]');if(ub)ub.disabled=P.solved||P.groups<=1;
+  const pb=t.querySelector('[data-a=pop]');if(pb)pb.disabled=P.solved||busy||!(P.L.balloons||P.R.balloons);
+  const rb=t.querySelector('[data-a=rem]');if(rb)rb.disabled=P.solved||!tside().blocks.includes('green');
+  const ab=t.querySelector('[data-a=add]');if(ab)ab.disabled=P.solved||tside().blocks.length>=20;
+}
+function render(){
+  const st=ST[S.st];
+  const lv=lvOf(S.st);let num=0;
+  $('nav').innerHTML=ST.map((s,i)=>lvOf(i)!==lv?'':`<button class="${i===S.st?'on':''}" data-s="${i}">${++num}. ${s.t}${S.done[i]>=cnt(i)?'<span class="dn">✓</span>':''}</button>`).join('')+`<button class="lvb" data-lv="${lv===1?2:1}">${lv===1?'Go to Level 2 →':'← Back to Level 1'}</button>`;
+  document.querySelector('header h1').textContent=`Balance the Scale · Level ${lv}`;
+  $('title').textContent=`${ST.filter((s,i)=>i<=S.st&&lvOf(i)===lv).length}. ${st.t}`;$('intro').textContent=st.i;
+  $('dots').innerHTML=Array.from({length:cnt(S.st)},(_,i)=>`<span class="${i<S.ix||(i===S.ix&&P.solved)?'f':''} ${i===S.ix?'c':''}"></span>`).join('');
+  const Q={balance:'Make the scale level.',peek:'How many blocks are in the box?',mystery:'How many blocks are in the box?',times:'How many blocks are in each box?',balloons:'How many blocks are in the box?',symbols:'What number goes in the square?',letters:'Solve for x.',muldiv:'Solve for x.',two:'How many blocks are in each box?',both:'How many blocks are in each box?',twoL:'Solve for x.',bothL:'Solve for x.',tiles:'What is x?',tiles2:'What is x?',tilesB:'What is x?'};
+  $('q').textContent=Q[tk()];
+  $('acts').classList.toggle('left',P.k==='balance'&&!!P.flip);
+  const hasBox=P.L.boxes.length+P.R.boxes.length>0;
+  $('ansRow').classList.toggle('hidden',P.k==='balance'||isLet(P.k)||isL2(P.k)||(isTi(P.k)&&!P.solved&&!tIso())||(hasBox&&!P.solved&&!isolated()));
+  $('ansLbl').textContent=isLet(P.k)||isTi(P.k)?'x =':P.k==='balance'?'':'Answer';
+  $('ans').disabled=$('check').disabled=P.solved;
+  const hasClosed=[...P.L.boxes,...P.R.boxes].some(b=>!b.open);
+  $('peek').classList.toggle('hidden',P.solved||!hasClosed||P.wrong<2);
+  $('note').textContent=isTi(P.k)?'Green x tile = the mystery number. Yellow = +1, red = −1. Whatever you do to one side happens to the other side too. The equation under the mat matches the tiles.':P.k==='two'?'Undo things in reverse order: first the loose blocks or balloons, then split into groups.':P.k==='both'?'Taking one box off each side keeps the scale balanced, just like taking off blocks.':isL2(P.k)?(P.k==='bothL'?'Tap the operation box to switch between +, − and ÷. Type a number or an x term like 2x.':'Tap the operation box to switch between +, − and ÷, then type a number.'):P.k==='bridge'?'Each line of the equation matches one picture of the scale. Boxes next to each other mean multiply.':P.k==='balloons'?'Why balloons? A box with 3 balloons tied to it weighs 3 blocks less than the box, so it shows "box minus 3".':P.k==='times'?'Each group gets an equal share. Dashed blocks are part of a block. Boxes side by side mean multiply: 3 boxes is 3 × (what is in one box).':isLet(P.k)&&!P.applied&&!P.solved?'Tap the operation box to switch it, then type the number. Whatever you do to one side happens to the other side automatically.':'';
+  toolBtns();drawStage();requestAnimationFrame(placeTut);
+}
+function load(){gen();busy=false;$('fb').textContent='';$('fb').className='fb';$('ans').value='';$('stage').classList.remove('win');render();}
+function win(msg){
+  P.solved=true;[...P.L.boxes,...P.R.boxes].forEach(b=>b.open=true);
+  $('fb').textContent=msg;$('fb').className='fb good';
+  if(P.k==='balance'){
+    const u=P.ans,A=`${P.a} + ${P.b}`,B=P.c?`${P.c} + ${u}`:`${u}`,[L,R]=P.flip?[B,A]:[A,B];
+    $('steps').innerHTML=`<span class="l">${L}</span><span>=</span><span class="r">${R}</span>`;
+  }else if(isL2(P.k))$('steps').innerHTML=P.rows.map(r=>`<span class="l">${r[0]}</span><span>=</span><span class="r">${r[1]}</span>`).join('');
+  else if(isTi(P.k))$('steps').innerHTML=tRows().map(r=>`<span class="l">${r[0]}</span><span>=</span><span class="r">${r[1]}</span>`).join('');
+  else if(isSc2(P.k))$('steps').innerHTML=liveHTML().replace(/^<div class="steps">|<\/div>$/g,'');
+  else $('steps').innerHTML=steps(isLet(P.k)?'x':'box');
+  S.done[S.st]=Math.max(S.done[S.st],S.ix+1);
+  render();
+  const last=S.ix>=cnt(S.st)-1,f=$('flash');
+  f.textContent=last?'Stage complete!':msg.split('!')[0]+'!';f.classList.remove('show');void f.offsetWidth;f.classList.add('show');
+  $('stage').classList.add('win');
+  const p=P;setTimeout(()=>{if(P===p)advance()},last?2600:1900);
+}
+function check(){
+  if(P.solved)return;
+  const v=(isLet(P.k)?String(P.xv??''):$('ans').value).trim();if(v==='')return;
+  if(+v===P.ans){win(['Correct!','Yes, well done!','You got it!','Exactly right!'][rnd(0,3)]);return;}
+  P.wrong++;$('fb').className='fb bad';
+  const hint=P.k==='symbols'||isLet(P.k)?' Try the hint.':P.k==='balance'?'':' Try using the button above.';
+  $('fb').textContent=`Not quite.${hint}`;
+  if(P.wrong>=2&&(P.k==='symbols'||isLet(P.k)))hintMsg();
+  render();
+}
+function hintMsg(){
+  if(isL2(P.k)){$('fb').className='fb';$('fb').textContent='Hint: '+nextHint();return}
+  if(isTi(P.k)){const T=P.T,[X]=tSides();$('fb').className='fb';$('fb').textContent='Hint: '+(T.L.x&&T.R.x?'Remove x tiles from both sides first.':X&&X.u?`Make zero pairs: add ${X.u<0?'+1':M+'1'} to both sides.`:'Split the unit tiles into one group for each x tile.');return}
+  if(isSc2(P.k)){$('fb').className='fb';$('fb').textContent='Hint: '+(P.L.boxes.length&&P.R.boxes.length?'Take boxes off both sides first.':'Get the boxes alone, then split the blocks into one group for each box.');return}
+  const a=P.a,w={add:`Take ${a} away from both sides.`,addR:`Take ${a} away from both sides.`,mult:`${a} equal groups make ${P.c}. Divide both sides by ${a}.`,sub:`Think of ${a} balloons. Add ${a} to both sides to cancel them.`,div:`x is divided by ${a}. Multiply both sides by ${a}.`}[P.t];
+  $('fb').className='fb';$('fb').textContent='Hint: '+w;
+}
+function act(a){
+  if(P.solved)return;
+  if(a==='add'){tside().blocks.push('green');}
+  else if(a==='rem'){const T=tside(),i=T.blocks.lastIndexOf('green');if(i>=0)T.blocks.splice(i,1);}
+  else if(a==='pair'){P.L.blocks.pop();P.R.blocks.pop();$('fb').className='fb';$('fb').textContent=readyGroup()&&P.groups!==boxN()?'The boxes are alone! Now split the blocks into one group for each box.':isolated()?'The box is alone! Now type how many blocks are in it.':'Still balanced. Keep going.';}
+  else if(a==='boxpair'){P.L.boxes.pop();P.R.boxes.pop();$('fb').className='fb';$('fb').textContent=P.L.boxes.length&&P.R.boxes.length?'Still balanced. Keep going.':'Only one side has boxes now!';}
+  else if(a==='apply2'){apply2();return}
+  else if(a==='tp'||a==='tm'){tAdd(a==='tp'?1:-1);return}
+  else if(a==='rx'){P.T.L.x--;P.T.R.x--;$('fb').className='fb';$('fb').textContent=P.T.L.x&&P.T.R.x?'Still balanced. Keep going.':'Only one side has x tiles now!';}
+  else if(a==='tga'||a==='tgr'){P.tg+=a==='tga'?1:-1;const[X]=tSides();$('fb').className='fb';$('fb').textContent=P.tg===1?'All the unit tiles are together.':X&&P.tg===X.x?`${P.tg} groups for ${X.x} x tiles. How many in each group?`:`Split into ${P.tg} equal groups.`;}
+  else if(a==='fill'){fillCheck();return}
+  else if(a==='gadd'||a==='grem'){P.groups+=a==='gadd'?1:-1;$('fb').className='fb';$('fb').textContent=P.groups===1?'All the blocks are in one pile.':P.groups===boxN()?`${P.groups} groups and ${boxN()} boxes. One group for each box! How many in each?`:`Split into ${P.groups} equal groups.`;}
+  else if(a==='apply'){
+    const n=+P.opn,need={add:M,addR:M,sub:'+',mult:'÷',div:'×'}[P.t];
+    $('fb').className='fb bad';
+    if(!P.op){$('fb').textContent='Pick an operation first.';return}
+    if(!P.opn){$('fb').textContent='Type the number to use.';return}
+    if(P.op!==need){$('fb').textContent=`${P.op} ${n} won't cancel it. Use the opposite of what is being done to x.`;return}
+    if(n!==P.a){$('fb').textContent=`Right operation! Now use the number that is with x.`;return}
+    P.applied=true;$('fb').className='fb good';$('fb').textContent='It cancels! Both sides changed the same way. Now, what does x equal?';
+    render();const xi=$('xin');if(xi)xi.focus();return;
+  }
+  else if(a==='pop'){
+    const B=P.L.boxes.length?P.L:P.R,O=B===P.L?P.R:P.L;
+    busy=true;P.popped=true;B.blocks.push('gold');O.blocks.push('gray');render();
+    setTimeout(()=>{B.blocks.pop();B.balloons--;busy=false;$('fb').className='fb';$('fb').textContent=B.balloons?'Pop! The block and balloon cancel out.':readyGroup()?'Pop! The boxes are alone. Now split the blocks into one group for each box.':'Pop! No balloons left. The box is alone. Now type how many blocks are in it.';render();},700);
+    return;
+  }
+  else if(a==='hint'){hintMsg();return;}
+  else if(a==='check'){check();return;}
+  if(P.k==='balance'&&wt(P.L)===wt(P.R)){win('Balanced! Both sides weigh the same.');return;}
+  render();
+}
+function mirTxt(){return P.opn?`${P.op} ${P.opn}`:''}
+function tside(){return P.flip?P.L:P.R}
+$('stage').addEventListener('click',e=>{
+  const b=e.target.closest('[data-op]');
+  if(isL2(P.k)){if(!b||P.ph!=='op')return;const ops=['+',M,'÷'];P.op=ops[(ops.indexOf(P.op)+1)%3];b.textContent=P.op;$('mir').textContent=mirTxt();const n=$('opn');if(n)n.focus();placeTut();return}
+  if(!b||P.applied||P.solved)return;
+  const ops=P.k==='letters'?['+',M]:['×','÷'];P.op=P.op===ops[0]?ops[1]:ops[0];b.textContent=P.op;
+  $('mir').textContent=mirTxt();const n=$('opn');if(n&&!P.opn)n.focus();tryOp();
+});
+$('stage').addEventListener('input',e=>{
+  const t=e.target;if(t.id==='xin'){P.xv=t.value;return}
+  if(t.id==='fill'){P.fv=t.value;return}
+  if(t.id==='opn'){P.opn=t.value;$('mir').textContent=mirTxt();if(!isL2(P.k))tryOp();}
+});
+$('stage').addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='xin')check();if(e.target.id==='fill')fillCheck();if(e.target.id==='opn'&&isL2(P.k))apply2();});
+function tryOp(){
+  if(!P.op||P.opn===''){placeTut();return}
+  const need={add:M,addR:M,sub:'+',mult:'÷',div:'×'}[P.t],n=+P.opn;
+  if(P.op===need&&n===P.a){
+    P.applied=true;P.cross=0;P.anim=null;$('fb').className='fb good';$('fb').textContent='Both sides changed the same way. Watch what cancels...';render();
+    const p=P,step=(f,ms)=>setTimeout(()=>{if(P===p){f();render();}},ms);
+    step(()=>{p.cross=1;p.anim=0},700);
+    step(()=>{p.cross=2;p.anim=1},1500);
+    step(()=>{p.anim=null;p.showX=true;$('fb').textContent='They cancel! x is alone. Now, what does x equal?';setTimeout(()=>{const xi=$('xin');if(xi&&P===p)xi.focus()},0)},2400);
+  }else{$('fb').className='fb';$('fb').textContent=P.op!==need?`${P.op} ${n} won't cancel it. Try the opposite operation.`:'Right operation! Now use the number that cancels it.';placeTut();}
+}
+$('tools').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a)});
+$('nav').addEventListener('click',e=>{const v=e.target.closest('[data-lv]');if(v){S.st=ST.findIndex((s,i)=>lvOf(i)===+v.dataset.lv);S.ix=0;load();return}const b=e.target.closest('[data-s]');if(!b)return;S.st=+b.dataset.s;S.ix=0;if($('stage').querySelector('svg')&&(ST[S.st].k==='symbols'||ST[S.st].k==='letters'))$('stage').innerHTML='';load();});
+$('check').addEventListener('click',check);
+$('ans').addEventListener('keydown',e=>{if(e.key==='Enter')check()});
+$('peek').addEventListener('click',()=>{[...P.L.boxes,...P.R.boxes].forEach(b=>b.open=true);render();});
+function advance(){
+  if(S.ix<cnt(S.st)-1)S.ix++;else{S.ix=0;S.st=(S.st+1)%ST.length;}
+  if(ST[S.st].k==='symbols'||ST[S.st].k==='letters')$('stage').innerHTML='';
+  load();
+}
+$('next').addEventListener('click',advance);
+$('tx').addEventListener('click',()=>{tutOff[S.st]=true;placeTut();});
+load();requestAnimationFrame(frame);
+}
+</script>
+<script src="/zhome.js"></script>
+</body>
+</html>

@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where Lines Meet</title>
+<meta name="claude:search" content="An interactive math explainer for intersections of linear relations, told through scenarios: a runner overtaken by a biker (or a dog, walker, car or train), movers heading toward each other, cell phone plans, streaming, gym and car rental costs, break-even, and grade 9 classics like savings, burning candles, phone batteries, water tanks and plant growth. Each scenario shows an animated picture above a graph, both equations with live substituted values, a table of values and an algebra solution, with frame-by-frame or continuous time controls and a jump-to-intersection button. Similar to a systems of linear equations simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lively classroom demo, clear and confident, never cluttered.
+   IDEA: a broadcast strip of the scene (track, price meters, gauges) with a coach's chart below.
+   PICTURE: the dark stage where the two things move, grow or cost more, with the gap marked.
+   COLOUR and TYPE: charcoal stage, A orange, B blue, meeting green; Archivo 800 + Archivo.
+   LAYOUT: title, section tabs and scenario chips, stage, transport, graph beside equations, table, algebra. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#16181c,#eceef1);--mute:light-dark(#5d636c,#9aa1ab);--line:light-dark(#e2e5e9,#2a2e34);--card:light-dark(#f4f5f7,#1b1e23);--road:light-dark(#3a3f46,#2b2f35);--run:#f76707;--bike:light-dark(#1971c2,#4dabf7);--hit:light-dark(#2b8a3e,#69db7c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-weight:800;line-height:1.05;text-wrap:balance;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.fig{position:relative}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.r{color:var(--run)}.b{color:var(--bike)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--bike);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:22px 0 10px}
+header h1{font-size:clamp(28px,4.4vw,46px)}
+header p{margin:8px 0 0;color:var(--mute);max-width:70ch}
+.navrow{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 16px;margin-top:16px;border-bottom:2px solid var(--line)}
+.tabs{display:flex;gap:6px;overflow-x:auto;flex:1 1 360px}
+.quick{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--mute);padding-bottom:6px}
+.quick select{max-width:290px;font-weight:600}
+.tabs button{flex:none;height:44px;padding:0 16px;border:0;background:none;color:var(--mute);font:800 16px Archivo,sans-serif;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px}
+.tabs button.on{color:var(--ink);border-color:var(--ink)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:12px 0 4px}
+.chips button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Archivo,sans-serif;cursor:pointer}
+.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<header class="wrap">
+  <h1 id="title">When does the biker catch the runner?</h1>
+  <p id="intro"></p>
+  <div class="navrow"><nav class="tabs" id="tabs" aria-label="Sections"></nav><label class="quick">Quick start<select id="quick" aria-label="Quick start scenarios"></select></label></div>
+  <div class="chips" id="chips" role="group" aria-label="Scenarios"></div>
+</header>
+
+<style>
+.stage{background:var(--road);color:#fff;margin-top:8px}
+.stage .top{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;padding-top:14px;padding-bottom:6px}
+.clock{font-size:clamp(30px,4.6vw,48px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock small{display:block;font-size:13px;font-weight:600;opacity:.7;margin-bottom:4px}
+.status{font-size:17px;font-weight:600}
+#vis{height:240px}
+.stage{transition:box-shadow .2s}.stage.hit{box-shadow:inset 0 0 0 5px #51cf66}
+.status.hit{display:inline-block;justify-self:start;background:#51cf66;color:#06210c;padding:6px 14px;border-radius:999px;font-size:19px;font-weight:800}
+@media(max-width:600px){.stage .top{grid-template-columns:1fr;gap:6px}}
+</style>
+<section class="stage" aria-label="Scenario picture">
+  <div class="wrap top">
+    <div class="clock"><small id="xlab">Time</small><span id="clock">t = 0 s</span></div>
+    <div class="status" id="status" aria-live="polite"></div>
+  </div>
+  <div class="wrap"><div class="fig" id="vis"><svg id="visSvg" role="img" aria-label="Animated picture of the scenario"></svg></div></div>
+</section>
+
+<style>
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.ctrl button{height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Archivo,sans-serif;cursor:pointer;white-space:nowrap}
+.ctrl button:hover{border-color:var(--mute)}
+.ctrl button.play{background:var(--ink);color:var(--bg);border-color:var(--ink);min-width:104px}
+.ctrl button.meet{background:var(--hit);color:#fff;border-color:var(--hit)}
+:root[data-theme=dark] .ctrl button.meet{color:#0b2512}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ctrl button.meet{color:#0b2512}}
+.ctrl button:disabled{opacity:.4;cursor:default}
+.scrub{flex:1 1 220px}
+input[type=range]{width:100%;accent-color:var(--ink);height:28px}
+.ctrl label{font-size:14px;color:var(--mute);display:flex;align-items:center;gap:6px;white-space:nowrap}
+select{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:16px Archivo,sans-serif;padding:0 8px}
+</style>
+<div class="wrap ctrl" role="group" aria-label="Controls">
+  <button id="bReset" title="Back to the start">⏮ Reset</button>
+  <button id="bBack" title="Back one frame (←)">◀ Frame</button>
+  <button id="bPlay" class="play" title="Play / pause (space)">▶ Play</button>
+  <button id="bFwd" title="Forward one frame (→)">Frame ▶</button>
+  <button id="bMeet" class="meet" title="Jump straight to the intersection (I)">◎ Jump to intersection</button>
+  <div class="scrub"><input type="range" id="scrub" min="0" max="20" step="any" value="0" aria-label="Scrubber"></div>
+  <label>Frame <select id="stepSel"></select></label>
+  <label>Speed <select id="speedSel"><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label>
+</div>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:28px;padding:24px 0}
+.main h2{font-size:22px;margin-bottom:10px}
+#graph{min-height:400px;height:min(56vh,480px)}
+.eqs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.eq{background:var(--card);border-radius:14px;padding:14px;border-top:5px solid}
+.eq.a{border-color:var(--run)}.eq.bb{border-color:var(--bike)}
+.eq h3{margin:0 0 4px;font-size:15px}
+.eq .f{font-size:20px;font-weight:800;overflow-wrap:anywhere}
+.eq .x{font-size:15px;color:var(--mute)}
+.eq .sub{font-size:15px;color:var(--mute);margin-top:6px;font-variant-numeric:tabular-nums}
+.eq .val{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.set{margin-top:18px;background:var(--card);border-radius:14px;padding:14px}
+.set h3{margin:0 0 6px;font-size:15px}
+.sl{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:center;margin-top:8px;font-size:15px}
+.sl output{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sl input{grid-column:1/-1}
+.sel{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.sel label{font-size:14px;color:var(--mute);display:grid;gap:4px}
+.seg{display:flex;margin-top:12px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;min-height:44px;border:0;background:none;color:var(--ink);font:600 15px Archivo,sans-serif;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.note{font-size:14px;color:var(--mute);margin:10px 0 0}
+.chk{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--hit)}
+var{font-style:italic}
+@media(max-width:900px){.main{grid-template-columns:1fr}}
+@media(max-width:420px){.eqs{grid-template-columns:1fr}}
+</style>
+<div class="wrap main">
+  <section>
+    <h2 id="gTitle">Distance from the start line over time</h2>
+    <div class="fig" id="graph"><svg id="graphSvg" role="img" aria-label="Graph of both relations"></svg></div>
+  </section>
+  <aside>
+    <h2>The two equations</h2>
+    <div class="eqs">
+      <div class="eq a"><h3 class="r" id="nA"></h3><div class="f" id="eqA"></div><div class="x" id="exA"></div><div class="sub" id="subA"></div><div class="val r" id="valA"></div></div>
+      <div class="eq bb"><h3 class="b" id="nB"></h3><div class="f" id="eqB"></div><div class="x" id="exB"></div><div class="sub" id="subB"></div><div class="val b" id="valB"></div></div>
+    </div>
+    <div class="set">
+      <h3>Change the scenario</h3>
+      <div id="panel"></div>
+      <label class="chk"><input type="checkbox" id="reveal"> Show the intersection point early</label>
+    </div>
+  </aside>
+</div>
+
+<style>
+.lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;padding:4px 0 48px}
+.lower h2{font-size:22px;margin-bottom:10px}
+.tbox{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:7px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--card);font-size:14px}
+tbody tr{cursor:pointer}
+tr.now td{background:light-dark(#fff4e6,#2d2116);font-weight:800}
+tr.meet td{color:var(--hit);font-weight:800}
+.alg{background:var(--card);border-radius:14px;padding:16px 18px;font-size:17px}
+.alg ol{margin:0;padding-left:22px}.alg li{margin:6px 0}
+.alg .m{font-weight:800}
+.alg .note{font-size:15px}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+@media(max-width:900px){.lower{grid-template-columns:1fr}}
+</style>
+<div class="wrap lower">
+  <section>
+    <h2>Table of values</h2>
+    <div class="tbox" id="tbox"><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table></div>
+  </section>
+  <section>
+    <h2>Solve it with algebra</h2>
+    <div class="alg"><details id="det"><summary>Show the solution</summary><div id="alg"></div></details></div>
+  </section>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const INF=1e9;
+
+/* ---------- formatting ---------- */
+const neg=s=>s.replace(/^-/,'−');
+const fmtN=x=>neg(String(+(+x).toFixed(2)===0?0:+(+x).toFixed(2)));
+const fmt1=x=>neg(String(+(+x).toFixed(1)===0?0:+(+x).toFixed(1)));
+const fmtM=v=>(v< -0.004?'−':'')+'$'+Math.abs(v).toFixed(2);
+const niceStep=(range,n)=>{if(range<=0)return 1;const raw=range/n,p=10**Math.floor(Math.log10(raw)),m=raw/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p};
+const niceCeil=(v,n=5)=>{const s=niceStep(v,n);return Math.ceil(v/s-1e-9)*s};
+
+/* ---------- characters ---------- */
+const stick=(c,parts,head)=>`<g stroke="${c}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="${parts}"/><circle cx="${head[0]}" cy="${head[1]}" r="4.8" fill="${c}" stroke="none"/></g>`;
+function sRunner(c,d){
+  const a=Math.sin(d/1.3)*0.75,hip=[0,-17],sh=[4,-31];
+  const leg=s=>{const k=[hip[0]+9*Math.sin(s*a),hip[1]+9*Math.cos(s*a)],f=[k[0]+9*Math.sin(s*a-0.7),k[1]+9*Math.cos(s*a-0.7)];return `M${hip}L${k}L${f}`};
+  const arm=s=>{const e=[sh[0]-7*Math.sin(s*a),sh[1]+7*Math.cos(s*a)];return `M${sh}L${e}L${e[0]+6},${e[1]-3}`};
+  return stick(c,leg(1)+leg(-1)+arm(1)+arm(-1)+`M${hip}L${sh}`,[6,-37]);
+}
+function sWalker(c,d){
+  const a=Math.sin(d/0.7)*0.6,hip=[0,-18],sh=[1,-33];
+  const leg=s=>{const q=s*(a+0.18*Math.sign(a||1));const k=[9.5*Math.sin(q),-18+9.5*Math.cos(q)],f=[k[0]+9.5*Math.sin(q*0.5),k[1]+9.5*Math.cos(q*0.5)];return `M${hip}L${k}L${f}`};
+  const arm=s=>{const e=[sh[0]-7*Math.sin(s*a),sh[1]+7*Math.cos(s*a)];return `M${sh}L${e}L${e[0]+4-5*Math.sin(s*a)},${e[1]+5}`};
+  return stick(c,leg(1)+leg(-1)+arm(1)+arm(-1)+`M${hip}L${sh}`,[2,-39]);
+}
+function sDog(c,d){
+  const p=d/0.45,leg=(x,o)=>{const a=Math.sin(p+o)*0.55;return `M${x},-13L${x+12*Math.sin(a)},${-13+12*Math.cos(a)}`};
+  const wag=Math.sin(p*2)*4;
+  return `<g stroke="${c}" stroke-width="3.2" stroke-linecap="round" fill="${c}"><path d="${leg(10,0)}${leg(7,Math.PI)}${leg(-9,Math.PI)}${leg(-12,0)}M-14,-19L-23,${-27+wag}M12,-19L16,-25" fill="none"/><ellipse cx="0" cy="-17" rx="15" ry="6.5" stroke="none"/><circle cx="18" cy="-26" r="5.5" stroke="none"/><ellipse cx="23.5" cy="-24.5" rx="4.5" ry="3" stroke="none"/><path d="M15,-30L13,-23" stroke-width="3.6"/></g>`;
+}
+function sBiker(c,d){
+  const r=10,rw=[-14,-r],fw=[14,-r],bb=[-1,-r-1],seat=[-5,-27],hb=[10,-29];
+  const th=d*1.4,sp=w=>[0,1].map(i=>{const q=th+i*Math.PI/2;return `M${w[0]+r*Math.cos(q)},${w[1]+r*Math.sin(q)}L${w[0]-r*Math.cos(q)},${w[1]-r*Math.sin(q)}`}).join('');
+  const pd=[bb[0]+5*Math.cos(th),bb[1]+5*Math.sin(th)],kn=[(seat[0]+pd[0])/2+5,(seat[1]+pd[1])/2-5],shd=[4,-42];
+  return `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#cfd4da" stroke-width="2"><circle cx="${rw[0]}" cy="${rw[1]}" r="${r}"/><circle cx="${fw[0]}" cy="${fw[1]}" r="${r}"/><path d="${sp(rw)}${sp(fw)}" stroke-width="1"/></g><path d="M${rw}L${bb}L${seat}ZM${bb}L${hb}L${fw}" stroke="${c}" stroke-width="2.6"/><path d="M${seat}L${kn}L${pd}M${seat}L${shd}L${hb}" stroke="${c}" stroke-width="3.4"/><circle cx="7" cy="-48" r="4.8" fill="${c}"/></g>`;
+}
+const wheel=(x,y,r,th)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#1d1f22" stroke="#cfd4da" stroke-width="2"/><path d="M${x+r*Math.cos(th)},${y+r*Math.sin(th)}L${x-r*Math.cos(th)},${y-r*Math.sin(th)}M${x+r*Math.cos(th+1.57)},${y+r*Math.sin(th+1.57)}L${x-r*Math.cos(th+1.57)},${y-r*Math.sin(th+1.57)}" stroke="#cfd4da" stroke-width="1.2"/>`;
+function sCar(c,d){
+  const th=d/1.2;
+  return `<g><path d="M-32,-8L-32,-20Q-30,-23 -24,-24L-14,-24L-8,-35L12,-35L20,-24L28,-23Q33,-22 33,-16L33,-8Z" fill="${c}"/><path d="M-6,-32L1,-32L1,-25L-11,-25ZM4,-32L11,-32L17,-25L4,-25Z" fill="#d6ecff"/><circle cx="31" cy="-17" r="2.2" fill="#ffe066"/><rect x="-33" y="-19" width="3" height="4" fill="#ff6b6b"/>${wheel(-19,-8,7.5,th)}${wheel(19,-8,7.5,th)}</g>`;
+}
+function sTrain(c,d){
+  const th=d/1.5,o=(d*2)%12;
+  const smoke=[0,1,2].map(k=>`<circle cx="${20-k*11-o}" cy="${-49-k*3}" r="${3+k*1.6}" fill="#fff" opacity="${0.4-k*0.11}"/>`).join('');
+  return `<g>${smoke}<rect x="-44" y="-36" width="80" height="26" rx="3" fill="${c}"/><rect x="-46" y="-46" width="28" height="10" rx="2" fill="#24272b"/><rect x="-42" y="-36" width="22" height="0" /><rect x="-38" y="-32" width="12" height="9" fill="#d6ecff"/><rect x="19" y="-45" width="7" height="9" fill="#24272b"/><path d="M36,-14L46,-14L38,-6L36,-6Z" fill="#cfd4da"/><circle cx="36" cy="-26" r="2.4" fill="#ffe066"/>${wheel(-32,-6,6,th)}${wheel(-16,-6,6,th)}${wheel(4,-6,6,th)}${wheel(22,-6,6,th)}<path d="M-32,-6L22,-6" stroke="#cfd4da" stroke-width="2"/></g>`;
+}
+const CH={
+  walker:{n:'Walker',v:1,f:sWalker,w:12,h:40},
+  dog:{n:'Dog',v:4,f:sDog,w:24,h:30},
+  runner:{n:'Runner',v:3,f:sRunner,w:14,h:42},
+  biker:{n:'Biker',v:6,f:sBiker,w:26,h:52},
+  car:{n:'Car',v:20,f:sCar,w:34,h:35},
+  train:{n:'Train',v:30,f:sTrain,w:48,h:46}
+};
+
+/* ---------- scenarios ---------- */
+const TABS=[['motion','Motion'],['price','Prices & plans'],['g9','Grade 9 classics']];
+const P2=(o)=>Object.assign({kind:'price',money:true,xv:'n',yv:'C',yu:'$',yLabel:'Cost ($)'},o);
+const L2=(o)=>Object.assign({kind:'level'},o);
+const SC=[
+  {id:'same',tab:'motion',chip:'Same direction (catch up)',kind:'motion',mode:'same',xv:'t',yv:'d',xu:'s',yu:'m',xLabel:'Time',yLabel:'Distance from start (m)',
+   def:{a:'runner',b:'biker',va:2,vb:5,hs:'dist',hd:12,ht:6}},
+  {id:'opp',tab:'motion',chip:'Opposite directions (meet)',kind:'motion',mode:'opp',xv:'t',yv:'d',xu:'s',yu:'m',xLabel:'Time',yLabel:"Distance from the left start (m)",
+   def:{a:'walker',b:'dog',va:1,vb:4,D:50,ht:0}},
+  P2({id:'cell',tab:'price',chip:'Cell phone plans',A:'Basic',B:'Big Data',xu:'GB',per:'GB',xLabel:'Data used this month',def:{cA:20,mA:5,cB:40,mB:1},rc:[0,100,1],rm:[0,20,0.5],lc:'monthly fee',lm:'per GB',
+   title:'Which phone plan is cheaper?',intro:'Basic has a low monthly fee but charges a lot for each GB of data. Big Data costs more up front but each GB is cheap. How much data do you have to use before Big Data is the better deal?'}),
+  P2({id:'stream',tab:'price',chip:'Streaming movies',A:'Rent each movie',B:'Subscription',xu:'movies',per:'movie',xLabel:'Movies watched this month',def:{cA:0,mA:4,cB:12,mB:0},rc:[0,40,0.5],rm:[0,10,0.25],lc:'monthly fee',lm:'per movie',
+   title:'Rent movies one at a time, or subscribe?',intro:'Renting costs nothing until you watch something. A subscription is a flat fee no matter how much you watch (a horizontal line). How many movies make the subscription worth it?'}),
+  P2({id:'gym',tab:'price',chip:'Gym membership',A:'Flex',B:'Commit',xu:'months',per:'month',xLabel:'Months of membership',def:{cA:0,mA:30,cB:60,mB:20},rc:[0,300,5],rm:[0,80,1],lc:'sign-up fee',lm:'per month',
+   title:'Which gym membership costs less?',intro:'Flex has no sign-up fee. Commit charges a sign-up fee but a lower monthly rate. After how many months has Commit paid for itself?'}),
+  P2({id:'rental',tab:'price',chip:'Car rental',A:'Economy',B:'Premium',xu:'km',per:'km',xLabel:'Distance driven in one day',def:{cA:30,mA:0.5,cB:50,mB:0.25},rc:[0,150,1],rm:[0,1,0.01],lc:'daily fee',lm:'per km',
+   title:'Which rental company is cheaper for a day trip?',intro:'Both companies charge a daily fee plus a charge for every kilometre driven. How far do you have to drive before Premium becomes cheaper?'}),
+  P2({id:'taxi',tab:'price',chip:'Taxi vs rideshare',A:'Taxi',B:'Rideshare',xu:'km',per:'km',xLabel:'Length of the ride',def:{cA:5,mA:1.5,cB:3,mB:2},rc:[0,10,0.25],rm:[0,4,0.05],lc:'base fare',lm:'per km',
+   title:'Taxi or rideshare?',intro:'The rideshare starts cheaper but charges more per kilometre. On a long enough ride the taxi wins. Where is the switch?'}),
+  P2({id:'park',tab:'price',chip:'Amusement park',A:'Pay per ride',B:'All-day pass',xu:'rides',per:'ride',xLabel:'Rides taken',def:{cA:5,mA:3,cB:35,mB:0},rc:[0,80,1],rm:[0,10,0.5],lc:'admission',lm:'per ride',
+   title:'Pay per ride, or buy the all-day pass?',intro:'Pay a small admission and buy tickets for each ride, or pay once for unlimited rides. How many rides make the pass worth it?'}),
+  P2({id:'break',tab:'price',chip:'Break-even (T-shirt sale)',A:'Cost',B:'Revenue',xu:'shirts',per:'shirt',xLabel:'Shirts sold',def:{cA:40,mA:3,cB:0,mB:7},rc:[0,600,10],rm:[0,40,0.5],lc:'fixed cost',lm:'per shirt',yLabel:'Dollars ($)',
+   title:'How many T-shirts until the fundraiser breaks even?',intro:'The club pays a set-up fee for the design plus a cost for each shirt, and sells each shirt for more than it costs. Where the revenue line crosses the cost line, the club stops losing money.'}),
+  L2({id:'save',tab:'g9',chip:'Saving up',skin:'jar',money:true,A:'Maya',B:'Leo',xv:'w',yv:'S',xu:'weeks',per:'week',yu:'$',xLabel:'Time',yLabel:'Savings ($)',def:{cA:30,mA:5,cB:10,mB:9},rc:[0,300,5],rm:[0,50,1],lc:'starts with',lm:'saves per week',
+   title:'When will Leo have saved as much as Maya?',intro:'Maya already has some money saved and adds a little each week. Leo starts with less but saves more each week from his part-time job.'}),
+  L2({id:'candle',tab:'g9',chip:'Burning candles',skin:'candle',A:'Tall candle',B:'Short candle',xv:'t',yv:'h',xu:'h',per:'h',yu:'cm',xLabel:'Time',yLabel:'Height (cm)',def:{cA:20,mA:-3,cB:12,mB:-1},rc:[5,40,1],rm:[-6,-0.5,0.5],lc:'starting height',lm:'change per hour',
+   title:'When are the two candles the same height?',intro:'Two candles are lit at the same time. The tall thin one burns down quickly; the short thick one burns slowly. Both lines have negative slopes.'}),
+  L2({id:'battery',tab:'g9',chip:'Phone batteries',skin:'battery',A:'Phone A',B:'Phone B',xv:'t',yv:'B',xu:'h',per:'h',yu:'%',xLabel:'Time',yLabel:'Battery charge (%)',def:{cA:100,mA:-10,cB:80,mB:-6},rc:[10,100,1],rm:[-25,-1,0.5],lc:'starting charge',lm:'change per hour',
+   title:'When do both phones have the same charge?',intro:'Phone A starts fully charged but drains fast while gaming. Phone B starts lower but drains more slowly.'}),
+  L2({id:'tank',tab:'g9',chip:'Filling & draining tanks',skin:'tank',A:'Filling tank',B:'Draining tank',xv:'t',yv:'V',xu:'min',per:'min',yu:'L',xLabel:'Time',yLabel:'Water (L)',def:{cA:10,mA:4,cB:60,mB:-6},rc:[0,600,10],rm:[-50,50,1],lc:'starts with',lm:'change per minute',
+   title:'When do the two tanks hold the same amount of water?',intro:'One tank is being filled while the other drains. One line goes up, the other goes down.'}),
+  L2({id:'plant',tab:'g9',chip:'Plant growth',skin:'plant',A:'Sunflower',B:'Bean plant',xv:'w',yv:'h',xu:'weeks',per:'week',yu:'cm',xLabel:'Time',yLabel:'Height (cm)',def:{cA:2,mA:3,cB:10,mB:1},rc:[0,60,1],rm:[0,10,0.5],lc:'starting height',lm:'growth per week',
+   title:'When will the sunflower be as tall as the bean plant?',intro:'The bean plant is taller to begin with, but the sunflower grows faster each week.'})
+];
+const byId=Object.fromEntries(SC.map(s=>[s.id,s]));
+const PAR=Object.fromEntries(SC.map(s=>[s.id,{...s.def}]));
+const lastInTab={motion:'same',price:'cell',g9:'save'};
+const PRESETS=[
+  ['Runner vs biker','same',{}],
+  ['Walker vs dog (time head start)','same',{a:'walker',b:'dog',va:1,vb:4,hs:'time',ht:6}],
+  ['Car vs train','same',{a:'car',b:'train',va:20,vb:30,hs:'dist',hd:100}],
+  ['Walker and dog meet head-on','opp',{}],
+  ['Cell phone plans','cell',{}],
+  ['Streaming: rent or subscribe','stream',{}],
+  ['T-shirt break-even','break',{}],
+  ['Saving up','save',{}],
+  ['Burning candles','candle',{}],
+  ['Plant growth','plant',{}]
+];
+const banner=(cx,cy,txt,W)=>{const fs=W<520?14:20,w=txt.length*fs*0.6+36,h=fs+18;cx=Math.min(Math.max(cx,w/2+6),W-w/2-6);return `<g><rect x="${cx-w/2-6}" y="${cy-h/2-6}" width="${w+12}" height="${h+12}" rx="${h/2+6}" fill="#51cf66" opacity=".3"/><rect x="${cx-w/2}" y="${cy-h/2}" width="${w}" height="${h}" rx="${h/2}" fill="#51cf66"/><text x="${cx}" y="${cy+fs*0.36}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="#06210c">${txt}</text></g>`};
+const atMeet=()=>D.I&&Math.abs(S.t-D.I.x)<1e-6;
+
+const S={sc:'same',t:0,step:1,speed:1,playing:false};
+let D={};
+const cur=()=>byId[S.sc], par=()=>PAR[S.sc];
+
+/* ---------- model ---------- */
+function names(sc,p){
+  if(sc.kind!=='motion')return [sc.A,sc.B];
+  const a=CH[p.a].n,b=CH[p.b].n;return a===b?[a+' A',b+' B']:[a,b];
+}
+function lines(sc,p){
+  if(sc.kind!=='motion')return [{m:p.mA,c:p.cA,xs:0},{m:p.mB,c:p.cB,xs:0}];
+  if(sc.mode==='same'){
+    return p.hs==='dist'?[{m:p.va,c:p.hd,xs:0},{m:p.vb,c:0,xs:0}]:[{m:p.va,c:0,xs:0},{m:p.vb,c:0,xs:p.ht}];
+  }
+  return [{m:p.va,c:0,xs:0},{m:-p.vb,c:p.D,xs:p.ht}];
+}
+const f=(L,x)=>x<L.xs?L.c:L.c+L.m*(x-L.xs);
+const bOf=L=>L.c-L.m*L.xs;
+const segs=L=>L.xs>0?[{lo:0,hi:L.xs,m:0,b:L.c,hold:1},{lo:L.xs,hi:INF,m:L.m,b:bOf(L)}]:[{lo:0,hi:INF,m:L.m,b:L.c}];
+function intersect(A,B){
+  let best=null;
+  for(const s1 of segs(A))for(const s2 of segs(B)){
+    if(Math.abs(s1.m-s2.m)<1e-12)continue;
+    const x=(s2.b-s1.b)/(s1.m-s2.m),lo=Math.max(s1.lo,s2.lo),hi=Math.min(s1.hi,s2.hi);
+    if(x>1e-6&&x>=lo-1e-9&&x<=hi+1e-9&&(!best||x<best.x))best={x,y:s1.m*x+s1.b,sA:s1,sB:s2};
+  }
+  return best;
+}
+function derive(){
+  const sc=cur(),p=par(),[A,B]=lines(sc,p);
+  let I=intersect(A,B),burn=null;
+  const xsMax=Math.max(A.xs,B.xs);
+  let xMax=I?niceCeil(Math.max(I.x*(sc.mode==='opp'?1.3:1.6),xsMax*1.3,1)):Math.max(sc.kind==='motion'?20:10,niceCeil(xsMax*2||10));
+  if(sc.kind==='level'){
+    let z=INF;for(const L of [A,B])if(L.m<0)z=Math.min(z,L.xs+L.c/-L.m);
+    if(z<INF&&z>0){if(I&&I.x>z+1e-9){burn=z;I=null}if(xMax>z)xMax=z;if(!I&&xMax<z)xMax=z}
+  }
+  if(sc.kind==='motion')xMax=Math.min(xMax,2000);
+  const xsamp=[0,A.xs,B.xs,xMax].filter(x=>x<=xMax);
+  const vals=xsamp.flatMap(x=>[f(A,x),f(B,x)]);
+  let lo=Math.min(0,...vals),hi=Math.max(...vals,1);
+  const ys=niceStep(hi-lo,6);lo=Math.floor(lo/ys+1e-9)*ys;hi=Math.ceil(hi/ys-1e-9)*ys;
+  D={A,B,I,burn,xMax,lo,hi,nm:names(sc,p)};
+  $('scrub').max=xMax;
+  if(S.t>xMax)S.t=xMax;
+  buildSteps();buildTable();buildAlg();buildText();
+}
+
+/* ---------- value text ---------- */
+function fy(v){const sc=cur();return sc.money?fmtM(v):sc.yu==='%'?fmtN(v)+'%':fmtN(v)+' '+sc.yu}
+function fx(x){const sc=cur();return `${fmtN(x)} ${sc.xu}`}
+const V=s=>`<var>${s}</var>`;
+function stdForm(m,b,xv,html=true){
+  const xx=html?V(xv):xv;
+  if(Math.abs(m)<1e-12)return fmtN(b);
+  const mt=m===1?'':m===-1?'−':fmtN(m);
+  const bt=Math.abs(b)<1e-12?'':b>0?` + ${fmtN(b)}`:` − ${fmtN(-b)}`;
+  return `${mt}${xx}${bt}`;
+}
+function factForm(L,xv){
+  const inner=`(${V(xv)} − ${fmtN(L.xs)})`;
+  if(Math.abs(L.c)<1e-12)return `${fmtN(L.m)}${inner}`;
+  return `${fmtN(L.c)} ${L.m<0?'−':'+'} ${fmtN(Math.abs(L.m))}${inner}`;
+}
+function subLine(L,x){
+  const sc=cur(),y=sc.yv,xs=fmtN(x);
+  if(L.xs>0){
+    if(x<L.xs)return `${V(y)} = ${fmtN(L.c)} &nbsp;(not moving yet)`;
+    const inner=`(${xs} − ${fmtN(L.xs)})`;
+    return Math.abs(L.c)<1e-12?`${V(y)} = ${fmtN(L.m)}${inner}`:`${V(y)} = ${fmtN(L.c)} ${L.m<0?'−':'+'} ${fmtN(Math.abs(L.m))}${inner}`;
+  }
+  if(Math.abs(L.m)<1e-12)return `${V(y)} = ${fmtN(L.c)}`;
+  const bt=Math.abs(L.c)<1e-12?'':L.c>0?` + ${fmtN(L.c)}`:` − ${fmtN(-L.c)}`;
+  return `${V(y)} = ${fmtN(L.m)}(${xs})${bt}`;
+}
+
+/* ---------- step & table ---------- */
+function buildSteps(){
+  const s=niceStep(D.xMax,20),opts=[s/5,s/2,s,s*2].map(v=>+v.toPrecision(3));
+  const sel=$('stepSel'),old=+sel.dataset.base;
+  if(old===s)return;
+  sel.dataset.base=s;
+  const dflt=D.xMax>=5&&opts.includes(1)?1:+s.toPrecision(3);
+  sel.innerHTML=opts.map(v=>`<option value="${v}"${v===dflt?' selected':''}>${fmtN(v)} ${cur().xu}</option>`).join('');
+  S.step=+sel.value;
+}
+let tStep=1,lastRow=null;
+function buildTable(){
+  const sc=cur();tStep=niceStep(D.xMax,20);if(D.xMax>=5&&tStep<1)tStep=1;
+  $('thead').innerHTML=`<th>${sc.xv} (${sc.xu})</th><th class="r">${D.nm[0]}</th><th class="b">${D.nm[1]}</th><th>${D.nm[0].split(' ')[0]} − ${D.nm[1].split(' ')[0]}</th>`;
+  let h='';const n=Math.round(D.xMax/tStep),xs=[];for(let i=0;i<=n;i++)xs.push(i*tStep);
+  if(D.I&&!xs.some(v=>Math.abs(v-D.I.x)<1e-9)){xs.push(D.I.x);xs.sort((a,b)=>a-b)}
+  for(const x of xs){const a=f(D.A,x),b=f(D.B,x);h+=`<tr data-x="${x}" class="${Math.abs(a-b)<1e-9&&x>0?'meet':''}"><td>${fmtN(x)}</td><td>${fy(a)}</td><td>${fy(b)}</td><td>${sc.money?fmtM(a-b):fmtN(a-b)}</td></tr>`}
+  $('tbody').innerHTML=h;lastRow=null;
+}
+function markRow(){
+  const rows=[...$('tbody').rows];if(!rows.length)return;
+  let r=rows[0];for(const q of rows)if(Math.abs(+q.dataset.x-S.t)<Math.abs(+r.dataset.x-S.t)-1e-9)r=q;
+  if(r===lastRow)return;if(lastRow)lastRow.classList.remove('now');
+  r.classList.add('now');lastRow=r;
+  const box=$('tbox');box.scrollTop=Math.max(0,r.offsetTop-box.clientHeight/2);
+}
+
+/* ---------- algebra ---------- */
+function buildAlg(){
+  const sc=cur(),{A,B,I,nm}=D,xv=sc.xv,yv=sc.yv;
+  if(!I){
+    let why;
+    if(D.burn!=null)why=`One of them reaches zero at ${fx(D.burn)}, before the two values are ever equal, so these lines never meet inside the scenario.`;
+    else if(Math.abs(A.m-B.m)<1e-12)why=`Both have the same rate of change (slope ${fmtN(A.m)}), so the lines are parallel and never meet.`;
+    else why=`Setting the equations equal gives a value of ${V(xv)} that is zero or negative, which is before the scenario starts. Within the scenario, the lines don't cross.`;
+    $('alg').innerHTML=`<p class="m">${stdForm(A.m,bOf(A),xv)} = ${stdForm(B.m,bOf(B),xv)}</p><p class="note">${why}</p>`;return;
+  }
+  const {sA,sB}=I,pre=[];
+  for(const [L,s,n] of [[A,sA,nm[0]],[B,sB,nm[1]]]){
+    if(L.xs>0&&s.hold)pre.push(`<li>${n} hasn't started yet at this point, so ${V(yv)} = ${fmtN(L.c)}.</li>`);
+    else if(L.xs>0)pre.push(`<li>Expand ${n}'s equation first:<br><span class="m">${V(yv)} = ${factForm(L,xv)} = ${stdForm(L.m,bOf(L),xv)}</span></li>`);
+  }
+  const m1=sA.m,b1=sA.b,m2=sB.m,b2=sB.b,dm=m1-m2,db=b2-b1;const st=[...pre];
+  st.push(`<li>They are equal when:<br><span class="m">${stdForm(m1,b1,xv)} = ${stdForm(m2,b2,xv)}</span></li>`);
+  if(Math.abs(m2)>1e-12)st.push(`<li>${m2>0?'Subtract':'Add'} ${fmtN(Math.abs(m2))}${V(xv)} ${m2>0?'from':'to'} both sides:<br><span class="m">${stdForm(dm,b1,xv)} = ${fmtN(b2)}</span></li>`);
+  if(Math.abs(b1)>1e-12)st.push(`<li>${b1>0?'Subtract':'Add'} ${fmtN(Math.abs(b1))} ${b1>0?'from':'to'} both sides:<br><span class="m">${stdForm(dm,0,xv)} = ${fmtN(db)}</span></li>`);
+  if(Math.abs(dm-1)>1e-12)st.push(`<li>Divide both sides by ${fmtN(dm)}:<br><span class="m">${V(xv)} = ${fmtN(db)} ÷ ${fmtN(dm)} = ${fmtN(I.x)}</span></li>`);
+  st.push(`<li>Substitute into ${nm[0]}'s equation:<br><span class="m">${subLine(A,I.x).replace(/&nbsp;\(not moving yet\)/,'')} = ${fmtN(I.y)}</span></li>`);
+  $('alg').innerHTML=`<ol>${st.join('')}</ol><p class="note">The point of intersection is <b>(${fmtN(I.x)}, ${fmtN(I.y)})</b>. ${meaning()}</p>`;
+}
+function meaning(){
+  const sc=cur(),{I,A,B,nm}=D,x=fx(I.x),y=fy(I.y);
+  if(sc.kind==='motion')return sc.mode==='same'?`After ${x}, the ${nm[1].toLowerCase()} catches the ${nm[0].toLowerCase()}, both ${y} from the start line.`:`After ${x}, they meet ${y} from the left start.`;
+  if(sc.id==='break')return `Selling ${x} brings in exactly what they cost (${y}). Every shirt after that is profit.`;
+  if(sc.kind==='price'){const before=f(A,I.x*0.5)<f(B,I.x*0.5)?0:1;return `At ${x}, both cost ${y}. Below that, ${nm[before]} is cheaper; above it, ${nm[1-before]} is cheaper.`}
+  return `After ${x}, ${nm[0]} and ${nm[1]} are both at ${y}.`;
+}
+
+/* ---------- header & equations ---------- */
+function buildText(){
+  const sc=cur(),p=par(),nm=D.nm;
+  if(sc.kind==='motion'){
+    const a=nm[0].toLowerCase(),b=nm[1].toLowerCase();
+    if(sc.mode==='same'){$('title').textContent=`When does the ${b} catch the ${a}?`;$('intro').innerHTML=`The <b class="r">${a}</b> gets a head start${p.hs==='dist'?' in distance':' in time'}. The <b class="b">${b}</b> ${p.hs==='dist'?'starts at the line':'waits at the line'} but moves faster. Step through time and watch where the two lines meet.`}
+    else{$('title').textContent=`Where do the ${a} and the ${b} meet?`;$('intro').innerHTML=`The <b class="r">${a}</b> starts on the left and moves right. The <b class="b">${b}</b> starts ${fmtN(p.D)} m away and moves left${p.ht>0?`, leaving ${fmtN(p.ht)} s later`:''}. One line goes up and one goes down.`}
+    $('gTitle').textContent='Position over time';
+  }else{$('title').textContent=sc.title;$('intro').textContent=sc.intro;$('gTitle').textContent=`${sc.yLabel.replace(/ \(.*\)/,'')} vs. ${sc.xLabel.toLowerCase()}`}
+  $('xlab').textContent=sc.xLabel;
+  $('nA').textContent=nm[0];$('nB').textContent=nm[1];
+  for(const [L,k] of [[D.A,'A'],[D.B,'B']]){
+    $('eq'+k).innerHTML=L.xs>0?`${V(sc.yv)} = ${factForm(L,sc.xv)}`:`${V(sc.yv)} = ${stdForm(L.m,L.c,sc.xv)}`;
+    $('ex'+k).innerHTML=L.xs>0?`= ${stdForm(L.m,bOf(L),sc.xv)} &nbsp;(for ${V(sc.xv)} ≥ ${fmtN(L.xs)})`:'';
+  }
+  $('bMeet').disabled=!D.I;
+}
+
+/* ---------- settings panel ---------- */
+const slider=(k,label,min,max,step,v)=>`<div class="sl"><label for="p_${k}">${label}</label><output id="o_${k}"></output><input type="range" id="p_${k}" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${v}"></div>`;
+function outFmt(k,v){
+  const sc=cur();
+  if(sc.kind==='motion')return k==='va'||k==='vb'?`${fmtN(v)} m/s`:k==='ht'?`${fmtN(v)} s`:`${fmtN(v)} m`;
+  if(k[0]==='c')return fy(v);
+  return (sc.money?fmtM(v):fmtN(v)+(sc.yu==='%'?'%':' '+sc.yu))+'/'+sc.per;
+}
+function buildPanel(){
+  const sc=cur(),p=par(),nm=names(sc,p);let h='';
+  if(sc.kind==='motion'){
+    const opt=sel=>Object.entries(CH).map(([k,c])=>`<option value="${k}"${k===sel?' selected':''}>${c.n}</option>`).join('');
+    const big=Math.max(CH[p.a].v,CH[p.b].v,p.va,p.vb);
+    h+=`<div class="sel"><label><span class="r">${sc.mode==='same'?'Gets the head start':'Starts on the left'}</span><select data-ch="a">${opt(p.a)}</select></label><label><span class="b">${sc.mode==='same'?'Chases':'Starts on the right'}</span><select data-ch="b">${opt(p.b)}</select></label></div>`;
+    h+=slider('va',`${nm[0]} speed`,0.5,40,0.5,p.va)+slider('vb',`${nm[1]} speed`,0.5,40,0.5,p.vb);
+    if(sc.mode==='same'){
+      h+=`<div class="seg" role="group" aria-label="Head start type"><button data-hs="dist" class="${p.hs==='dist'?'on':''}">Head start in metres</button><button data-hs="time" class="${p.hs==='time'?'on':''}">Head start in seconds</button></div>`;
+      const dm=niceCeil(Math.max(200,30*big));
+      h+=p.hs==='dist'?slider('hd',`${nm[0]}'s head start`,0,dm,dm>1000?10:dm>300?5:1,Math.min(p.hd,dm)):slider('ht',`${nm[0]} leaves earlier by`,1,60,1,p.ht);
+      h+=`<p class="note" id="note"></p>`;
+    }else{
+      const dm=niceCeil(Math.max(400,60*big));
+      h+=slider('D','Starting distance apart',20,dm,dm>1000?10:5,Math.min(p.D,dm))+slider('ht',`${nm[1]} leaves later by`,0,60,1,p.ht);
+    }
+  }else{
+    h+=slider('cA',`${nm[0]}: ${sc.lc}`,...sc.rc,p.cA)+slider('mA',`${nm[0]}: ${sc.lm}`,...sc.rm,p.mA);
+    h+=slider('cB',`${nm[1]}: ${sc.lc}`,...sc.rc,p.cB)+slider('mB',`${nm[1]}: ${sc.lm}`,...sc.rm,p.mB);
+  }
+  h+=`<p class="note"><button id="resetP" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:0;min-height:32px">Reset these numbers</button></p>`;
+  $('panel').innerHTML=h;
+  for(const i of $('panel').querySelectorAll('input[type=range]')){const k=i.dataset.k;p[k]=+i.value;$('o_'+k).textContent=outFmt(k,p[k])}
+  updNote();
+}
+function updNote(){
+  const n=$('note'),sc=cur(),p=par();if(!n)return;
+  const nm=names(sc,p);
+  n.textContent=p.hs==='time'?`A ${fmtN(p.ht)} s head start at ${fmtN(p.va)} m/s puts the ${nm[0].toLowerCase()} ${fmtN(p.ht*p.va)} m ahead when the ${nm[1].toLowerCase()} leaves. Compare with the metres option!`:`Equivalent to a ${fmtN(p.hd/p.va)} s head start in time at ${fmtN(p.va)} m/s.`;
+}
+$('panel').addEventListener('input',e=>{
+  const k=e.target.dataset.k;if(!k)return;
+  par()[k]=+e.target.value;$('o_'+k).textContent=outFmt(k,par()[k]);updNote();
+  derive();render();
+});
+$('panel').addEventListener('change',e=>{
+  const c=e.target.dataset.ch;if(!c)return;
+  const p=par();p[c]=e.target.value;p['v'+c]=CH[e.target.value].v;
+  const big=Math.max(p.va,p.vb);
+  if(cur().mode==='same'&&p.hs==='dist')p.hd=Math.max(p.hd,Math.round(big*6/5)*5);
+  if(cur().mode==='opp')p.D=Math.max(p.D,Math.round(big*25/10)*10);
+  S.t=0;buildPanel();derive();render();
+});
+$('panel').addEventListener('click',e=>{
+  const hs=e.target.dataset.hs;
+  if(hs){par().hs=hs;S.t=0;buildPanel();derive();render()}
+  if(e.target.id==='resetP'){PAR[S.sc]={...cur().def};S.t=0;buildPanel();derive();render()}
+});
+
+/* ---------- tabs & chips ---------- */
+function buildNav(){
+  const sc=cur();
+  $('tabs').innerHTML=TABS.map(([k,n])=>`<button data-tab="${k}" class="${sc.tab===k?'on':''}">${n}</button>`).join('');
+  $('chips').innerHTML=SC.filter(s=>s.tab===sc.tab).map(s=>`<button data-sc="${s.id}" class="${s.id===sc.id?'on':''}">${s.chip}</button>`).join('');
+}
+function choose(id){setPlay(false);S.sc=id;lastInTab[byId[id].tab]=id;S.t=0;$('det').open=false;buildNav();buildPanel();derive();render()}
+$('tabs').onclick=e=>{const t=e.target.dataset.tab;if(t){choose(lastInTab[t]);$('quick').value=''}};
+$('quick').innerHTML='<option value="">Choose one of 10…</option>'+PRESETS.map((q,i)=>`<option value="${i}">${i+1}. ${q[0]}</option>`).join('');
+$('quick').onchange=e=>{if(e.target.value==='')return;const [,id,pp]=PRESETS[+e.target.value];PAR[id]={...byId[id].def,...pp};choose(id)};
+$('chips').onclick=e=>{const s=e.target.dataset.sc;if(s){choose(s);$('quick').value=''}};
+
+/* ---------- picture: motion ---------- */
+function drawMotion(s,W){
+  const sc=cur(),p=par(),{A,B,I,nm}=D,x=S.t;
+  const pl=34,pr=34,X=d=>pl+(d-D.lo)/(D.hi-D.lo)*(W-pl-pr);
+  const a=f(A,x),b=f(B,x),yA=128,yB=200,narrow=W<520,sc0=narrow?1.1:1.4;
+  let o=`<rect x="0" y="60" width="${W}" height="148" fill="#00000022"/><line x1="0" x2="${W}" y1="134" y2="134" stroke="#ffffff55" stroke-width="2" stroke-dasharray="14 12"/>`;
+  const st=niceStep(D.hi-D.lo,narrow?4:8);
+  for(let d=D.lo;d<=D.hi+1e-9;d+=st){const xx=X(d);o+=`<line x1="${xx}" x2="${xx}" y1="208" y2="216" stroke="#ffffffaa"/><text x="${xx}" y="232" fill="#ffffffcc" font-size="13" text-anchor="middle">${fmt1(d)} m</text>`}
+  o+=`<line x1="${X(0)}" x2="${X(0)}" y1="60" y2="208" stroke="#fff" stroke-width="3"/>`;
+  const sA=f(A,0),sB=f(B,0);
+  if(sA!==0)o+=`<line x1="${X(sA)}" x2="${X(sA)}" y1="68" y2="130" stroke="var(--run)" stroke-width="2" stroke-dasharray="4 4"/>`;
+  if(sB!==0)o+=`<line x1="${X(sB)}" x2="${X(sB)}" y1="138" y2="206" stroke="var(--bike)" stroke-width="2" stroke-dasharray="4 4"/>`;
+  if(I&&(x>=I.x-1e-9||$('reveal').checked)){
+    const xx=X(I.y),hit=x>=I.x-1e-9;
+    o+=`<line x1="${xx}" x2="${xx}" y1="26" y2="208" stroke="var(--hit)" stroke-width="2.5" stroke-dasharray="${hit?'0':'6 5'}"/>`;
+    const lab=hit?`${sc.mode==='same'?'Caught':'Met'} at ${fmt1(I.y)} m (t = ${fmtN(I.x)} s)`:`Meeting point: ${fmt1(I.y)} m`;
+    const anc=xx>W*0.7?'end':xx<W*0.3?'start':'middle',dx=anc==='end'?-6:anc==='start'?6:0;
+    if(atMeet())o+=`<circle cx="${xx}" cy="134" r="40" fill="none" stroke="#51cf66" stroke-width="4" opacity=".85"/><circle cx="${xx}" cy="134" r="58" fill="none" stroke="#51cf66" stroke-width="3" opacity=".35"/>`+banner(xx,22,`${sc.mode==='same'?'CAUGHT UP!':'THEY MEET!'} ${fmt1(I.y)} m at t = ${fmtN(I.x)} s`,W);
+    else o+=`<text x="${xx+dx}" y="20" fill="var(--hit)" font-size="14" font-weight="800" text-anchor="${anc}" style="paint-order:stroke;stroke:var(--road);stroke-width:4px">${lab}</text>`;
+  }
+  const xa=X(a),xb=X(b),y=44;
+  if(Math.abs(xa-xb)>2)o+=`<path d="M${xa},${y-6}V${y+6}M${xa},${y}H${xb}M${xb},${y-6}V${y+6}" stroke="#fff" stroke-width="2" fill="none"/>`;
+  let gl;const g=a-b;
+  if(sc.mode==='same')gl=Math.abs(g)<0.05?'Side by side!':g>0?`${nm[0]} leads by ${fmt1(g)} m`:`${nm[1]} leads by ${fmt1(-g)} m`;
+  else gl=Math.abs(g)<0.05?'Meeting!':g<0?`${fmt1(-g)} m apart`:`${fmt1(g)} m apart (passed each other)`;
+  if(!(Math.abs(g)<0.05&&I&&x>=I.x-1e-9))o+=`<text x="${Math.min(Math.max((xa+xb)/2,90),W-90)}" y="${y-12}" fill="#fff" font-size="14" font-weight="600" text-anchor="middle">${gl}</text>`;
+  const cA=CH[p.a],cB=CH[p.b];
+  const moving=(L)=>x>=L.xs&&(x>0||S.playing);
+  const streak=(ch,c)=>[0,1,2].map(i=>`<line x1="${-ch.w-6-i*3}" x2="${-ch.w-22-i*7}" y1="${-ch.h*(0.3+i*0.22)}" y2="${-ch.h*(0.3+i*0.22)}" stroke="${c}" stroke-width="2.4" stroke-linecap="round" opacity="${0.75-i*0.2}"/>`).join('');
+  const flip=sc.mode==='opp'?-1:1;
+  o+=`<g transform="translate(${xa},${yA}) scale(${sc0})">${moving(A)?streak(cA,'var(--run)'):''}${cA.f('var(--run)',Math.abs(a))}</g>`;
+  o+=`<g transform="translate(${xb},${yB}) scale(${sc0*flip},${sc0})">${moving(B)?streak(cB,'var(--bike)'):''}${cB.f('var(--bike)',Math.abs(b-sB)+0.001)}</g>`;
+  return o;
+}
+
+/* ---------- picture: prices ---------- */
+function drawPrice(s,W){
+  const sc=cur(),{A,B,nm}=D,x=S.t,narrow=W<520;
+  const pl=16,pr=narrow?96:130,sx=v=>(W-pl-pr)*Math.max(0,v)/D.hi;
+  const rows=[[A,nm[0],'var(--run)',44],[B,nm[1],'var(--bike)',148]];
+  const tA=f(A,x),tB=f(B,x),be=sc.id==='break';
+  let o='';
+  for(const [L,n,c,y] of rows){
+    const tot=f(L,x),wF=sx(L.c),wT=sx(tot);
+    const desc=`${fmtM(L.c)}${L.m?` + ${fmtM(L.m)} per ${sc.per}`:''}`;
+    o+=`<text x="${pl}" y="${y-10}" fill="#fff" font-size="16" font-weight="800">${n}<tspan fill="#ffffffaa" font-weight="400" font-size="14" dx="10">${desc}</tspan></text>`;
+    o+=`<rect x="${pl}" y="${y}" width="${W-pl-pr}" height="40" rx="6" fill="#ffffff14"/>`;
+    o+=`<rect x="${pl}" y="${y}" width="${wF}" height="40" rx="6" fill="${c}"/>`;
+    if(wT>wF)o+=`<rect x="${pl+wF}" y="${y}" width="${wT-wF}" height="40" fill="${c}" opacity=".55"/>`;
+    const k=Math.floor(x+1e-9),uw=sx(L.m);
+    if(L.m>0&&uw>=5&&k<=80)for(let i=1;i<=k;i++)o+=`<line x1="${pl+wF+i*uw}" x2="${pl+wF+i*uw}" y1="${y+4}" y2="${y+36}" stroke="#00000055" stroke-width="1.5"/>`;
+    if(wF>70)o+=`<text x="${pl+8}" y="${y+25}" fill="#fff" font-size="13" font-weight="600">${be&&n==='Revenue'?'':'fixed'}</text>`;
+    const lower=!be&&Math.abs(tA-tB)>0.004&&tot===Math.min(tA,tB);
+    o+=`<text x="${pl+wT+10}" y="${y+28}" fill="${lower?'var(--hit)':'#fff'}" font-size="${narrow?18:22}" font-weight="800">${fmtM(tot)}</text>`;
+    if(lower)o+=`<text x="${pl+wT+10}" y="${y-10}" fill="var(--hit)" font-size="13" font-weight="800">cheaper</text>`;
+  }
+  const ea=pl+sx(tA),eb=pl+sx(tB);
+  o+=`<line x1="${ea}" x2="${ea}" y1="86" y2="146" stroke="var(--run)" stroke-dasharray="3 4" stroke-width="2"/><line x1="${eb}" x2="${eb}" y1="86" y2="146" stroke="var(--bike)" stroke-dasharray="3 4" stroke-width="2"/>`;
+  if(Math.abs(tA-tB)>0.004)o+=`<path d="M${ea},112H${eb}" stroke="#fff" stroke-width="2"/><text x="${Math.min(Math.max((ea+eb)/2,60),W-60)}" y="106" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">difference ${fmtM(Math.abs(tA-tB))}</text>`;
+  else o+=banner(ea,113,`${be?'BREAK EVEN':'SAME COST'}: ${fmtM(tA)}`,W);
+  return o;
+}
+
+/* ---------- picture: grade 9 gauges ---------- */
+function drawLevel(s,W){
+  const sc=cur(),{A,B,nm}=D,x=S.t,top=28,bot=176,skin=sc.skin;
+  const b0=skin==='plant'?bot-28:bot,Y=v=>b0-Math.max(0,v)/D.hi*(b0-top);
+  const cx=[W*(W<520?0.27:0.3),W*(W<520?0.73:0.7)];
+  const items=[[A,nm[0],'var(--run)',cx[0]],[B,nm[1],'var(--bike)',cx[1]]];
+  let o='';
+  items.forEach(([L,n,c,X],i)=>{
+    const v=Math.max(0,f(L,x)),yy=Y(v),id='cl'+i;
+    if(skin==='jar'){
+      o+=`<clipPath id="${id}"><rect x="${X-42}" y="${top+10}" width="84" height="${bot-top-10}" rx="14"/></clipPath><rect x="${X-34}" y="${top}" width="68" height="10" rx="3" fill="#9aa1ab"/>`;
+      o+=`<g clip-path="url(#${id})"><rect x="${X-42}" y="${yy}" width="84" height="${bot-yy}" fill="${c}"/>${Array.from({length:Math.floor((bot-yy)/8)},(_,k)=>`<line x1="${X-42}" x2="${X+42}" y1="${bot-8*(k+1)}" y2="${bot-8*(k+1)}" stroke="#00000033"/>`).join('')}</g><rect x="${X-42}" y="${top+10}" width="84" height="${bot-top-10}" rx="14" fill="#ffffff10" stroke="#ffffffcc" stroke-width="2.5"/>`;
+    }else if(skin==='candle'){
+      o+=`<ellipse cx="${X}" cy="${bot+2}" rx="40" ry="7" fill="#9aa1ab"/>`;
+      if(v>0.01){const fl=1+0.15*Math.sin(x*9+i);o+=`<rect x="${X-17}" y="${yy}" width="34" height="${bot-yy}" rx="3" fill="${c}"/><rect x="${X-17}" y="${yy}" width="8" height="${bot-yy}" fill="#ffffff33"/><line x1="${X}" y1="${yy}" x2="${X}" y2="${yy-6}" stroke="#222" stroke-width="2"/><circle cx="${X}" cy="${yy-14}" r="16" fill="#ffd43b" opacity=".18"/><path d="M${X},${yy-6-18*fl}C${X+8},${yy-12} ${X+6},${yy-4} ${X},${yy-4}C${X-6},${yy-4} ${X-8},${yy-12} ${X},${yy-6-18*fl}Z" fill="#ffd43b"/><path d="M${X},${yy-6-10*fl}C${X+4},${yy-9} ${X+3},${yy-5} ${X},${yy-5}C${X-3},${yy-5} ${X-4},${yy-9} ${X},${yy-6-10*fl}Z" fill="#ff922b"/>`}
+      else o+=`<text x="${X}" y="${bot-10}" text-anchor="middle" fill="#ffffffaa" font-size="13">burnt out</text>`;
+    }else if(skin==='battery'){
+      const low=v<20;
+      o+=`<clipPath id="${id}"><rect x="${X-30}" y="${top+12}" width="60" height="${bot-top-16}" rx="5"/></clipPath><rect x="${X-14}" y="${top}" width="28" height="9" rx="2" fill="#ffffffcc"/><g clip-path="url(#${id})"><rect x="${X-30}" y="${yy}" width="60" height="${bot-yy}" fill="${low?'#fa5252':c}"/></g><rect x="${X-36}" y="${top+8}" width="72" height="${bot-top-8}" rx="9" fill="none" stroke="#ffffffcc" stroke-width="3"/>`;
+    }else if(skin==='tank'){
+      const ph=x*3+i*2,wave=`M${X-52},${yy}Q${X-39},${yy-5+3*Math.sin(ph)} ${X-26},${yy}T${X},${yy}T${X+26},${yy}T${X+52},${yy}V${bot}H${X-52}Z`;
+      o+=`<rect x="${X-52}" y="${top}" width="104" height="${bot-top}" fill="#ffffff10"/><path d="${wave}" fill="${c}" opacity=".85"/><path d="M${X-52},${top}V${bot}H${X+52}V${top}" fill="none" stroke="#ffffffcc" stroke-width="3"/>`;
+      const ts=niceStep(D.hi,4);for(let t=ts;t<=D.hi;t+=ts)o+=`<line x1="${X+52}" x2="${X+44}" y1="${Y(t)}" y2="${Y(t)}" stroke="#ffffffaa"/>`;
+    }else{
+      o+=`<path d="M${X-30},${bot-28}H${X+30}L${X+22},${bot}H${X-22}Z" fill="#c2703d"/><rect x="${X-33}" y="${bot-32}" width="66" height="8" rx="2" fill="#a85a2c"/>`;
+      if(v>0.01){
+        o+=`<line x1="${X}" y1="${b0}" x2="${X}" y2="${yy}" stroke="#51cf66" stroke-width="4" stroke-linecap="round"/>`;
+        for(let k=1;b0-k*16>yy+8;k++){const ly=b0-k*16,sd=k%2?1:-1;o+=`<ellipse cx="${X+sd*10}" cy="${ly}" rx="10" ry="4.5" fill="#51cf66" transform="rotate(${-sd*25} ${X+sd*10} ${ly})"/>`}
+        o+=`<g>${[0,1,2,3,4,5].map(k=>`<ellipse cx="${X+8*Math.cos(k*1.047)}" cy="${yy+8*Math.sin(k*1.047)}" rx="5.5" ry="5.5" fill="${c}"/>`).join('')}<circle cx="${X}" cy="${yy}" r="5" fill="#ffd43b"/></g>`;
+      }
+    }
+    o+=`<text x="${X}" y="${bot+26}" text-anchor="middle" fill="#ffffffcc" font-size="14">${n}</text><text x="${X}" y="${bot+48}" text-anchor="middle" fill="${c}" font-size="20" font-weight="800" style="paint-order:stroke;stroke:var(--road);stroke-width:3px">${fy(f(L,x))}</text>`;
+  });
+  const va=Math.max(0,f(A,x)),vb=Math.max(0,f(B,x)),ya=Y(va),yb=Y(vb),mx=W/2;
+  o+=`<line x1="${cx[0]+46}" x2="${mx}" y1="${ya}" y2="${ya}" stroke="var(--run)" stroke-dasharray="3 4" stroke-width="2"/><line x1="${mx}" x2="${cx[1]-46}" y1="${yb}" y2="${yb}" stroke="var(--bike)" stroke-dasharray="3 4" stroke-width="2"/>`;
+  if(Math.abs(va-vb)>1e-6)o+=`<path d="M${mx-6},${ya}H${mx+6}M${mx},${ya}V${yb}M${mx-6},${yb}H${mx+6}" stroke="#fff" stroke-width="2"/><text x="${mx}" y="${Math.min(ya,yb)-8}" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">difference ${fy(Math.abs(va-vb))}</text>`;
+  else o+=banner(mx,W<520?14:Math.max(top+4,ya-26),`EQUAL: ${fy(va)}`,W);
+  return o;
+}
+function drawVis(){
+  const s=$('visSvg'),W=s.clientWidth;if(!W)return;
+  const k=cur().kind;
+  s.innerHTML=k==='motion'?drawMotion(s,W):k==='price'?drawPrice(s,W):drawLevel(s,W);
+}
+
+/* ---------- graph ---------- */
+let gGeo=null;
+function drawGraph(){
+  const s=$('graphSvg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const sc=cur(),{A,B,I,nm}=D,narrow=W<520,m={l:narrow?46:62,r:18,t:16,b:48};
+  const X=t=>m.l+t/D.xMax*(W-m.l-m.r),Y=d=>H-m.b-(d-D.lo)/(D.hi-D.lo)*(H-m.t-m.b);
+  gGeo={X,m,W};
+  let o='';
+  const ts=niceStep(D.xMax,narrow?5:10),dst=niceStep(D.hi-D.lo,narrow?5:8);
+  const tl=v=>sc.money?'$'+fmtN(v):fmtN(v);
+  for(let t=0;t<=D.xMax+1e-9;t+=ts)o+=`<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--line)"/><text x="${X(t)}" y="${H-m.b+18}" font-size="13" fill="var(--mute)" text-anchor="middle">${fmtN(t)}</text>`;
+  for(let d=D.lo;d<=D.hi+1e-9;d+=dst)o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(d)}" y2="${Y(d)}" stroke="var(--line)" ${Math.abs(d)<1e-9?'stroke-width="2"':''}/><text x="${m.l-8}" y="${Y(d)+4}" font-size="13" fill="var(--mute)" text-anchor="end">${tl(d)}</text>`;
+  o+=`<text x="${(m.l+W-m.r)/2}" y="${H-8}" font-size="13" fill="var(--mute)" text-anchor="middle">${sc.xLabel.toLowerCase()}, ${sc.xv} (${sc.xu})</text>`;
+  o+=`<text transform="translate(13 ${(m.t+H-m.b)/2}) rotate(-90)" font-size="13" fill="var(--mute)" text-anchor="middle">${sc.yLabel.replace(' (',`, ${sc.yv} (`)}</text>`;
+  const T=D.xMax,x=S.t;
+  const pts=(L,e)=>[0,...(L.xs>0&&L.xs<e?[L.xs]:[]),e].map(t=>`${X(t)},${Y(f(L,t))}`).join(' ');
+  const pl=(L,c,full)=>`<polyline points="${pts(L,full?T:x)}" fill="none" stroke="${c}" stroke-width="${full?2:4}" ${full?'stroke-dasharray="6 6" opacity=".45"':''} stroke-linecap="round" stroke-linejoin="round"/>`;
+  o+=pl(A,'var(--run)',1)+pl(B,'var(--bike)',1)+(x>0?pl(A,'var(--run)',0)+pl(B,'var(--bike)',0):'');
+  o+=`<line x1="${X(x)}" x2="${X(x)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--ink)" stroke-width="1.2" opacity=".5"/>`;
+  const aHi=f(A,T)>=f(B,T);
+  const el=(L,c,n,above)=>{let yy=Y(f(L,T))+(above?-10:20);yy=Math.min(Math.max(yy,m.t+14),H-m.b-6);return `<text x="${X(T)-4}" y="${yy}" fill="${c}" font-size="${narrow?13:15}" font-weight="800" text-anchor="end" style="paint-order:stroke;stroke:var(--bg);stroke-width:4px">${n}: ${sc.yv} = ${stdForm(L.m,bOf(L),sc.xv,false)}</text>`};
+  o+=el(A,'var(--run)',nm[0],aHi)+el(B,'var(--bike)',nm[1],!aHi);
+  if(I&&(x>=I.x-1e-9||$('reveal').checked)){
+    const xx=X(I.x),yy=Y(I.y),hit=x>=I.x-1e-9;
+    o+=`<line x1="${xx}" x2="${xx}" y1="${yy}" y2="${H-m.b}" stroke="var(--hit)" stroke-dasharray="4 4"/><line x1="${m.l}" x2="${xx}" y1="${yy}" y2="${yy}" stroke="var(--hit)" stroke-dasharray="4 4"/>`;
+    o+=`<circle cx="${xx}" cy="${yy}" r="7" fill="${hit?'var(--hit)':'var(--bg)'}" stroke="var(--hit)" stroke-width="3"/>`;
+    o+=`<text x="${xx-10}" y="${yy-12}" fill="var(--hit)" font-size="15" font-weight="800" text-anchor="end" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">(${fmtN(I.x)}, ${fmtN(I.y)})</text>`;
+  }
+  if(I)o+=`<circle id="hitZone" cx="${X(I.x)}" cy="${Y(I.y)}" r="22" fill="transparent" style="cursor:pointer"><title>Jump to the intersection</title></circle>`;
+  const a=f(A,x),b=f(B,x),up=a>=b,right=X(x)>W-110;
+  const dot=(v,c,u)=>`<circle cx="${X(x)}" cy="${Y(v)}" r="6.5" fill="${c}" stroke="var(--bg)" stroke-width="2"/><text x="${X(x)+(right?-10:10)}" y="${Y(v)+(u?-9:18)}" fill="${c}" font-size="14" font-weight="800" text-anchor="${right?'end':'start'}" style="paint-order:stroke;stroke:var(--bg);stroke-width:4px">${fy(v)}</text>`;
+  o+=dot(a,'var(--run)',up)+dot(b,'var(--bike)',!up);
+  s.innerHTML=o;
+}
+$('graphSvg').addEventListener('click',e=>{
+  if(e.target.id==='hitZone'){jumpMeet();return}
+  if(!gGeo)return;const r=$('graphSvg').getBoundingClientRect(),px=e.clientX-r.left;
+  const t=(px-gGeo.m.l)/(gGeo.W-gGeo.m.l-gGeo.m.r)*D.xMax;
+  if(t>=0&&t<=D.xMax){setPlay(false);S.t=snap(t);render()}
+});
+
+/* ---------- status ---------- */
+function updText(){
+  const sc=cur(),p=par(),{A,B,I,nm}=D,x=S.t,a=f(A,x),b=f(B,x);
+  $('clock').textContent=`${sc.xv} = ${fmtN(x)} ${sc.xu}`;
+  for(const [L,k,v] of [[A,'A',a],[B,'B',b]]){$('sub'+k).innerHTML=subLine(L,x);$('val'+k).textContent=fy(v)}
+  const atI=I&&Math.abs(x-I.x)<1e-6;let st;
+  if(sc.kind==='motion'){
+    const A0=nm[0],B0=nm[1];
+    if(B.xs>0&&x<B.xs)st=`The ${B0.toLowerCase()} leaves in ${fmtN(B.xs-x)} s.`;
+    else if(atI)st=sc.mode==='same'?`Side by side, ${fmt1(I.y)} m from the start!`:`They meet ${fmt1(I.y)} m from the left!`;
+    else if(!I)st=sc.mode==='same'?`The ${B0.toLowerCase()} never catches up: it isn't faster.`:'They never meet in this time.';
+    else if(x<I.x)st=sc.mode==='same'?`The ${B0.toLowerCase()} closes the gap by ${fmtN(B.m-A.m)} m every second.`:`They get ${fmtN(A.m-B.m)} m closer every second.`;
+    else st=sc.mode==='same'?`The ${B0.toLowerCase()} passed the ${A0.toLowerCase()} at t = ${fmtN(I.x)} s.`:`They passed each other at t = ${fmtN(I.x)} s.`;
+  }else if(sc.id==='break'){
+    const pr=b-a;st=Math.abs(pr)<0.005?'Break even: revenue = cost!':pr<0?`Losing ${fmtM(-pr)} so far.`:`Profit of ${fmtM(pr)}!`;
+  }else if(sc.kind==='price'){
+    st=Math.abs(a-b)<0.005?`Same cost: ${fmtM(a)} each!`:`${a<b?nm[0]:nm[1]} is cheaper by ${fmtM(Math.abs(a-b))}.`;
+  }else{
+    st=Math.abs(a-b)<0.005?`Equal: both at ${fy(a)}!`:`${a>b?nm[0]:nm[1]} ${sc.money?'is ahead by':'is higher by'} ${fy(Math.abs(a-b))}.`;
+    if(D.burn!=null&&x>=D.burn-1e-9)st+=' One has reached zero.';
+  }
+  $('status').textContent=st;
+  const eq=atMeet()||Math.abs(a-b)<1e-9&&x>0;$('status').classList.toggle('hit',!!eq);$('vis').closest('.stage').classList.toggle('hit',!!eq);
+  $('scrub').value=x;
+}
+function render(){drawVis();drawGraph();updText();markRow()}
+
+/* ---------- time ---------- */
+let last=0,raf=0,holdUntil=0;
+const snap=t=>{if(D.I&&Math.abs(t-D.I.x)<D.xMax/120)return D.I.x;return t};
+function setPlay(pl){S.playing=pl;$('bPlay').textContent=pl?'⏸ Pause':'▶ Play';if(pl){if(S.t>=D.xMax-1e-9)S.t=0;last=performance.now();raf=requestAnimationFrame(tick)}else cancelAnimationFrame(raf)}
+function tick(now){
+  const dt=Math.min(0.1,(now-last)/1000);last=now;
+  const rate=cur().kind==='motion'?1:D.xMax/12;
+  if(now<holdUntil){raf=requestAnimationFrame(tick);return}
+  const prev=S.t;S.t=Math.min(D.xMax,S.t+dt*rate*S.speed);
+  if(D.I&&prev<D.I.x-1e-9&&S.t>=D.I.x){S.t=D.I.x;holdUntil=now+1600}
+  render();
+  if(S.t>=D.xMax){setPlay(false);return}
+  raf=requestAnimationFrame(tick);
+}
+function stepBy(k){
+  setPlay(false);
+  const st=S.step,prev=S.t;let n=Math.round((S.t+k*st)/st)*st;
+  if(Math.abs(n-prev)<1e-9)n=prev+k*st;
+  n=Math.min(D.xMax,Math.max(0,+n.toFixed(6)));
+  // land exactly on the intersection if this step would pass over it
+  if(D.I){const xi=D.I.x;if(k>0&&prev<xi-1e-9&&n>xi+1e-9)n=xi;if(k<0&&prev>xi+1e-9&&n<xi-1e-9)n=xi}
+  S.t=n;render();
+}
+function jumpMeet(){if(!D.I)return;setPlay(false);S.t=D.I.x;render()}
+$('bPlay').onclick=()=>setPlay(!S.playing);
+$('bFwd').onclick=()=>stepBy(1);
+$('bBack').onclick=()=>stepBy(-1);
+$('bMeet').onclick=jumpMeet;
+$('bReset').onclick=()=>{setPlay(false);S.t=0;render()};
+$('scrub').oninput=e=>{setPlay(false);S.t=snap(+e.target.value);render()};
+$('stepSel').onchange=e=>S.step=+e.target.value;
+$('speedSel').onchange=e=>S.speed=+e.target.value;
+$('reveal').onchange=render;
+$('tbody').onclick=e=>{const r=e.target.closest('tr');if(r){setPlay(false);S.t=+r.dataset.x;render()}};
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,select,textarea'))return;
+  if(e.code==='Space'){e.preventDefault();setPlay(!S.playing)}
+  else if(e.key==='ArrowRight'){e.preventDefault();stepBy(1)}
+  else if(e.key==='ArrowLeft'){e.preventDefault();stepBy(-1)}
+  else if(e.key==='i'||e.key==='I')jumpMeet();
+});
+
+buildNav();buildPanel();derive();
+const ro=new ResizeObserver(render);ro.observe($('visSvg'));ro.observe($('graphSvg'));
+render();
+}
+</script>
+<script src="/zhome.js"></script>
+</body>
+</html>

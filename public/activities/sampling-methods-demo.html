@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sampling Methods Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clear, classroom-ready, projected on a board for MDM4U
+   IDEA: a population chart: 200 people in 10 groups, a sample lights up one by one
+   PICTURE: the population grid itself, large, with picks pulsing in
+   COLOUR and TYPE: white / deep ink, slate dots, one hot orange-red for "selected"; Archivo + Atkinson Hyperlegible
+   LAYOUT: title, method buttons, grid left with explanation + per-group tally right; stacks under 900px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e131b);--ink:light-dark(#121826,#eef2f8);--mute:light-dark(#5b6576,#9aa5b8);
+--panel:light-dark(#f1f3f7,#18202d);--dot:light-dark(#c3ccd8,#3b475a);--hot:#ff4a1c;--line:light-dark(#dfe4ec,#273244)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,48px) max(4vw,16px);max-width:1300px;margin:0 auto}
+h1{font:800 clamp(30px,4.4vw,46px)/1.05 Archivo,system-ui,sans-serif;margin:0 0 8px;text-wrap:balance}
+.lede{margin:0 0 22px;color:var(--mute);max-width:68ch}
+.lede b{color:var(--ink)}
+.methods{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+button{font:700 16px/1 "Atkinson Hyperlegible",system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button:hover{background:var(--panel)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible+span{outline:3px solid var(--hot);outline-offset:2px}
+.ghost{border-color:var(--line)}
+.speed{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:-4px 0 18px;font-size:16px}
+.speed label,.speed .lbl{font-weight:700}
+.sizes{display:flex;gap:6px;flex-wrap:wrap}.sizes button{min-width:56px;padding:0 14px}
+.speed input{width:min(320px,100%);height:44px;accent-color:var(--hot)}
+.speed output{min-width:7.5em;color:var(--mute);white-space:nowrap}
+.main{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:clamp(18px,3vw,36px);align-items:start}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.fig svg{width:100%;height:auto;display:block}
+.grp rect{fill:var(--panel);stroke:transparent;stroke-width:2;transition:stroke .3s}
+.grp rect{transition:stroke .3s,fill .15s}
+.grp.hl rect{stroke:var(--hot);fill:light-dark(#fff1ec,#2a1c18)}
+.grp.flick rect{fill:light-dark(#ffd9cc,#4a2a20);stroke:light-dark(#ffb59c,#7a3a26)}
+.grp,.grp rect{transform-box:fill-box;transform-origin:center}
+.grp.land{animation:land .5s cubic-bezier(.3,1.6,.5,1)}
+.grp.land rect{stroke-width:4}
+.grp.hl text{fill:var(--hot)}
+@keyframes land{0%{transform:scale(1)}40%{transform:scale(1.07)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.grp.land{animation:none}}
+.grp text{fill:var(--mute);font:700 9px "Atkinson Hyperlegible",sans-serif}
+.c .dot{fill:var(--dot);transition:fill .25s}
+.c .ring{fill:none;stroke:var(--hot);stroke-width:2;opacity:0}
+.c .dot,.c .ring{transform-box:fill-box;transform-origin:center}
+.c .num{font:700 5.6px "Atkinson Hyperlegible",sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:central;opacity:0;pointer-events:none}
+.nums .c .num{opacity:.85}
+.c.pick .ring{animation:ring .55s ease-out}
+.c.pick .dot{animation:pop .45s ease-out}
+.c.on .dot{fill:var(--hot)}
+.nums .c.on .num{fill:#fff;opacity:1}
+@keyframes ring{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(2.6)}}
+@keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.55)}65%{transform:scale(.8)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.c.pick .ring,.c.pick .dot{animation:none}}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:14px}
+.count{font:800 clamp(26px,3vw,34px)/1 Archivo,sans-serif}
+.count small{font:400 16px "Atkinson Hyperlegible",sans-serif;color:var(--mute)}
+.spacer{flex:1}
+label.tog{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-size:16px}
+label.tog input{width:20px;height:20px;accent-color:var(--hot)}
+aside h2{font:800 26px/1.1 Archivo,sans-serif;margin:0 0 8px}
+aside p{margin:0 0 12px}
+.how{background:var(--panel);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.how strong{display:block;font-size:14px;color:var(--mute);margin-bottom:2px}
+.note{font-weight:700}
+.watch{color:var(--mute);font-size:16px}
+.tally h3{font:700 15px "Atkinson Hyperlegible",sans-serif;color:var(--mute);margin:18px 0 8px}
+.cols{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;align-items:end;height:110px}
+.col{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center}
+.col i{display:block;background:var(--hot);border-radius:4px 4px 0 0;height:0;transition:height .2s}
+.col b{font-size:14px;line-height:1.6}
+.col span{font-size:13px;color:var(--mute);border-top:2px solid var(--line);padding-top:2px}
+</style>
+</head>
+<body>
+<div class="band">
+  <h1>How would you pick <span class="sn">40</span> out of 200?</h1>
+  <p class="lede">The population is <b>200 people in 10 groups of 20</b>. Choose a method to draw a <b>sample of <span class="sn">40</span></b> and watch who gets picked. Press it again for a fresh random draw.</p>
+
+  <div class="methods" role="group" aria-label="Sampling method">
+    <button data-m="srs" aria-pressed="false">Simple random</button>
+    <button data-m="sys" aria-pressed="false">Systematic random</button>
+    <button data-m="clu" aria-pressed="false">Cluster</button>
+    <button data-m="str" aria-pressed="false">Stratified</button>
+    <button data-m="mul" aria-pressed="false">Multistage</button>
+    <button data-m="con" aria-pressed="false">Convenience</button>
+  </div>
+  <div class="speed">
+    <span class="lbl" id="szl">Sample size</span>
+    <div class="sizes" role="group" aria-labelledby="szl">
+      <button data-s="20" aria-pressed="false">20</button><button data-s="40" aria-pressed="true">40</button><button data-s="60" aria-pressed="false">60</button><button data-s="80" aria-pressed="false">80</button>
+    </div>
+  </div>
+  <div class="speed">
+    <label for="spd">Animation speed</label>
+    <input type="range" id="spd" min="0" max="15" step="0.5" value="5" aria-describedby="spdv">
+    <output id="spdv" for="spd">5 s</output>
+  </div>
+
+  <div class="main">
+    <div>
+      <div class="fig" id="fig"></div>
+      <div class="bar">
+        <div class="count" id="count">0 <small>of <span class="sn">40</span> selected</small></div>
+        <span class="spacer"></span>
+        <label class="tog"><input type="checkbox" id="nums"><span>Show numbers 1–200</span></label>
+        <button class="ghost" id="again">Draw again</button>
+        <button class="ghost" id="clear">Clear</button>
+      </div>
+    </div>
+    <aside>
+      <h2 id="mt">Pick a method</h2>
+      <p id="md">Each button runs a different way of choosing the sample. The selected circles turn orange one at a time; use the slider to change how long that takes.</p>
+      <div class="how"><strong>This draw</strong><span class="note" id="mn">Nothing drawn yet.</span></div>
+      <p class="watch" id="mw"></p>
+      <div class="tally"><h3>Selected from each group</h3><div class="cols" id="cols"></div></div>
+    </aside>
+  </div>
+</div>
+
+<script>
+{
+const G=10,N=20,SP=18,R=7,PAD=11,LAB=17,GAP=14,GC=5,CC=4,CR=5;
+const gw=PAD*2+(CC-1)*SP, gh=LAB+PAD*2+(CR-1)*SP;
+const W=GC*gw+(GC-1)*GAP, H=2*gh+GAP;
+const pts=[];
+let svg='';
+for(let g=0;g<G;g++){
+  const gx=(g%GC)*(gw+GAP), gy=Math.floor(g/GC)*(gh+GAP);
+  svg+=`<g class="grp" id="g${g}"><rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" rx="10"/><text x="${gx+PAD-R}" y="${gy+12}">Group ${g+1}</text></g>`;
+  for(let i=0;i<N;i++){
+    const n=g*N+i, x=gx+PAD+(i%CC)*SP, y=gy+LAB+PAD+Math.floor(i/CC)*SP;
+    pts.push({x,y,g});
+    svg+=`<g class="c" id="c${n}"><circle class="ring" cx="${x}" cy="${y}" r="${R}"/><circle class="dot" cx="${x}" cy="${y}" r="${R}"/><text class="num" x="${x}" y="${y}">${n+1}</text></g>`;
+  }
+}
+const fig=document.getElementById('fig');
+fig.innerHTML=`<svg viewBox="-2 -2 ${W+4} ${H+4}" role="img" aria-label="200 circles in 10 groups of 20">${svg}</svg>`;
+const cols=document.getElementById('cols');
+cols.innerHTML=Array.from({length:G},(_,g)=>`<div class="col"><b id="t${g}">0</b><i id="b${g}"></i><span>G${g+1}</span></div>`).join('');
+
+const rnd=k=>Math.floor(Math.random()*k);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const range=(a,b)=>Array.from({length:b-a},(_,i)=>a+i);
+const num=n=>'#'+(n+1);
+const list=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a[0];
+
+let S=40;
+const k2=x=>Number.isInteger(x)?String(x):x.toFixed(2).replace(/0$/,'');
+const M={
+  srs:{t:'Simple random sample',
+    d:()=>`Every one of the 200 has the same chance of being chosen, and every possible group of ${S} is equally likely. Think: all 200 names in a hat, draw ${S}.`,
+    w:()=>'Watch for: some groups get several picks and others get few or none, just by chance.',
+    run(){const o=shuffle(range(0,G*N)).slice(0,S);return{o,n:`${S} random numbers from 1 to 200, no repeats.`}}},
+  sys:{t:'Systematic random sample',
+    d:()=>{const k=G*N/S;return Number.isInteger(k)
+      ?`Number everyone 1 to 200. The interval is k = 200 ÷ ${S} = ${k}. Pick a random starting point from 1 to ${k}, then take every ${k}th person after that.`
+      :`Number everyone 1 to 200. The interval is k = 200 ÷ ${S} ≈ ${k2(k)}. Pick a random start, then keep adding ${k2(k)} and round down, so the gaps alternate between ${Math.floor(k)} and ${Math.ceil(k)}.`},
+    w:()=>'Watch for: the picks are evenly spread down the list. If the list has a repeating pattern, the interval can line up with it and cause bias.',
+    run(){const k=G*N/S,r=Math.random()*k,o=range(0,S).map(i=>Math.floor(r+i*k));
+      return{o,n:Number.isInteger(k)?`Random start ${num(o[0])}, then ${num(o[1])}, ${num(o[2])}, ${num(o[3])} … every ${k}th up to ${num(o[S-1])}.`
+        :`Random start ${num(o[0])}, then ${num(o[1])}, ${num(o[2])}, ${num(o[3])} … up to ${num(o[S-1])}.`,nums:true}}},
+  clu:{t:'Cluster sample',
+    d:()=>`The population is already split into groups (clusters). Randomly choose whole groups and include everyone in them. Here, ${S/N} ${S/N>1?'groups':'group'} × 20 = ${S}.`,
+    w:()=>`Watch for: it is quick and cheap, but if the chosen groups are unusual, the whole sample is unusual. ${G-S/N} groups have no one at all.`,
+    run(){const dr=shuffle(range(0,G)).slice(0,S/N),gs=[...dr].sort((a,b)=>a-b);
+      return{hl:dr,o:dr.flatMap(g=>range(g*N,g*N+N)),n:`${gs.length>1?'Groups':'Group'} ${list(gs.map(g=>g+1))} ${gs.length>1?'were':'was'} chosen at random. Everyone in ${gs.length>1?'them':'it'} is in the sample.`}}},
+  str:{t:'Stratified sample',
+    d:()=>`Treat each group as a stratum (a layer of the population). Take a simple random sample inside every group, in proportion to its size. Here, ${S/G} from each of the 10 groups.`,
+    w:()=>`Watch for: every group is represented fairly, exactly ${S/G} each. Compare the bars with the simple random sample.`,
+    run(){return{o:range(0,G).flatMap(g=>shuffle(range(g*N,g*N+N)).slice(0,S/G)),n:`${S/G} people chosen at random from each group: 10 × ${S/G} = ${S}.`}}},
+  mul:{t:'Multistage sample',
+    d:()=>`Sampling happens in stages. Stage 1: randomly choose 5 of the 10 groups. Stage 2: take a simple random sample of ${S/5} people inside each chosen group. 5 × ${S/5} = ${S}.`,
+    w:()=>'Watch for: it mixes cluster and stratified ideas. Half the groups are skipped, but the chosen groups are only partly sampled, so the sample is spread wider than a cluster sample.',
+    run(){const dr=shuffle(range(0,G)).slice(0,5),gs=[...dr].sort((a,b)=>a-b);
+      return{hl:dr,o:dr.flatMap(g=>shuffle(range(g*N,g*N+N)).slice(0,S/5)),n:`Stage 1: groups ${list(gs.map(g=>g+1))} chosen at random. Stage 2: ${S/5} random people from each.`}}},
+  con:{t:'Convenience sample',
+    d:()=>'Choose whoever is easiest to reach: start at the left edge and work outward to the people close by, skipping anyone who is busy. No randomness decides who could be chosen.',
+    w:()=>'Watch for: the sample is a loose patch near the start that ignores group lines. People far from the start had no chance, so the sample is likely biased.',
+    run(){
+      const minX=Math.min(...pts.map(p=>p.x)),mid=H/2;
+      const left=range(0,G*N).filter(n=>pts[n].x===minX).sort((a,b)=>Math.abs(pts[a].y-mid)-Math.abs(pts[b].y-mid)).slice(0,4);
+      const s=left[rnd(left.length)],o=[s],used=new Set(o);let last=s;
+      for(let n=0;n<G*N;n++)if(n!==s&&Math.random()<0.35)used.add(n); // "busy" people get skipped
+      const d=(a,b)=>Math.hypot(pts[a].x-pts[b].x,pts[a].y-pts[b].y);
+      while(o.length<S){let best=-1,bs=1e9;
+        for(let n=0;n<G*N;n++){if(used.has(n))continue;const sc=d(n,s)+0.6*d(n,last)+Math.random()*SP*4;if(sc<bs){bs=sc;best=n}}
+        o.push(best);used.add(best);last=best}
+      return{o,n:`Started at ${num(s)} on the left side and spread outward through nearby people, across group lines.`}}}
+};
+
+let token=0,count=0,cur=null;
+const tally=new Array(G).fill(0);
+const $=id=>document.getElementById(id);
+const showCount=()=>{$('count').innerHTML=`${count} <small>of ${S} selected</small>`};
+function clear(){
+  token++;count=0;tally.fill(0);
+  document.querySelectorAll('.c').forEach(c=>c.classList.remove('pick','on'));
+  document.querySelectorAll('.grp').forEach(g=>g.classList.remove('hl','flick','land'));
+  for(let g=0;g<G;g++){$('t'+g).textContent='0';$('b'+g).style.height='0'}
+  showCount();
+}
+function run(m){
+  clear();cur=m;const t=token,meth=M[m];
+  document.querySelectorAll('.methods button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+  const r=meth.run();
+  $('mt').textContent=meth.t;$('md').textContent=meth.d();$('mw').textContent=meth.w();$('mn').textContent=r.n;
+  if(r.nums){$('nums').checked=true;fig.classList.add('nums')}
+  const total=+$('spd').value,step=total*1000/S;
+  const mark=n=>{const el=$('c'+n);el.classList.add('on');count++;const g=pts[n].g;tally[g]++;
+    $('t'+g).textContent=tally[g];$('b'+g).style.height=(tally[g]/N*80)+'%';showCount()};
+  const hlg=g=>{const e=$('g'+g);e.classList.remove('flick');e.classList.add('hl','land')};
+  if(total===0){(r.hl||[]).forEach(hlg);r.o.forEach(mark);return}
+  let t0=0;
+  if(r.hl){ // choose groups one at a time: a short flicker through other groups, then land on the pick
+    const f=Math.min(1.3,Math.max(.6,total/5)),fl=Math.round(68*f),hold=Math.round(270*f);
+    r.hl.forEach(g=>{
+      const pool=range(0,G).filter(x=>!r.hl.includes(x)||x===g);
+      for(let i=0;i<5;i++){const x=i<4?pool[rnd(pool.length)]:g;
+        setTimeout(()=>{if(t!==token)return;document.querySelectorAll('.grp.flick').forEach(e=>e.classList.remove('flick'));
+          if(i<4)$('g'+x).classList.add('flick');else hlg(g)},t0+i*fl)}
+      t0+=4*fl+hold;
+    });
+    t0+=Math.round(180*f);
+  }
+  r.o.forEach((n,k)=>setTimeout(()=>{
+    if(t!==token)return;
+    $('c'+n).classList.add('pick');
+    setTimeout(()=>{if(t===token)mark(n)},320);
+  },t0+k*step));
+}
+const spdLabel=()=>{const v=+$('spd').value;$('spdv').textContent=v===0?'Instant':`${v} s`+(v===5?' (normal)':v===10?' (2× slower)':v===15?' (3× slower)':'')};
+$('spd').addEventListener('input',spdLabel);spdLabel();
+document.querySelectorAll('.methods button').forEach(b=>b.addEventListener('click',()=>run(b.dataset.m)));
+$('again').addEventListener('click',()=>run(cur||'srs'));
+$('clear').addEventListener('click',()=>{clear();cur=null;
+  document.querySelectorAll('.methods button').forEach(b=>b.setAttribute('aria-pressed','false'));
+  $('mt').textContent='Pick a method';$('mn').textContent='Nothing drawn yet.';$('mw').textContent=''});
+document.querySelectorAll('.sizes button').forEach(b=>b.addEventListener('click',()=>{
+  S=+b.dataset.s;document.querySelectorAll('.sizes button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  document.querySelectorAll('.sn').forEach(x=>x.textContent=S);
+  if(cur)run(cur);else showCount()}));
+$('nums').addEventListener('change',e=>fig.classList.toggle('nums',e.target.checked));
+}
+</script>
+<script src="/zhome.js"></script>
+</body>
+</html>

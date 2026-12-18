@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Binomial Distribution Lab</title>
+<meta name="claude:search" content="An interactive classroom demonstrator for the binomial distribution. Pick coins, a die, a custom spinner, a multiple-choice test, balls in a bag or basketball free throws, choose what counts as a success, and watch a probability tree diagram and its collapsed Pascal's-triangle lattice build up. Highlight P(X = r), P(X ≤ r) or P(X ≥ r), see the formula worked out, and run simulations that compare experimental and theoretical histograms.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js" onload="window.onKatex&&window.onKatex()"></script>
+<style>
+/* VOICE: clear, friendly classroom instrument; nothing decorative that doesn't teach.
+   IDEA: a graph-paper probability worksheet that redraws itself.
+   PICTURE: the tree diagram, large, with success branches in orange and failure in blue.
+   COLOUR and TYPE: white paper, deep ink-blue header field, orange = success, blue = failure; Lexend throughout.
+   LAYOUT: controls column left, tree right; distribution, formula and table below; stacks under 940px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1524);--ink:light-dark(#15223a,#e6ebf4);--mute:light-dark(#5a6579,#9aa6bb);--line:light-dark(#dbe0e8,#28344c);--panel:light-dark(#f3f5f9,#151f35);--grid:light-dark(#edf0f5,#162038);--s:light-dark(#dd5a0f,#ff8f52);--sbg:light-dark(#fff0e5,#3b2516);--f:light-dark(#2c68d6,#74a3ff);--fbg:light-dark(#e8f0ff,#18294a);--head:light-dark(#15223a,#0a101c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,48px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance;font-weight:700}h2{font-size:22px}h3{font-size:17px;font-weight:500}
+button,select{font:inherit;color:inherit;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--s);outline-offset:2px}
+.muted{color:var(--mute)}.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--head);color:#fff}header h1{font-size:clamp(28px,4vw,44px)}header p{margin:8px 0 0;max-width:62ch;color:#c4cde0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}.tab{min-height:44px;padding:8px 18px;border-radius:999px;border:1.5px solid #ffffff55;background:transparent;color:#fff}
+.tab[aria-pressed=true]{background:#fff;color:#15223a;border-color:#fff;font-weight:500}
+</style>
+<header class="band"><div class="wrap">
+  <h1>Binomial distribution lab</h1>
+  <p>Repeat the same experiment n times and count the successes, r. Build the tree, collapse it into Pascal's triangle, and see where the formula comes from.</p>
+  <div class="tabs" role="group" aria-label="Experiment">
+    <button class="tab" data-exp="coin" aria-pressed="true">Coins</button>
+    <button class="tab" data-exp="die" aria-pressed="false">Die</button>
+    <button class="tab" data-exp="spin" aria-pressed="false">Spinner</button>
+    <button class="tab" data-exp="mc" aria-pressed="false">Multiple-choice test</button>
+    <button class="tab" data-exp="bag" aria-pressed="false">Balls in a bag</button>
+    <button class="tab" data-exp="ft" aria-pressed="false">Free throws</button>
+  </div>
+</div></header>
+
+<style>
+.lab{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:940px){.lab{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border-radius:14px;padding:18px}.card+.card{margin-top:14px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.lbl{font-size:14px;color:var(--mute);margin:0 0 8px}
+.step{display:inline-flex;align-items:center;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
+.step button{width:44px;height:44px;border:0;background:none;font-size:20px}.step output{min-width:34px;text-align:center;font-weight:700;font-size:18px}
+input[type=range]{width:100%;accent-color:var(--s);height:44px}
+.coin{width:120px;display:block;margin:4px auto}.cface{fill:#f2b705;stroke:#b98a00;stroke-width:3}.cring{fill:none;stroke:#b98a00;stroke-width:2;stroke-dasharray:3 4}
+.coin text{font:700 44px Lexend,sans-serif;fill:#5a4000;text-anchor:middle}.coin g{transform-box:fill-box;transform-origin:center}.flip{animation:flip var(--d,.3s) ease-in-out}
+@keyframes flip{50%{transform:scaleX(.05)}}
+.faces{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.face{aspect-ratio:1;border-radius:10px;border:2px solid var(--line);background:var(--bg);padding:4px;min-height:44px}.face svg{width:100%;height:100%;display:block}
+.face circle{fill:var(--ink)}.face.on{background:var(--sbg);border-color:var(--s)}.face.on circle{fill:var(--s)}
+.face.rolled{box-shadow:0 0 0 3px var(--ink);animation:pop .3s}@keyframes pop{50%{transform:scale(1.15)}}
+.spinner{width:100%;max-width:240px;display:block;margin:6px auto}.sec{stroke:var(--bg);stroke-width:2;cursor:pointer;fill:var(--fbg)}.sec.on{fill:var(--s)}
+.sec:hover{opacity:.85}.spinner text{font:500 15px Lexend,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none;fill:var(--ink)}
+.spinner text.on{fill:#fff}#arrow{transform-box:fill-box;transform-origin:center;transition:transform var(--d,.4s) cubic-bezier(.2,.7,.2,1)}
+.quiz{background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:14px;margin-top:10px}.quiz p{margin:0 0 10px;font-weight:500}
+.bub{display:flex;gap:8px;flex-wrap:wrap}.bub span{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-weight:700;transition:all .2s}
+.bub span.c{border-color:var(--s);color:var(--s)}.bub span.g{background:var(--ink);color:var(--bg);border-color:var(--ink)}.bub span.g.c{background:var(--s);border-color:var(--s);color:#fff}
+.res{font-size:14px;margin:10px 0 0;min-height:22px;font-weight:500}
+.bagsvg{width:100%;max-width:220px;display:block;margin:4px auto}.bagbody{fill:light-dark(#d9c7a7,#5e4e36);stroke:light-dark(#a48a5e,#8a7552);stroke-width:3}
+.ball{stroke:#0003;stroke-width:1}.ball.sx{stroke:var(--s);stroke-width:3}#drawn{transition:opacity .2s}
+.bagrow{display:grid;grid-template-columns:minmax(0,1fr) auto 44px 40px;gap:6px;align-items:center;margin-top:8px}
+.bagrow select{height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:0 8px 0 30px;font-size:16px;appearance:none;background-repeat:no-repeat;background-position:10px center;background-size:14px 14px}
+.tg,.rm,.add{height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg)}.tg[aria-pressed=true]{background:var(--s);border-color:var(--s);color:#fff;font-weight:700}
+.rm{font-size:20px;color:var(--mute)}.add{width:100%;margin-top:8px}.bagrow .step button{width:40px}
+.court{width:100%;max-width:260px;display:block;margin:4px auto}.marks{display:flex;flex-wrap:wrap;gap:6px;min-height:34px;margin-top:10px;align-items:center}.marks span{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:700;color:#fff;animation:pop .25s}.marks .y{background:var(--s)}.marks .n{background:var(--f)}.marks b{margin-left:auto;font-size:15px}
+.pq{display:flex;gap:10px;margin-top:12px}.pq div{flex:1;border-radius:10px;padding:8px 10px;background:var(--bg)}.pq b{display:block;font-size:20px}
+.pq .ps b{color:var(--s)}.pq .qs b{color:var(--f)}.hint{font-size:14px;color:var(--mute);margin:10px 0 0}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.seg button{min-width:48px;height:44px;border:0;background:none;padding:0 12px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+.runs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.runs button,.reset{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg)}
+.go{min-height:48px;padding:0 26px;border-radius:12px;border:0;background:var(--s);color:#fff;font-weight:700;font-size:18px;display:inline-flex;align-items:center;gap:10px;box-shadow:0 3px 0 light-dark(#a8410a,#c4612c)}.go:active{transform:translateY(2px);box-shadow:none}.go svg{width:14px;height:16px}.tright{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.reset{width:100%;margin-top:6px}
+#simtxt{font-size:14px;margin:10px 0 0}
+.treehead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+#treebox{border:1.5px solid var(--line);border-radius:14px;overflow:auto;max-height:660px;background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px}
+#tree{display:block}#treenote{font-size:14px;color:var(--mute);margin:10px 0 0}
+.e{stroke-width:2;opacity:.55}.es{stroke:var(--s)}.ef{stroke:var(--f)}.e.hot{stroke-width:5;opacity:1}
+.el{font:500 13px Lexend,sans-serif;text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:4px}.ts{fill:var(--s)}.tf{fill:var(--f)}
+.nd{stroke-width:2;fill:var(--bg)}.nd.s{stroke:var(--s)}.nd.f{stroke:var(--f)}.nd.hot.s{fill:var(--s)}.nd.hot.f{fill:var(--f)}
+.nl{font:700 13px Lexend,sans-serif;text-anchor:middle;dominant-baseline:central;fill:var(--ink);pointer-events:none}.nl.hot{fill:#fff}
+.leaf{cursor:pointer}.leaf rect{fill:transparent;rx:6}.leaf.m rect{fill:var(--sbg)}.leaf.sel rect{stroke:var(--ink);stroke-width:2}
+.leaf text{font:13px Lexend,sans-serif;fill:var(--ink);dominant-baseline:central}.leaf .lo{font-weight:700;letter-spacing:.06em}.leaf.m .lo{fill:var(--s)}.leaf .lp{fill:var(--mute)}
+.ln{fill:var(--bg);stroke:var(--line);stroke-width:2}.ln.m{fill:var(--sbg);stroke:var(--s)}.ln.hot{stroke:var(--ink);stroke-width:3}
+.lt{font:13px Lexend,sans-serif;fill:var(--mute);dominant-baseline:central}.lt.m{fill:var(--s);font-weight:700}
+</style>
+<main class="band"><div class="wrap lab">
+  <aside>
+    <div class="card">
+      <h3 id="trialtitle">One trial</h3>
+      <div id="trial"></div>
+      <div class="pq"><div class="ps"><span class="lbl">P(success) = p</span><b id="pv">1/2</b></div><div class="qs"><span class="lbl">P(failure) = q</span><b id="qv">1/2</b></div></div>
+      <p class="hint" id="succ"></p>
+    </div>
+    <div class="card">
+      <p class="lbl" id="nlabel">Number of coins</p>
+      <div class="row"><input type="range" id="n" min="1" max="10" value="3" style="flex:1" aria-label="Number of trials n"><output id="nv" style="font-weight:700;font-size:22px;width:32px;text-align:right">3</output></div>
+    </div>
+    <div class="card">
+      <p class="lbl">Highlight the probability</p>
+      <div class="row">
+        <div class="seg" role="group" aria-label="Comparison"><button data-mode="eq" aria-pressed="true">X =</button><button data-mode="le" aria-pressed="false">X ≤</button><button data-mode="ge" aria-pressed="false">X ≥</button></div>
+        <div class="step"><button id="km" aria-label="Decrease r">−</button><output id="kv">2</output><button id="kp" aria-label="Increase r">+</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <p class="lbl">Simulate many experiments at once</p>
+      <div class="runs"><button data-run="10">×10</button><button data-run="100">×100</button><button data-run="1000">×1000</button></div>
+      <button class="reset" id="reset">Clear results</button>
+      <p id="simtxt" class="muted">No runs yet. Press Run above the tree to trace one experiment's path.</p>
+    </div>
+  </aside>
+  <section>
+    <div class="treehead"><h2 id="treetitle">Tree diagram</h2>
+      <div class="tright"><button class="go" data-run="1"><svg viewBox="0 0 14 16"><path d="M0 0L14 8L0 16Z" fill="currentColor"/></svg>Run</button><div class="seg" role="group" aria-label="Tree view"><button id="vfull" aria-pressed="true">Full tree</button><button id="vcol" aria-pressed="false">Collapsed</button></div></div></div>
+    <div id="treebox"><svg id="tree" role="img" aria-label="Probability tree diagram"></svg></div>
+    <p id="treenote"></p>
+  </section>
+</div></main>
+
+<style>
+.lower{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px}@media(max-width:940px){.lower{grid-template-columns:minmax(0,1fr)}}
+.lower{padding-top:0}.plot{height:240px;display:flex;align-items:flex-end;gap:5px;border-bottom:2px solid var(--ink);margin-top:34px}
+.col{flex:1;height:100%;position:relative;border:0;background:none;padding:0}
+.bar{position:absolute;left:8%;right:8%;bottom:0;height:var(--h);background:var(--fbg);border:1.5px solid var(--f);border-bottom:0;border-radius:5px 5px 0 0;transition:height .3s}
+.col.m .bar{background:var(--s);border-color:var(--s)}.val{position:absolute;left:-10px;right:-10px;bottom:calc(var(--h) + 4px);font-size:13px;text-align:center;color:var(--mute);white-space:nowrap}
+.ex{position:absolute;left:0;right:0;height:3px;background:var(--ink);border-radius:2px;transition:bottom .3s}
+.ks{display:flex;gap:5px}.ks span{flex:1;text-align:center;font-size:14px;padding-top:4px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-top:10px}.legend i{display:inline-block;width:14px;height:12px;margin-right:6px;vertical-align:-1px;border-radius:3px}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.stats div{background:var(--panel);border-radius:10px;padding:8px 14px}.stats b{display:block;font-size:20px}
+.tex{overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:17px}.expl{margin:6px 0 14px;max-width:62ch}
+@media(max-width:520px){.val{display:none}.col.m .val{display:block;font-weight:700;color:var(--s)}}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:14px}th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:500;color:var(--mute);font-size:14px}tr.m td{background:var(--sbg)}tr.m td:first-child{color:var(--s);font-weight:700}
+footer{font-size:14px;color:var(--mute)}
+</style>
+<section class="band lower"><div class="wrap lower" style="grid-column:1/-1;width:100%">
+  <div>
+    <h2 id="disttitle">Distribution of X</h2>
+    <div class="plot" id="bars"></div><div class="ks" id="ks"></div>
+    <div class="legend"><span><i style="background:var(--fbg);border:1.5px solid var(--f)"></i>Theoretical P(X = r)</span><span><i style="background:var(--s)"></i>Highlighted</span><span><i style="background:var(--ink);height:3px;vertical-align:3px"></i>Simulated relative frequency</span></div>
+    <div class="stats" id="stats"></div>
+  </div>
+  <div>
+    <h2>Working it out</h2>
+    <div class="tex" id="f1" style="margin-top:14px"></div>
+    <p class="expl" id="expl"></p>
+    <div class="tex" id="f2"></div>
+    <div class="scroll"><table id="tbl"></table></div>
+  </div>
+</div></section>
+<footer class="band" style="padding-top:0"><div class="wrap">X ~ B(n, p) counts the number of successes r in n independent trials that each succeed with the same probability p. Click a bar or table row to choose r; click an outcome in the full tree to trace its path.</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s),B=BigInt;
+const COL={red:'#e03131',blue:'#1c7ed6',green:'#2f9e44',yellow:'#f5c400',purple:'#7048e8',orange:'#f76707',black:'#25262b',white:'#f1f3f5'};
+const st={exp:'coin',n:3,die:new Set([6]),sec:5,spin:new Set([1,2]),mc:4,bag:[{c:'red',n:3,s:true},{c:'blue',n:5,s:false}],pct:70,view:'full',mode:'eq',k:2,leaf:null,counts:[],total:0,path:null,raws:null,reveal:0,rot:0,tok:0};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const gcd=(x,y)=>{while(y){[x,y]=[y,x%y]}return x||1n};
+const dec=x=>x===0?'0':x<0.0001?x.toExponential(2):x.toFixed(4);
+const isFt=()=>st.exp==='ft';
+const fs=(n,d)=>{if(isFt())return dec(Number(n)/Number(d));if(n===0n)return'0';const g=gcd(n,d);n/=g;d/=g;return d===1n?String(n):n+'/'+d};
+const tf=(n,d)=>{if(isFt())return dec(Number(n)/Number(d));if(n===0n)return'0';const g=gcd(n,d);n/=g;d/=g;return d===1n?String(n):`\\tfrac{${n}}{${d}}`};
+const C=(n,k)=>{if(k<0||k>n)return 0;let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return Math.round(r)};
+const bagTot=()=>st.bag.reduce((s,x)=>s+x.n,0),bagS=()=>st.bag.reduce((s,x)=>s+(x.s?x.n:0),0);
+const P=()=>({coin:{a:1,b:2},die:{a:st.die.size,b:6},spin:{a:st.spin.size,b:st.sec},mc:{a:1,b:st.mc},bag:{a:bagS(),b:bagTot()},ft:{a:st.pct,b:100}})[st.exp];
+const pq=()=>{const{a,b}=P();return isFt()?[String(a/100),String((100-a)/100)]:[fs(B(a),B(b)),fs(B(b-a),B(b))]};
+const pqT=()=>{const{a,b}=P();return isFt()?[String(a/100),String((100-a)/100)]:[tf(B(a),B(b)),tf(B(b-a),B(b))]};
+const lab=()=>st.exp==='coin'?['H','T']:st.exp==='mc'||st.exp==='ft'?['✓','✗']:['S','F'];
+const one=k=>{const{a,b}=P();return B(a)**B(k)*B(b-a)**B(st.n-k)};
+const num=k=>B(C(st.n,k))*one(k);
+const den=()=>B(P().b)**B(st.n);
+const R=(n,d)=>Number(n)/Number(d);
+const match=k=>st.mode==='eq'?k===st.k:st.mode==='le'?k<=st.k:k>=st.k;
+const W={coin:['coin','coins','Number of coins (n)','heads'],die:['roll','rolls','Number of rolls (n)','successes'],spin:['spin','spins','Number of spins (n)','successes'],mc:['question','questions','Number of questions (n)','correct answers'],bag:['draw','draws','Number of draws with replacement (n)','successes'],ft:['free throw','free throws','Number of free throws (n)','made shots']};
+const pip={1:[[50,50]],2:[[28,28],[72,72]],3:[[28,28],[50,50],[72,72]],4:[[28,28],[72,28],[28,72],[72,72]],5:[[28,28],[72,28],[50,50],[28,72],[72,72]],6:[[28,26],[72,26],[28,50],[72,50],[28,74],[72,74]]};
+const face=v=>`<svg viewBox="0 0 100 100">${pip[v].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9"/>`).join('')}</svg>`;
+const setList=s=>'{'+[...s].sort((x,y)=>x-y).join(', ')+'}';
+const LET='ABCDEF';
+const swatch=c=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'><circle cx='7' cy='7' r='6' fill='${COL[c]}' stroke='#0005'/></svg>`)}")`;
+
+function renderTrial(){
+  const t=$('#trial');let h='',s='';
+  if(st.exp==='coin'){
+    h=`<svg class="coin" viewBox="0 0 120 120"><g id="cg"><circle cx="60" cy="60" r="54" class="cface"/><circle cx="60" cy="60" r="45" class="cring"/><text x="60" y="76" id="cl">H</text></g></svg>`;
+    s='Success = heads. Each coin is one trial.';
+  }else if(st.exp==='die'){
+    h=`<p class="lbl" style="margin-top:8px">Tap the faces that count as a success</p><div class="faces">${[1,2,3,4,5,6].map(v=>`<button class="face ${st.die.has(v)?'on':''}" data-face="${v}" aria-pressed="${st.die.has(v)}" aria-label="Face ${v}">${face(v)}</button>`).join('')}</div>`;
+    s=st.die.size?`Success = rolling ${st.die.size===1?'a '+[...st.die][0]:'any of '+setList(st.die)}.`:'Pick at least one face as a success.';
+  }else if(st.exp==='spin'){
+    const k=st.sec,Rr=100,w=360/k;let g='';
+    for(let i=0;i<k;i++){const a0=(-90+i*w)*Math.PI/180,a1=(-90+(i+1)*w)*Math.PI/180,am=(a0+a1)/2,on=st.spin.has(i+1);
+      g+=`<path class="sec ${on?'on':''}" data-sec="${i+1}" d="M0 0L${(Rr*Math.cos(a0)).toFixed(2)} ${(Rr*Math.sin(a0)).toFixed(2)}A${Rr} ${Rr} 0 0 1 ${(Rr*Math.cos(a1)).toFixed(2)} ${(Rr*Math.sin(a1)).toFixed(2)}Z"><title>Sector ${i+1}</title></path><text class="${on?'on':''}" x="${(68*Math.cos(am)).toFixed(1)}" y="${(68*Math.sin(am)).toFixed(1)}">${i+1}</text>`}
+    h=`<div class="row" style="margin-top:8px;justify-content:space-between"><span class="lbl" style="margin:0">Sectors</span><div class="step"><button data-secd="-1" aria-label="Fewer sectors">−</button><output>${k}</output><button data-secd="1" aria-label="More sectors">+</button></div></div>
+    <svg class="spinner" viewBox="-110 -110 220 220">${g}<circle r="104" fill="none" stroke="var(--ink)" stroke-width="3"/><g id="arrow" style="transform:rotate(${st.rot}deg)"><circle r="105" fill="none"/><polygon points="0,-84 9,-6 -9,-6" fill="var(--ink)"/><circle r="12" fill="var(--ink)"/></g></svg>`;
+    s=st.spin.size?`Tap sectors to shade them. Success = landing on ${setList(st.spin)}.`:'Tap at least one sector to make it a success.';
+  }else if(st.exp==='mc'){
+    h=`<div class="row" style="margin-top:8px;justify-content:space-between"><span class="lbl" style="margin:0">Answer choices per question</span><div class="step"><button data-mcd="-1" aria-label="Fewer choices">−</button><output>${st.mc}</output><button data-mcd="1" aria-label="More choices">+</button></div></div>
+    <div class="marks" id="mcmarks" aria-live="polite"></div><div class="quiz"><p id="mcq">Question 1 of ${st.n}</p><div class="bub" id="bub">${LET.slice(0,st.mc).split('').map(l=>`<span>${l}</span>`).join('')}</div><p class="res" id="mcres">A student guesses every answer at random.</p></div>`;
+    s=`Each question has 1 correct answer out of ${st.mc}. Success (✓) = guessing correctly; ✗ = wrong.`;
+  }else if(st.exp==='bag'){
+    const T=bagTot(),cols=Math.max(3,Math.ceil(Math.sqrt(T*1.5))),rows=Math.max(1,Math.ceil(T/cols)),cw=84/cols,rh=Math.min(cw,80/rows),r=Math.min(cw,rh)*.44;
+    let balls='',i=0;for(const x of st.bag)for(let j=0;j<x.n;j++,i++){const c=i%cols,rw=Math.floor(i/cols);balls+=`<circle class="ball ${x.s?'sx':''}" cx="${(58+(c+.5)*cw+(rw%2?cw/4:0)).toFixed(1)}" cy="${(156-(rw+.5)*rh).toFixed(1)}" r="${r.toFixed(1)}" fill="${COL[x.c]}"/>`}
+    h=`<svg class="bagsvg" viewBox="0 0 200 180"><g id="drawn"></g><g transform="translate(0,12)"><path class="bagbody" d="M52 52 Q20 164 100 164 Q180 164 148 52 Z"/><path d="M60 52 Q100 40 140 52" fill="none" stroke="light-dark(#a48a5e,#8a7552)" stroke-width="5" stroke-linecap="round"/>${balls}</g></svg>
+    <p class="res" id="bagres" style="text-align:center;margin-top:0"></p>
+    ${st.bag.map((x,j)=>`<div class="bagrow"><select data-bagc="${j}" aria-label="Colour ${j+1}" style="background-image:${swatch(x.c)}">${Object.keys(COL).map(c=>`<option ${c===x.c?'selected':''} ${c!==x.c&&st.bag.some(y=>y.c===c)?'disabled':''}>${c}</option>`).join('')}</select><div class="step"><button data-bagn="${j}" data-d="-1" aria-label="Fewer ${x.c}">−</button><output>${x.n}</output><button data-bagn="${j}" data-d="1" aria-label="More ${x.c}">+</button></div><button class="tg" data-bags="${j}" aria-pressed="${x.s}" title="Counts as a success" aria-label="${x.c} counts as success">✓</button><button class="rm" data-bagx="${j}" aria-label="Remove ${x.c}" ${st.bag.length<2?'disabled':''}>×</button></div>`).join('')}
+    ${st.bag.length<8?'<button class="add" id="bagadd">+ Add a colour</button>':''}`;
+    const sc=st.bag.filter(x=>x.s).map(x=>x.c);
+    s=sc.length?`${T} balls. Success = drawing ${sc.join(' or ')} (ringed, ✓ on). The ball goes back in the bag after each draw, so p stays the same.`:'Tick ✓ on at least one colour to make it a success.';
+  }else{
+    h=`<svg class="court" viewBox="0 0 220 150"><rect x="180" y="16" width="7" height="64" fill="var(--ink)"/><rect x="164" y="30" width="16" height="22" fill="none" stroke="var(--ink)" stroke-width="2"/><path d="M146 64 L154 92 M162 64 L162 92 M178 64 L170 92 M150 78 L174 78" stroke="var(--mute)" stroke-width="1.5"/><ellipse cx="162" cy="64" rx="18" ry="4" fill="none" stroke="var(--s)" stroke-width="4"/><line x1="0" y1="140" x2="220" y2="140" stroke="var(--line)" stroke-width="3"/><g id="ftball"><circle cx="34" cy="120" r="11" fill="#e8742b" stroke="#7a3410" stroke-width="1.5"/><path d="M23 120h22M34 109v22" stroke="#7a3410" stroke-width="1.2"/></g></svg>
+    <p class="res" id="ftres" style="text-align:center;margin-top:0"></p>
+    <p class="lbl" style="margin-top:6px">Free-throw percentage</p><div class="row"><input type="range" id="pct" min="1" max="99" value="${st.pct}" style="flex:1" aria-label="Free-throw success rate"><output id="pctv" style="font-weight:700;font-size:20px;width:52px;text-align:right">${st.pct}%</output></div>`;
+    s='Success (✓) = making the shot; ✗ = a miss. Each shot is independent with the same success rate.';
+  }
+  t.innerHTML=h;$('#succ').textContent=s;
+}
+
+function clearRun(){const a=$('#drawn');if(a)a.innerHTML='';const m=$('#mcmarks');if(m)m.innerHTML='';const b=$('#ftball');if(b)b.removeAttribute('transform')}
+function showRaw(t,d,i){
+  document.documentElement.style.setProperty('--d',(d*.85/1000)+'s');
+  if(st.exp==='coin'){const g=$('#cg');g.classList.remove('flip');void g.getBoundingClientRect();g.classList.add('flip');setTimeout(()=>{const l=$('#cl');if(l)l.textContent=t.raw},d*.4)}
+  else if(st.exp==='die'){document.querySelectorAll('.face').forEach(f=>{f.classList.toggle('rolled',+f.dataset.face===t.raw)})}
+  else if(st.exp==='spin'){const w=360/st.sec,target=(t.raw-.5)*w+(Math.random()-.5)*w*.6;st.rot+=720+((target-st.rot)%360+360)%360;const ar=$('#arrow');if(ar)ar.style.transform=`rotate(${st.rot}deg)`}
+  else if(st.exp==='mc'){[...$('#bub').children].forEach((b,j)=>{b.className=(j===t.g?'g ':'')+(j===t.c?'c':'')});$('#mcres').textContent=t.s?`Guessed ${LET[t.g]}: correct ✓`:`Guessed ${LET[t.g]}, answer was ${LET[t.c]} ✗`;$('#mcq').textContent=`Question ${i+1} of ${st.n}`;const mk=$('#mcmarks');mk.querySelector('b')?.remove();mk.insertAdjacentHTML('beforeend',`<span class="${t.s?'y':'n'}">${t.s?'✓':'✗'}</span>`);const sc=mk.querySelectorAll('.y').length,dn=mk.querySelectorAll('span').length;mk.insertAdjacentHTML('beforeend',`<b>${sc}/${dn} correct</b>`)}
+  else if(st.exp==='bag'){const x=100+(i-(st.n-1)/2)*19;$('#drawn').insertAdjacentHTML('beforeend',`<circle class="ball ${t.s?'sx':''}" cx="${x}" cy="14" r="8.5" fill="${COL[t.raw]}"><animate attributeName="cy" from="70" to="14" dur="${Math.max(d,1)*0.6/1000}s"/></circle>`);const all=st.raws.slice(0,i+1),sc=all.filter(z=>z.s).length;$('#bagres').textContent=`Drew ${t.raw}: ${t.s?'success ✓':'failure ✗'} · ${sc} of ${i+1} so far`}
+  else{shoot(t.s,d);$('#ftres').textContent='';setTimeout(()=>{const r=$('#ftres');if(r){const all=st.raws.slice(0,i+1);r.textContent=`${t.s?'Made ✓':'Missed ✗'} · ${all.filter(z=>z.s).length} of ${i+1} made`}},d*.75)}
+}
+let raf=0;
+function shoot(made,d){
+  const b=$('#ftball');if(!b)return;cancelAnimationFrame(raf);
+  const legs=made?[[0,0,128,-60,75,.72],[128,-60,128,-28,0,.28]]:[[0,0,140,-62,75,.62],[140,-62,186,12,30,.38]];
+  const put=(x,y)=>b.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+  if(RM||d<50){const l=legs[1];put(l[2],l[3]);return}
+  const T=d*.9,t0=performance.now();
+  const frame=now=>{let u=Math.min(1,(now-t0)/T),acc=0;
+    for(const[x0,y0,x1,y1,hh,f]of legs){if(u<=acc+f||f===legs[1][5]&&acc>0){const v=Math.min(1,(u-acc)/f);put(x0+(x1-x0)*v,y0+(y1-y0)*v-hh*4*v*(1-v));break}acc+=f}
+    if(u<1)raf=requestAnimationFrame(frame)};
+  raf=requestAnimationFrame(frame);
+}
+
+function renderTree(){
+  const box=$('#treebox'),svg=$('#tree'),Wd=Math.max(320,box.clientWidth-2),n=st.n,[S,F]=lab(),[p,q]=pq();
+  const can=n<=6,full=st.view==='full'&&can;
+  $('#vfull').disabled=!can;$('#vfull').setAttribute('aria-pressed',full);$('#vcol').setAttribute('aria-pressed',!full);
+  $('#treetitle').textContent=full?`Tree diagram: ${2**n} outcomes`:'Collapsed tree (Pascal\'s triangle)';
+  $('#treenote').textContent=!can&&st.view==='full'?`A full tree for ${n} ${W[st.exp][1]} would have ${(2**n).toLocaleString()} outcomes, so it is shown collapsed: paths with the same number of successes meet at one node. Choose 6 or fewer for the full tree.`:full?'Orange branches are successes, blue are failures. Highlighted outcomes match the probability you chose. Click an outcome to trace its path.':'Up = success (p), down = failure (q). Each number counts the paths that reach that node, so the last column holds the binomial coefficients.';
+  let hl=null,r=0;
+  if(st.leaf!=null){hl=st.leaf;r=n}else if(st.path&&st.path.length===n){hl=st.path.reduce((j,s)=>j*2+(s?0:1),0);r=st.reveal}
+  let o='',H;
+  if(full){
+    const L=2**n,rh=[0,60,50,38,28,22,19][n],top=14,lw=Wd<560?(n<=4?132:84):200,x0=24,dx=(Wd-x0-lw-12)/n,nr=rh>=28?11:7;
+    H=L*rh+top*2;
+    const X=i=>x0+i*dx,Y=(i,j)=>top+(j+.5)*2**(n-i)*rh,on=(i,j)=>hl!=null&&i<=r&&(hl>>(n-i))===j;
+    let E='',N='',T='';
+    for(let i=0;i<n;i++)for(let j=0;j<2**i;j++)for(const c of[0,1]){
+      const cj=2*j+c,x1=X(i),y1=Y(i,j),x2=X(i+1),y2=Y(i+1,cj),hot=on(i+1,cj);
+      E+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="e ${c?'ef':'es'} ${hot?'hot':''}"/>`;
+      if(2**(i+1)<=16&&dx>60)T+=`<text class="el ${c?'tf':'ts'}" x="${x1+(x2-x1)*.45}" y="${y1+(y2-y1)*.45+(c?16:-8)}">${c?q:p}</text>`;
+      N+=`<circle class="nd ${c?'f':'s'} ${hot?'hot':''}" cx="${x2}" cy="${y2}" r="${nr}"/>`+(nr>=11?`<text class="nl ${hot?'hot':''}" x="${x2}" y="${y2}">${c?F:S}</text>`:'');
+    }
+    N+=`<circle cx="${x0}" cy="${Y(0,0)}" r="6" fill="var(--ink)"/>`;
+    let Lf='';const showP=Wd>=560||n<=4;
+    for(let j=0;j<L;j++){
+      let str='',k=0;for(let i=n-1;i>=0;i--){const f=(j>>i)&1;str+=f?F:S;if(!f)k++}
+      const m=match(k),y=Y(n,j),x=X(n)+nr+6;
+      Lf+=`<g class="leaf ${m?'m':''} ${st.leaf===j?'sel':''}" data-leaf="${j}"><rect x="${x-4}" y="${y-rh/2+1}" width="${Wd-x-4}" height="${rh-2}"/><text x="${x}" y="${y}"><tspan class="lo">${str}</tspan>${showP?`<tspan class="lp" dx="10">${fs(one(k),den())}</tspan>`:''}</text></g>`;
+    }
+    o=E+T+N+Lf;
+  }else{
+    const lw=Wd<560?78:150,x0=30,dx=(Wd-x0-lw-20)/n,dy=Math.min(66,Math.max(34,440/n));H=n*dy+70;const mid=H/2;
+    const X=i=>x0+i*dx,Y=(i,s)=>mid-(s-i/2)*dy;
+    let seq=null;if(hl!=null){seq=[0];for(let i=n-1;i>=0;i--)seq.push(seq[seq.length-1]+(((hl>>i)&1)?0:1))}
+    let E='',T='',N='';
+    for(let i=0;i<n;i++)for(let s=0;s<=i;s++)for(const c of[0,1]){
+      const s2=s+(c?0:1),hot=seq&&i+1<=r&&seq[i]===s&&seq[i+1]===s2;
+      E+=`<line x1="${X(i)}" y1="${Y(i,s)}" x2="${X(i+1)}" y2="${Y(i+1,s2)}" class="e ${c?'ef':'es'} ${hot?'hot':''}"/>`;
+      if((i===0||n<=3)&&dx>60)T+=`<text class="el ${c?'tf':'ts'}" x="${(X(i)+X(i+1))/2}" y="${(Y(i,s)+Y(i+1,s2))/2+(c?18:-9)}">${c?q:p}</text>`;
+    }
+    for(let i=0;i<=n;i++)for(let s=0;s<=i;s++){
+      const m=i===n&&match(s),hot=seq&&i<=r&&seq[i]===s;
+      N+=`<circle class="ln ${m?'m':''} ${hot?'hot':''}" cx="${X(i)}" cy="${Y(i,s)}" r="16"/><text class="nl" x="${X(i)}" y="${Y(i,s)}">${C(i,s)}</text>`;
+      if(i===n)N+=`<text class="lt ${m?'m':''}" x="${X(i)+24}" y="${Y(i,s)}">${Wd<560?'r='+s:`r = ${s}: ${C(n,s)} path${C(n,s)>1?'s':''}`}</text>`;
+    }
+    o=E+T+N;
+  }
+  svg.setAttribute('viewBox',`0 0 ${Wd} ${H}`);svg.setAttribute('width',Wd);svg.setAttribute('height',H);svg.innerHTML=o;
+}
+
+function renderDist(){
+  const n=st.n,D=den(),ps=[...Array(n+1)].map((_,k)=>R(num(k),D)),fr=k=>(st.counts[k]||0)/st.total;
+  const mx=Math.max(...ps,...(st.total?ps.map((_,k)=>fr(k)):[0]))||1;
+  $('#bars').innerHTML=ps.map((v,k)=>`<button class="col ${match(k)?'m':''}" data-k="${k}" style="--h:${(v/mx*100).toFixed(2)}%" aria-label="r = ${k}, probability ${v.toFixed(4)}"><span class="bar"></span><span class="val">${v.toFixed(3)}</span>${st.total?`<span class="ex" style="bottom:${(fr(k)/mx*100).toFixed(2)}%"></span>`:''}</button>`).join('');
+  $('#ks').innerHTML=ps.map((_,k)=>`<span>${k}</span>`).join('');
+  const{a,b}=P(),mu=n*a/b,sd=Math.sqrt(n*a/b*(1-a/b));
+  $('#disttitle').textContent=`Distribution of X = number of ${W[st.exp][3]} in ${n} ${n>1?W[st.exp][1]:W[st.exp][0]}`;
+  let sim='';if(st.total){let s=0;for(let k=0;k<=n;k++)s+=k*(st.counts[k]||0);sim=`<div><span class="lbl">Simulated mean</span><b>${(s/st.total).toFixed(3)}</b></div>`}
+  $('#stats').innerHTML=`<div><span class="lbl">X ~ B(n, p)</span><b>B(${n}, ${pq()[0]})</b></div><div><span class="lbl">Mean μ = np</span><b>${+mu.toFixed(3)}</b></div><div><span class="lbl">Std. dev. σ = √(npq)</span><b>${+sd.toFixed(3)}</b></div>${sim}`;
+}
+
+function tex(el,t){if(window.katex){try{katex.render(t,el,{throwOnError:false,displayMode:true});return}catch(e){}}el.textContent=t.replace(/\\tfrac\{(\d+)\}\{(\d+)\}/g,'$1/$2').replace(/\\binom\{(\w+)\}\{(\w+)\}/g,'C($1,$2)').replace(/\\left|\\right|\\,/g,'').replace(/\\cdot/g,'·').replace(/\\approx/g,'≈').replace(/\\le/g,'≤').replace(/\\ge/g,'≥').replace(/\\text\{([^}]*)\}/g,'$1').replace(/\^\{([^}]*)\}/g,'^$1').replace(/_\{([^}]*)\}/g,'_$1').replace(/\\sum/g,'Σ')}
+function renderFormula(){
+  const n=st.n,k=st.k,D=den(),[pT,qT]=pqT(),[S,F]=lab();
+  let tot=0n,cnt=0;for(let i=0;i<=n;i++)if(match(i)){tot+=num(i);cnt++}
+  const lhs=st.mode==='eq'?`P(X=${k})`:st.mode==='le'?`P(X\\le ${k})`:`P(X\\ge ${k})`;
+  const body=st.mode==='eq'?`\\binom{${n}}{${k}}\\left(${pT}\\right)^{${k}}\\left(${qT}\\right)^{${n-k}}`:`\\sum_{r=${st.mode==='le'?0:k}}^{${st.mode==='le'?k:n}}\\binom{${n}}{r}\\left(${pT}\\right)^{r}\\left(${qT}\\right)^{${n}-r}`;
+  const val=R(tot,D);
+  tex($('#f1'),`${lhs}=${body}=${isFt()?'':tf(tot,D)+'\\approx '}${dec(val)}`);
+  const w=W[st.exp][3],c=C(n,k);
+  $('#expl').textContent=st.mode==='eq'?`There ${c===1?'is':'are'} ${c} path${c===1?'':'s'} through the tree with exactly r = ${k} ${w}. Each one has probability p^${k} × q^${n-k} = ${fs(one(k),D)}, so P(X = ${k}) = ${c} × ${fs(one(k),D)} = ${fs(tot,D)}.`
+    :`Add the ${cnt} highlighted values: P(X = ${st.mode==='le'?0:k}) + … + P(X = ${st.mode==='le'?k:n}). Together they cover ${[...Array(n+1)].reduce((s,_,i)=>s+(match(i)?C(n,i):0),0)} of the ${(2**n).toLocaleString()} paths.`;
+  let seq=null;
+  if(st.leaf!=null){seq=[];for(let i=n-1;i>=0;i--)seq.push(!((st.leaf>>i)&1))}else if(st.path&&st.reveal===n)seq=st.path;
+  const f2=$('#f2');
+  if(seq){const ks=seq.filter(Boolean).length;tex(f2,`P(\\text{${seq.map(s=>s?S:F).join('')}})=${seq.map(s=>s?pT:qT).join('\\cdot ')}=${tf(one(ks),D)}`)}
+  else f2.textContent='';
+}
+window.onKatex=renderFormula;
+
+function renderTable(){
+  const n=st.n,D=den();let h=`<thead><tr><th>r</th><th>Paths C(n,r)</th><th>P(X = r)</th>${isFt()?'':'<th>Decimal</th>'}<th>Simulated</th></tr></thead><tbody>`;
+  for(let k=0;k<=n;k++)h+=`<tr class="${match(k)?'m':''}" data-k="${k}" style="cursor:pointer"><td>${k}</td><td>${C(n,k)}</td><td>${fs(num(k),D)}</td>${isFt()?'':`<td>${dec(R(num(k),D))}</td>`}<td>${st.total?((st.counts[k]||0)/st.total).toFixed(4):'—'}</td></tr>`;
+  $('#tbl').innerHTML=h+'</tbody>';
+}
+
+function update(full){
+  st.k=Math.min(st.k,st.n);$('#kv').textContent=st.k;$('#nv').textContent=st.n;$('#n').value=st.n;$('#nlabel').textContent=W[st.exp][2];
+  $('#trialtitle').textContent=`One trial: ${W[st.exp][0]}`;
+  document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.mode===st.mode));
+  if(full)renderTrial();
+  const[p,q]=pq();$('#pv').textContent=isFt()?`${p} (${st.pct}%)`:p;$('#qv').textContent=q;
+  if(st.exp==='mc'){const qn=$('.quiz p');if(qn)qn.textContent=`Question 1 of ${st.n}`}
+  renderTree();renderDist();renderFormula();renderTable();simText();
+}
+function simText(){
+  const el=$('#simtxt');if(!st.total&&!st.path){el.textContent='No runs yet. Press Run above the tree to trace one experiment\'s path.';return}
+  let t='';
+  if(st.path&&st.raws){const done=st.raws.slice(0,st.reveal);t=`Last run: ${done.map(r=>r.raw).join(' ')}${st.reveal===st.n?` → r = ${st.path.filter(Boolean).length} ${W[st.exp][3]}.`:'…'} `}
+  el.textContent=t+(st.total?`${st.total.toLocaleString()} experiment${st.total>1?'s':''} recorded.`:'');
+}
+function resetSim(){st.tok++;st.counts=[];st.total=0;st.path=null;st.raws=null;st.leaf=null;st.reveal=0}
+
+function trial(){
+  const rnd=m=>Math.floor(Math.random()*m);
+  if(st.exp==='coin'){const h=Math.random()<.5;return{s:h,raw:h?'H':'T'}}
+  if(st.exp==='die'){const v=1+rnd(6);return{s:st.die.has(v),raw:v}}
+  if(st.exp==='spin'){const v=1+rnd(st.sec);return{s:st.spin.has(v),raw:v}}
+  if(st.exp==='mc'){const c=rnd(st.mc),g=rnd(st.mc),s=c===g;return{s,g,c,raw:LET[g]+(s?'✓':'✗')}}
+  if(st.exp==='bag'){let v=rnd(bagTot());for(const x of st.bag){if(v<x.n)return{s:x.s,raw:x.c};v-=x.n}}
+  const s=Math.random()*100<st.pct;return{s,raw:s?'✓':'✗'};
+}
+const experiment=()=>Array.from({length:st.n},trial);
+function record(t){const k=t.filter(x=>x.s).length;st.counts[k]=(st.counts[k]||0)+1;st.total++}
+function run(m){
+  const tok=++st.tok;st.leaf=null;
+  if(m===1){
+    const t=experiment(),d=RM?0:Math.max(st.exp==='ft'?700:300,1600/st.n);st.raws=t;st.path=t.map(x=>x.s);st.reveal=0;clearRun();
+    const step=i=>{if(tok!==st.tok)return;showRaw(t[i],d||1,i);st.reveal=i+1;renderTree();simText();
+      if(i+1<st.n)setTimeout(()=>step(i+1),d);else{record(t);renderDist();renderFormula();renderTable();simText()}};
+    renderTree();step(0);
+  }else{
+    let t;for(let i=0;i<m;i++){t=experiment();record(t)}
+    st.raws=t;st.path=t.map(x=>x.s);st.reveal=st.n;clearRun();if(st.exp==='mc'||st.exp==='bag')t.forEach((x,i)=>showRaw(x,1,i));else showRaw(t[t.length-1],RM?1:700,st.n-1);update(false);
+  }
+}
+
+document.querySelectorAll('[data-exp]').forEach(btn=>btn.addEventListener('click',()=>{
+  st.exp=btn.dataset.exp;document.querySelectorAll('[data-exp]').forEach(x=>x.setAttribute('aria-pressed',x===btn));
+  resetSim();update(true)}));
+$('#trial').addEventListener('click',e=>{
+  const g=s=>e.target.closest(s);let x;
+  if(x=g('[data-face]')){const v=+x.dataset.face;st.die.has(v)?st.die.delete(v):st.die.add(v)}
+  else if(x=g('[data-sec]')){const v=+x.dataset.sec;st.spin.has(v)?st.spin.delete(v):st.spin.add(v)}
+  else if(x=g('[data-secd]')){st.sec=Math.max(2,Math.min(12,st.sec+ +x.dataset.secd));st.spin=new Set([...st.spin].filter(v=>v<=st.sec));if(!st.spin.size)st.spin.add(1)}
+  else if(x=g('[data-mcd]')){st.mc=Math.max(2,Math.min(6,st.mc+ +x.dataset.mcd))}
+  else if(x=g('[data-bagn]')){const b=st.bag[+x.dataset.bagn],nv=Math.max(0,Math.min(20,b.n+ +x.dataset.d));if(bagTot()-b.n+nv<1||bagTot()-b.n+nv>40)return;b.n=nv}
+  else if(x=g('[data-bags]')){const b=st.bag[+x.dataset.bags];b.s=!b.s}
+  else if(x=g('[data-bagx]')){if(st.bag.length<2)return;st.bag.splice(+x.dataset.bagx,1);if(bagTot()<1)st.bag[0].n=1}
+  else if(g('#bagadd')){const c=Object.keys(COL).find(c=>!st.bag.some(y=>y.c===c));if(!c||bagTot()+2>40)return;st.bag.push({c,n:2,s:false})}
+  else return;
+  resetSim();update(true)});
+$('#trial').addEventListener('change',e=>{const s=e.target.closest('[data-bagc]');if(!s)return;st.bag[+s.dataset.bagc].c=s.value;resetSim();update(true)});
+$('#trial').addEventListener('input',e=>{if(e.target.id!=='pct')return;st.pct=+e.target.value;$('#pctv').textContent=st.pct+'%';resetSim();update(false)});
+$('#n').addEventListener('input',e=>{st.n=+e.target.value;resetSim();update(false)});
+document.querySelectorAll('[data-mode]').forEach(x=>x.addEventListener('click',()=>{st.mode=x.dataset.mode;update(false)}));
+$('#km').addEventListener('click',()=>{st.k=Math.max(0,st.k-1);update(false)});
+$('#kp').addEventListener('click',()=>{st.k=Math.min(st.n,st.k+1);update(false)});
+$('#vfull').addEventListener('click',()=>{st.view='full';renderTree()});
+$('#vcol').addEventListener('click',()=>{st.view='col';renderTree()});
+document.querySelectorAll('[data-run]').forEach(x=>x.addEventListener('click',()=>run(+x.dataset.run)));
+$('#reset').addEventListener('click',()=>{resetSim();update(false)});
+$('#tree').addEventListener('click',e=>{const g=e.target.closest('[data-leaf]');if(!g)return;const j=+g.dataset.leaf;st.tok++;st.path=null;st.raws=null;st.leaf=st.leaf===j?null:j;renderTree();renderFormula();simText()});
+const pickK=e=>{const c=e.target.closest('[data-k]');if(!c)return;st.k=+c.dataset.k;update(false)};
+$('#bars').addEventListener('click',pickK);$('#tbl').addEventListener('click',pickK);
+let lastW=0;const ro=new ResizeObserver(()=>{const w=$('#treebox').clientWidth;if(Math.abs(w-lastW)>2){lastW=w;renderTree()}});ro.observe($('#treebox'));
+update(true);
+}
+</script>
+<script src="/zhome.js"></script>
+</body>
+</html>

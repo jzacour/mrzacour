@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transformations lab</title>
+<meta name="claude:search" content="A Grade 9 graphing activity about transformations. Students type equations to see what +c, f(x + c), stretches and reflections do to y = x, y = x² and y = sin x. Then they match a dotted target line by trying equations, and finish with a scored game where they write the line's equation without experimenting first. It works like a simplified Desmos lesson with built-in practice.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&family=Red+Hat+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1428);--panel:light-dark(#f5f6f9,#111b33);--ink:light-dark(#141a2b,#e8ecf5);--mut:light-dark(#566075,#9eabc4);--line:light-dark(#d5dae4,#29355a);--band:#0b1f4b;--acc:light-dark(#e0115f,#ff4f8f);--blue:light-dark(#1f5fd6,#5b9bff);--org:light-dark(#d06f00,#ffa53a);--ok:light-dark(#127a3e,#4ad28a);--bad:light-dark(#c0262d,#ff6b70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;margin:18px 0 8px;line-height:1.15}
+h2{font-size:21px}h3{font-size:15px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--band);color:#fff;display:flex;align-items:center;gap:10px 18px;padding:8px 16px;flex-wrap:wrap}
+header h1{font:700 22px/1.1 "Red Hat Display",system-ui,sans-serif;margin:0 auto 0 0}
+header h1 span{color:#8fd3ff}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:8px 16px;min-height:42px;font-weight:600}
+.tabs button[aria-pressed=true]{background:#fff;color:var(--band);border-color:#fff}
+</style>
+<header>
+  <h1>Transformations <span>lab</span></h1>
+  <nav class="tabs" id="tabs" aria-label="Part">
+    <button data-v="explore">1 · Explore</button>
+    <button data-v="match">2 · Match the line</button>
+    <button data-v="game">3 · Line game</button>
+  </nav>
+</header>
+
+<style>
+main{flex:1;display:grid;grid-template-columns:minmax(310px,410px) minmax(0,1fr);min-height:0}
+aside{overflow:auto;border-right:1px solid var(--line);padding:6px 18px 32px;background:var(--panel)}
+.gwrap{position:relative;min-height:0;background:var(--bg)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.zoom{position:absolute;top:12px;right:12px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:20px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.legend{position:absolute;top:12px;left:12px;background:color-mix(in srgb,var(--bg) 88%,transparent);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:14px;display:grid;gap:2px;pointer-events:none}
+.legend:empty{display:none}
+.legend i{display:inline-block;width:28px;height:0;border-top:3px solid;vertical-align:middle;margin-right:8px}
+.legend i.d{border-top-style:dashed}.legend i.o{border-top-style:dotted;border-top-width:4px}
+.readout{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--mut);background:color-mix(in srgb,var(--bg) 85%,transparent);padding:2px 8px;border-radius:6px;pointer-events:none}
+@media(max-width:820px){body{height:auto;overflow:auto}main{grid-template-columns:minmax(0,1fr)}.gwrap{order:-1;height:52vh;position:sticky;top:0;z-index:2;border-bottom:1px solid var(--line)}aside{border-right:0}}
+.mut{color:var(--mut);font-size:14.5px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px;margin:14px 0}
+.kicker{font-size:13px;color:var(--mut);font-weight:600}
+.big{font:700 28px/1.25 "Red Hat Display",system-ui,sans-serif;color:var(--blue);margin:4px 0 2px}
+.ansrow{display:flex;align-items:center;gap:8px;margin:12px 0 6px}
+.ansrow span{font:600 22px "Red Hat Display",sans-serif;white-space:nowrap}
+.txt{border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;font-size:18px;width:100%}
+.txt:focus{border-color:var(--blue)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 16px;min-height:44px;font-weight:600}
+.btn.pri{background:var(--band);color:#fff;border-color:var(--band)}
+.btn:disabled{opacity:.45;cursor:default}
+.fb{margin-top:8px;font-size:16px;min-height:1.5em}
+.ok{color:var(--ok);font-weight:700}.no{color:var(--bad);font-weight:700}
+.tip{font-size:13.5px;color:var(--mut)}
+code{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:14px}
+.fr{display:inline-flex;align-items:baseline;font-size:.92em}.fr sup,.fr sub{font-size:.68em}.fr span{font-size:.9em;margin:0 1px}
+.steps{list-style:none;padding:0;margin:8px 0;display:grid;gap:4px}
+.steps button{width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 12px;min-height:44px;display:flex;gap:10px;align-items:center}
+.steps button[aria-current=true]{border-color:var(--band);box-shadow:inset 0 0 0 1px var(--band);font-weight:700}
+.steps b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--panel);border:1px solid var(--line);font-size:13px;flex:none}
+.steps .dn b{background:var(--ok);color:#fff;border-color:var(--ok)}
+.items{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.items span{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:14.5px}
+.items .dn{background:color-mix(in srgb,var(--ok) 14%,var(--bg));border-color:var(--ok)}
+.items .cur{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);font-weight:700}
+.record{border:2px solid var(--org);background:color-mix(in srgb,var(--org) 9%,var(--bg))}
+.record h2{margin-top:0;color:var(--org)}
+.record p{font-size:17px;margin:6px 0}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0 2px}
+.bar i{display:block;height:100%;background:var(--ok)}
+.score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:14px 0 4px}
+.score div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 4px;text-align:center}
+.score b{display:block;font:700 28px/1.1 "Red Hat Display",sans-serif}
+.score span{font-size:12.5px;color:var(--mut)}
+.dots{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
+.dots i{width:22px;height:22px;border-radius:50%;border:2px solid var(--line)}
+.dots .y{background:var(--ok);border-color:var(--ok)}.dots .n{background:var(--bad);border-color:var(--bad)}.dots .c{border-color:var(--band)}
+.final{font:700 40px/1.1 "Red Hat Display",sans-serif;margin:4px 0}
+</style>
+<main>
+<aside>
+
+<section id="p-explore" hidden>
+  <h2>Explore: what do the numbers do?</h2>
+  <p class="mut">Start each new function by graphing the parent function. Then type each equation exactly as shown and press Enter. Watch how the graph changes. Your earlier graphs stay on screen so you can compare them.</p>
+  <div class="card" id="ex-card"></div>
+  <p class="tip">Typing tips: <code>x^2</code> for x², <code>sin(x)</code> for sin x, and brackets like <code>(x+1)^2</code>. Drag the graph to move it, or scroll to zoom.</p>
+  <h3>Steps</h3>
+  <ol class="steps" id="ex-steps"></ol>
+  <button class="btn" id="ex-restart">Start over</button>
+</section>
+
+<section id="p-match" hidden>
+  <h2>Match the line</h2>
+  <p class="mut">The grey line is <b>y = x</b>. Type an equation and your line appears as you go. Change it until it sits right on top of the <span style="color:var(--org);font-weight:700">dotted orange line</span>. You can try as many times as you like.</p>
+  <div class="card" id="mt-card"></div>
+  <p class="tip">Use the form <code>y = mx + b</code>, for example <code>2x+1</code>, <code>-x-3</code> or <code>1/2x+4</code>.</p>
+  <h3>Progress</h3>
+  <div id="mt-prog"></div>
+</section>
+
+<section id="p-game" hidden>
+  <h2>Line game</h2>
+  <p class="mut">No experimenting this time. Study the <span style="color:var(--org);font-weight:700">dotted line</span>, compare it with <b>y = x</b>, and write its equation. You get one try per line.</p>
+  <div class="score">
+    <div><b id="gm-s">0</b><span>score</span></div>
+    <div><b id="gm-st">0</b><span>in a row</span></div>
+    <div><b id="gm-b">0</b><span>best game</span></div>
+  </div>
+  <div class="dots" id="gm-dots"></div>
+  <div class="card" id="gm-card"></div>
+</section>
+
+</aside>
+<div class="gwrap">
+  <canvas id="cv" aria-label="Graph"></canvas>
+  <div class="legend" id="legend"></div>
+  <div class="zoom">
+    <button id="z-in" aria-label="Zoom in">+</button>
+    <button id="z-out" aria-label="Zoom out">−</button>
+    <button id="z-home" aria-label="Reset view" style="font-size:16px">⌂</button>
+  </div>
+  <div class="readout" id="readout"></div>
+</div>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+
+/* ---------- parser ---------- */
+const NAMES=['sqrt','sin','cos','tan','abs','pi','x'];
+const FNS={sqrt:Math.sqrt,sin:Math.sin,cos:Math.cos,tan:Math.tan,abs:Math.abs};
+function norm(s){return s.replace(/[−–—]/g,'-').replace(/[×·∙]/g,'*').replace(/÷/g,'/').replace(/²/g,'^2').replace(/π/g,'pi').replace(/\s+/g,'').toLowerCase().replace(/^(y|f\(x\))=/,'')}
+function lex(s){const t=[];let i=0;
+  while(i<s.length){const ch=s[i];
+    if(/[0-9.]/.test(ch)){let j=i;while(j<s.length&&/[0-9.]/.test(s[j]))j++;const v=Number(s.slice(i,j));if(isNaN(v))throw Error('Check the number "'+s.slice(i,j)+'"');t.push({k:'n',v});i=j;continue}
+    if(/[a-z]/.test(ch)){let j=i;while(j<s.length&&/[a-z]/.test(s[j]))j++;let w=s.slice(i,j);i=j;
+      while(w){const n=NAMES.find(n=>w.startsWith(n));if(!n)throw Error('I don’t know "'+w+'". Use x as your variable.');t.push(FNS[n]?{k:'f',v:n}:{k:'id',v:n});w=w.slice(n.length)}continue}
+    if('+-*/^()[]|'.includes(ch)){t.push({k:ch});i++;continue}
+    if(ch==='=')throw Error('Only type one equals sign, after y.');
+    throw Error('I can’t use "'+ch+'".')}
+  return t}
+function compile(src){
+  const s=norm(src);if(!s)throw Error('Type an equation first.');
+  const T=lex(s);let p=0,abs=0;const close={'(':')','[':']'};
+  const peek=()=>T[p];
+  const take=k=>{const t=T[p];if(!t||t.k!==k)throw Error('A "'+k+'" is missing.');p++};
+  const starts=t=>t&&(t.k==='n'||t.k==='id'||t.k==='f'||t.k in close||(t.k==='|'&&abs===0));
+  function expr(){let l=term();for(;;){const t=peek();if(t&&(t.k==='+'||t.k==='-')){p++;const r=term(),a=l;l=t.k==='+'?x=>a(x)+r(x):x=>a(x)-r(x)}else return l}}
+  function term(){let l=unary();for(;;){const t=peek();
+    if(t&&(t.k==='*'||t.k==='/')){p++;const r=unary(),a=l;l=t.k==='*'?x=>a(x)*r(x):x=>a(x)/r(x)}
+    else if(starts(t)){const r=power(),a=l;l=x=>a(x)*r(x)}else return l}}
+  function unary(){const t=peek();if(t&&t.k==='-'){p++;const r=unary();return x=>-r(x)}if(t&&t.k==='+'){p++;return unary()}return power()}
+  function power(){const b=primary();if(peek()&&peek().k==='^'){p++;const e=unary();return x=>Math.pow(b(x),e(x))}return b}
+  function primary(){const t=T[p++];if(!t)throw Error('The equation isn’t finished.');
+    if(t.k==='n'){const v=t.v;return()=>v}
+    if(t.k==='id'){if(t.v==='x')return x=>x;return()=>Math.PI}
+    if(t.k==='f'){const fn=FNS[t.v];const n=peek();if(!n)throw Error(t.v+' needs brackets, like '+t.v+'(x).');const a=(n.k in close)?primary():power();return x=>fn(a(x))}
+    if(t.k in close){const sv=abs;abs=0;const e=expr();abs=sv;take(close[t.k]);return e}
+    if(t.k==='|'){abs++;const e=expr();take('|');abs--;return x=>Math.abs(e(x))}
+    throw Error('Something is out of place near "'+t.k+'".')}
+  const f=expr();if(p<T.length)throw Error('Something is out of place near the end.');
+  f(1.2345);return f}
+
+/* ---------- numbers ---------- */
+function frac(v,mq=12){if(!isFinite(v))return null;for(let q=1;q<=mq;q++){const n=Math.round(v*q);if(Math.abs(n/q-v)<1e-9)return[n,q]}return null}
+const plain=v=>Math.abs(v)<1e-12?'0':String(+v.toFixed(3));
+const fr=(a,b)=>`<span class="fr"><sup>${a}</sup><span>⁄</span><sub>${b}</sub></span>`;
+function numH(v){const f=frac(v);if(f&&f[1]>1)return(f[0]<0?'−':'')+fr(Math.abs(f[0]),f[1]);return plain(v).replace('-','−')}
+function numT(v){const f=frac(v);if(f&&f[1]>1)return f[0]+'/'+f[1];return plain(v)}
+function same(f,g){let n=0,bad=0;for(let i=0;i<300;i++){const x=-12+24*(i+.37)/300;const t=ev(f,x),s=ev(g,x);
+  if(isNaN(t)&&isNaN(s))continue;if(isNaN(t)!==isNaN(s)){bad++;continue}n++;if(Math.abs(t-s)>1e-6*Math.max(1,Math.abs(t)))bad++}return n>20&&bad<=1}
+function ev(f,x){let y;try{y=f(x)}catch(e){y=NaN}return Number.isFinite(y)?y:NaN}
+
+/* ---------- graph ---------- */
+const cv=$('#cv'),ctx=cv.getContext('2d');
+const V={cx:0,cy:0,s:.05,W:0,H:0,moved:false};
+let layersFn=()=>[],hover=null;
+const X=x=>(x-V.cx)/V.s+V.W/2,Y=y=>V.H/2-(y-V.cy)/V.s,IX=px=>V.cx+(px-V.W/2)*V.s,IY=py=>V.cy-(py-V.H/2)*V.s;
+function home(){if(!V.W)return;V.s=Math.max(22/V.W,22/V.H);V.cx=0;V.cy=0;V.moved=false;draw()}
+function resize(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;V.W=r.width;V.H=r.height;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);ctx.setTransform(d,0,0,d,0,0);if(!V.moved)home();else draw()}
+const ro=new ResizeObserver(resize);ro.observe(cv);
+function dark(){const t=document.documentElement.dataset.theme;return t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)}
+function pal(){return dark()
+  ?{bg:'#0c1428',grid:'#3d4a6a',axis:'#eef1f7',text:'#cfd6e6',halo:'#0c1428',parent:'#9aa3b8',blue:'#5b9bff',org:'#ffa53a',mag:'#ff4f8f',ok:'#4ad28a',old:['#3fc7b2','#c58cff','#ffd166','#7fb2ff']}
+  :{bg:'#ffffff',grid:'#adb6c6',axis:'#161c2c',text:'#283044',halo:'#ffffff',parent:'#6f7789',blue:'#1f5fd6',org:'#d06f00',mag:'#e0115f',ok:'#127a3e',old:['#0f9488','#8a3ffc','#b7791f','#4a7bd0']}}
+new MutationObserver(()=>draw()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw());
+function nice(t){const e=10**Math.floor(Math.log10(t)),m=t/e;return(m<=1?1:m<=2?2:m<=5?5:10)*e}
+function lab(v,st){if(Math.abs(v)<st*1e-6)return'0';const d=Math.max(0,-Math.floor(Math.log10(st)+1e-9));return v.toFixed(Math.min(d,8)).replace('-','−')}
+function halo(t,x,y,col,C){ctx.lineWidth=4;ctx.strokeStyle=C.halo;ctx.strokeText(t,x,y);ctx.fillStyle=col;ctx.fillText(t,x,y)}
+function plot(f,col,w,dash){
+  ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash||[]);ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();
+  const lim=V.H*4,cl=py=>Math.max(-lim,Math.min(V.H+lim,py));let pen=false,yp=ev(f,IX(-1));
+  for(let px=0;px<=V.W+1;px++){const x=IX(px),y=ev(f,x);
+    if(isNaN(y)){pen=false}
+    else{const py=Y(y);
+      if(pen&&!isNaN(yp)){const p0=Y(yp);if(Math.abs(py-p0)>V.H*.5){const ym=ev(f,x-V.s/2),pm=Y(ym);if(isNaN(ym)||pm<Math.min(p0,py)-1||pm>Math.max(p0,py)+1)pen=false}}
+      if(pen)ctx.lineTo(px,cl(py));else{ctx.moveTo(px,cl(py));pen=true}}
+    yp=y}
+  ctx.stroke();ctx.setLineDash([])}
+let placed=[];
+function curveLabel(f,t,col,C){
+  ctx.font='700 14px "Red Hat Text",system-ui,sans-serif';const w=ctx.measureText(t).width;
+  for(let px=V.W-70;px>V.W*.2;px-=6){const y=ev(f,IX(px));if(isNaN(y))continue;const py=Y(y);
+    if(py>40&&py<V.H-14){const r={x0:px-4-w-3,x1:px-1,y0:py-24,y1:py-4};
+      if(placed.some(q=>r.x0<q.x1&&r.x1>q.x0&&r.y0<q.y1&&r.y1>q.y0))continue;
+      placed.push(r);ctx.textAlign='right';ctx.textBaseline='bottom';halo(t,px-4,py-6,col,C);return}}
+}
+function boxLabel(f,t,col,C){
+  ctx.font='700 17px "Red Hat Text",system-ui,sans-serif';const w=ctx.measureText(t).width+28,h=38;
+  const tryAt=px=>{const y=ev(f,IX(px));if(isNaN(y))return false;const py=Y(y);if(py<70||py>V.H-20)return false;
+    for(const dy of[-62,40]){const bx=Math.max(8,Math.min(V.W-w-60,px-w/2)),by=py+dy;
+      if(by<8||by+h>V.H-8)continue;if(bx<270&&by<150)continue;
+      const r={x0:bx,x1:bx+w,y0:by,y1:by+h};if(placed.some(q=>r.x0<q.x1&&r.x1>q.x0&&r.y0<q.y1&&r.y1>q.y0))continue;
+      placed.push(r);
+      ctx.strokeStyle=dark()?'#eef1f7':'#0b1f4b';ctx.lineWidth=2.5;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(Math.max(bx+10,Math.min(bx+w-10,px)),dy<0?by+h:by);ctx.stroke();
+      ctx.beginPath();ctx.arc(px,py,6,0,7);ctx.fillStyle=dark()?'#eef1f7':'#0b1f4b';ctx.fill();
+      const dk=dark();ctx.beginPath();ctx.roundRect(bx,by,w,h,8);ctx.fillStyle=dk?'#eef1f7':'#0b1f4b';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=C.halo;ctx.stroke();
+      ctx.fillStyle=dk?'#0b1f4b':'#ffffff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(t,bx+14,by+h/2+1);return true}
+    return false};
+  for(let k=0;k<80;k++){const px=V.W*.32+(k%2?-1:1)*Math.ceil(k/2)*8;if(px>20&&px<V.W-20&&tryAt(px))return}
+}
+let items=[];
+function draw(){
+  if(!V.W)return;const C=pal();
+  ctx.fillStyle=C.bg;ctx.fillRect(0,0,V.W,V.H);
+  const x0=IX(0),x1=IX(V.W),y0=IY(V.H),y1=IY(0),st=nice(V.s*42);
+  ctx.lineWidth=1.25;ctx.strokeStyle=C.grid;ctx.beginPath();
+  for(let i=Math.ceil(x0/st);i<=Math.floor(x1/st);i++){const px=Math.round(X(i*st))+.5;ctx.moveTo(px,0);ctx.lineTo(px,V.H)}
+  for(let i=Math.ceil(y0/st);i<=Math.floor(y1/st);i++){const py=Math.round(Y(i*st))+.5;ctx.moveTo(0,py);ctx.lineTo(V.W,py)}
+  ctx.stroke();
+  const ax=X(0),ay=Y(0);ctx.strokeStyle=C.axis;ctx.lineWidth=2.25;ctx.beginPath();
+  if(ax>=0&&ax<=V.W){ctx.moveTo(ax,0);ctx.lineTo(ax,V.H)}if(ay>=0&&ay<=V.H){ctx.moveTo(0,ay);ctx.lineTo(V.W,ay)}ctx.stroke();
+  ctx.font='500 12.5px "Red Hat Text",system-ui,sans-serif';ctx.lineJoin='round';
+  const lst=st;
+  const ly=Math.min(Math.max(ay+5,4),V.H-20);ctx.textAlign='center';ctx.textBaseline='top';
+  for(let i=Math.ceil(x0/lst);i<=Math.floor(x1/lst);i++){if(!i)continue;halo(lab(i*lst,lst),X(i*lst),ly,C.text,C)}
+  let lx=ax-7,al='right';if(lx<30){lx=6;al='left'}else if(lx>V.W-4){lx=V.W-60}
+  ctx.textAlign=al;ctx.textBaseline='middle';
+  for(let i=Math.ceil(y0/lst);i<=Math.floor(y1/lst);i++){if(!i)continue;halo(lab(i*lst,lst),lx,Y(i*lst),C.text,C)}
+  items=layersFn();
+  for(const it of items){const col=typeof it.c==='number'?C.old[it.c%4]:(C[it.c]||it.c);if(it.t==='fn')plot(it.f,col,it.w||3,it.dash);
+    else if(it.t==='pt'){ctx.beginPath();ctx.arc(X(it.x),Y(it.y),6,0,7);ctx.fillStyle=col;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=C.halo;ctx.stroke()}}
+  placed=[];for(const it of items)if(it.box)boxLabel(it.f,it.box,C[it.c]||it.c,C);
+  for(const it of items)if(it.label){const col=typeof it.c==='number'?C.old[it.c%4]:(C[it.c]||it.c);curveLabel(it.f,it.label,col,C)}
+  if(hover){const x=IX(hover.px);let best=null;
+    for(const it of items)if(it.t==='fn'&&it.trace!==false){const y=ev(it.f,x);if(isNaN(y))continue;const d=Math.abs(Y(y)-hover.py);if(d<26&&(!best||d<best.d))best={d,y,col:typeof it.c==='number'?C.old[it.c%4]:(C[it.c]||it.c)}}
+    if(best){const px=X(x),py=Y(best.y),r=px>V.W-150;ctx.beginPath();ctx.arc(px,py,6,0,7);ctx.fillStyle=best.col;ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=C.halo;ctx.stroke();
+      ctx.font='700 13.5px "Red Hat Text",system-ui,sans-serif';ctx.textAlign=r?'right':'left';ctx.textBaseline='bottom';
+      halo(`(${+x.toFixed(2)}, ${+best.y.toFixed(2)})`.replace(/-/g,'−'),px+(r?-10:10),py-8,best.col,C)}
+    $('#readout').textContent=`x = ${+x.toFixed(2)}   y = ${+IY(hover.py).toFixed(2)}`.replace(/-/g,'−')}else $('#readout').textContent='';
+}
+function zoomAt(px,py,f){const x=IX(px),y=IY(py),ns=V.s*f;if(ns<1e-4||ns>10)return;V.s=ns;V.cx=x-(px-V.W/2)*V.s;V.cy=y+(py-V.H/2)*V.s;V.moved=true;draw()}
+const ptrs=new Map();let pinch=null;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.offsetX,y:e.offsetY});if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y)}});
+cv.addEventListener('pointermove',e=>{const cur={x:e.offsetX,y:e.offsetY};
+  if(ptrs.has(e.pointerId)){const pr=ptrs.get(e.pointerId);if(ptrs.size===1){V.cx-=(cur.x-pr.x)*V.s;V.cy+=(cur.y-pr.y)*V.s;V.moved=true}ptrs.set(e.pointerId,cur);
+    if(ptrs.size===2&&pinch){const[a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(d>0){zoomAt((a.x+b.x)/2,(a.y+b.y)/2,pinch/d);pinch=d}}
+    hover=e.pointerType==='mouse'?null:{px:cur.x,py:cur.y};draw()}
+  else{hover={px:cur.x,py:cur.y};draw()}});
+const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){hover=null;draw()}});
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.offsetX,e.offsetY,Math.exp(Math.max(-60,Math.min(60,e.deltaY))*.004))},{passive:false});
+$('#z-in').onclick=()=>zoomAt(V.W/2,V.H/2,.8);$('#z-out').onclick=()=>zoomAt(V.W/2,V.H/2,1.25);$('#z-home').onclick=home;
+function legend(list){const C=pal();$('#legend').innerHTML=list.map(([c,l,d])=>`<div><i class="${d||''}" style="border-color:${C[c]||c}"></i>${l}</div>`).join('')}
+
+/* ---------- state ---------- */
+const S={tab:'explore',ex:{g:0,i:0,rec:false,done:[]},mt:{i:0,mixed:0},gm:{best:0}};
+try{const sv=JSON.parse(localStorage.getItem('tlab-g9b')||'null');if(sv){S.tab=sv.tab||S.tab;Object.assign(S.ex,sv.ex||{});Object.assign(S.mt,sv.mt||{});Object.assign(S.gm,sv.gm||{})}}catch(e){}
+function save(){try{localStorage.setItem('tlab-g9b',JSON.stringify({tab:S.tab,ex:{g:S.ex.g,i:S.ex.i,rec:S.ex.rec,pause:false,done:S.ex.done},mt:{i:S.mt.i,mixed:S.mt.mixed},gm:{best:S.gm.best}}))}catch(e){}}
+
+/* ---------- part 1: explore ---------- */
+const PARENT={x:{h:'y = x',t:'x'},sq:{h:'y = x²',t:'x^2'},sin:{h:'y = sin x',t:'sin(x)'}};
+const G=[
+ {name:'Add a number at the end',form:'f(x) + c',items:[['x','x+1','x + 1'],['x','x+3','x + 3'],['x','x-5','x − 5'],['sq','x^2+1','x² + 1'],['sq','x^2+3','x² + 3'],['sq','x^2-5','x² − 5'],['sin','sin(x)+1','sin x + 1'],['sin','sin(x)+3','sin x + 3'],['sin','sin(x)-5','sin x − 5']],
+  q:'What does adding a number at the end (+ c) do to a graph? What happens when the number is negative?'},
+ {name:'Add a number inside the brackets',form:'f(x + c)',items:[['x','(x+1)','(x + 1)'],['x','(x+3)','(x + 3)'],['x','(x-5)','(x − 5)'],['sq','(x+1)^2','(x + 1)²'],['sq','(x+3)^2','(x + 3)²'],['sq','(x-5)^2','(x − 5)²'],['sin','sin(x+1)','sin(x + 1)'],['sin','sin(x+3)','sin(x + 3)'],['sin','sin(x-5)','sin(x − 5)']],
+  q:'What does adding a number inside the brackets do? Which way did (x + 3) move the graph — is that what you expected? Why do y = x + 3 and y = (x + 3) give the same line?'},
+ {name:'Multiply the whole function',form:'2f(x), 4f(x)',items:[['x','2x','2x'],['x','4x','4x'],['sq','2x^2','2x²'],['sq','4x^2','4x²'],['sin','2sin(x)','2 sin x'],['sin','4sin(x)','4 sin x']],
+  q:'What does multiplying the whole function by 2 or 4 do to the graph? Which direction does it stretch?'},
+ {name:'Multiply the x inside',form:'f(2x), f(4x)',items:[['x','(2x)','(2x)'],['x','(4x)','(4x)'],['sq','(2x)^2','(2x)²'],['sq','(4x)^2','(4x)²'],['sin','sin(2x)','sin(2x)'],['sin','sin(4x)','sin(4x)']],
+  q:'What does multiplying the x inside the brackets by 2 or 4 do? How is it different from step 3? Why do the lines look the same in steps 3 and 4?'},
+ {name:'A negative sign in front',form:'−f(x)',items:[['x','-x','−x'],['sq','-x^2','−x²'],['sin','-sin(x)','−sin x']],
+  q:'What does a negative sign in front of the whole function do? Which line does the graph flip over?'},
+ {name:'A negative x inside',form:'f(−x)',items:[['x','(-x)','(−x)'],['sq','(-x)^2','(−x)²'],['sin','sin(-x)','sin(−x)']],
+  q:'What does replacing x with −x do? Which graph didn’t change at all — why not? Compare y = −x from step 5 with y = (−x) here.'}
+];
+const PT={x:['x','x','x'],sq:['sq','x^2','x²'],sin:['sin','sin(x)','sin x']};
+G.forEach(g=>{const out=[];g.items.forEach((it,i)=>{if(!i||g.items[i-1][0]!==it[0])out.push([...PT[it[0]],1]);out.push(it)});g.items=out;g.items.forEach(it=>it.f=compile(it[1]))});
+const pretty=s=>s.trim().replace(/^y\s*=\s*/i,'').replace(/\^2/g,'²').replace(/\*/g,'').replace(/-/g,' − ').replace(/\+/g,' + ').replace(/\(\s*−\s*/g,'(−').replace(/^\s*−\s*/,'−').replace(/\s+/g,' ').trim();
+let exAtt=null,exMsg='',exTyped='';
+const key=(g,i)=>g+'.'+i;
+function exRender(){
+  const E=S.ex,g=G[E.g];
+  $('#ex-steps').innerHTML=G.map((gg,n)=>{const all=gg.items.every((_,i)=>E.done.includes(key(n,i)));return`<li><button data-n="${n}" aria-current="${n===E.g}" class="${all?'dn':''}"><b>${all?'✓':n+1}</b><span>${gg.name} <span class="mut">· ${gg.form}</span></span></button></li>`}).join('');
+  $$('#ex-steps button').forEach(b=>b.onclick=()=>{E.g=+b.dataset.n;E.i=0;while(E.i<G[E.g].items.length-1&&E.done.includes(key(E.g,E.i)))E.i++;E.rec=false;E.pause=false;exAtt=null;exMsg='';exRender();save()});
+  const chips=`<div class="items">${g.items.map((it,i)=>(E.rec||E.done.includes(key(E.g,i))||i===E.i)?`<span class="${E.done.includes(key(E.g,i))?'dn':''} ${i===E.i&&!E.rec?'cur':''}">y = ${it[2]}${it[3]?' <small>(parent)</small>':''}</span>`:'').join('')}</div>`;
+  if(E.rec){
+    $('#ex-card').className='card record';
+    $('#ex-card').innerHTML=`<h2>Record on your sheet</h2><div class="kicker">Step ${E.g+1} · ${g.form}</div><p>${g.q}</p>${chips}<div class="row">${E.g<G.length-1?'<button class="btn pri" id="ex-go">Next step →</button>':'<button class="btn pri" id="ex-go">Go to Match the line →</button>'}<button class="btn" id="ex-back">Look again</button></div>`;
+    $('#ex-go').onclick=()=>{if(E.g<G.length-1){E.g++;E.i=0;E.rec=false;exAtt=null;exMsg='';exRender();save()}else setTab('match')};
+    $('#ex-back').onclick=()=>{E.rec=false;exMsg='';exRender()};
+    $('#ex-go').focus();
+  }else{
+    const it=g.items[E.i],dn=E.done.includes(key(E.g,E.i));
+    $('#ex-card').className='card';
+    $('#ex-card').innerHTML=`<div class="kicker">Step ${E.g+1} of ${G.length} · ${g.name} · ${g.form}</div><p style="margin:8px 0 0">${it[3]?'First, graph the parent function:':'Type this equation:'}</p><div class="big">y = ${it[2]}</div>
+      <div class="ansrow"><span>y =</span><input class="txt" id="ex-in" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your equation"></div>
+      ${it[1].includes('^')?'<p class="tip" style="color:var(--blue);font-weight:600;margin:0">Use ^ for exponents: type <code>x^2</code> to get x².</p>':''}
+      <div class="row"><button class="btn pri" id="ex-chk">${E.pause?(g.items[E.i+1]?'Try a different function →':'Record what you noticed →'):'Next'}</button></div>
+      <div class="fb" id="ex-fb" aria-live="polite">${exMsg}</div>${chips}`;
+    const inp=$('#ex-in');
+    inp.oninput=()=>{try{exAtt=compile(inp.value)}catch(e){exAtt=null}draw()};
+    inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();exCheck()}};
+    $('#ex-chk').onclick=exCheck;
+    if(E.pause){inp.value=exTyped||it[1];if(!exAtt)exAtt=it.f;inp.oninput=()=>{};inp.readOnly=true;$('#ex-chk').focus()}
+    else inp.focus();
+  }
+  {const par=g.items[E.i][0],pd=g.items.some((it,i)=>it[3]&&it[0]===par&&E.done.includes(key(E.g,i)));legend(pd&&!E.rec?[['parent',PARENT[par].h,'d'],['blue','your graph']]:E.rec?[]:[['blue','your graph']])}
+  draw();
+}
+function exCheck(){
+  const E=S.ex,g=G[E.g],it=g.items[E.i],inp=$('#ex-in');
+  if(E.pause){E.pause=false;exTyped='';exNext();return}
+  let f;try{f=compile(inp.value)}catch(e){exMsg=`<span class="no">Hmm.</span> ${e.message}`;$('#ex-fb').innerHTML=exMsg;return}
+  exAtt=f;
+  if(same(f,it.f)){
+    if(!E.done.includes(key(E.g,E.i)))E.done.push(key(E.g,E.i));
+    const nx=g.items[E.i+1],lastOfSet=!nx||nx[0]!==it[0];
+    if(lastOfSet){
+      E.pause=true;exTyped=inp.value;save();
+      exMsg=`<span class="ok">Nice!</span> That’s the last of the ${PARENT[it[0]].h} graphs. Look at all of them together and compare them with the dashed parent graph.`;
+      exRender();return}
+    const msg=it[3]?`<span class="ok">Nice!</span> That’s the parent function ${PARENT[it[0]].h}. Now let’s change it.`:`<span class="ok">Nice!</span> Compare y = ${it[2]} with the dashed parent graph. Now try the next one.`;
+    exNext();exMsg=msg;$('#ex-fb').innerHTML=exMsg;
+  }else{exMsg=`<span class="no">That graph is different from y = ${it[2]}.</span> Check what you typed.`;$('#ex-fb').innerHTML=exMsg;draw()}
+}
+function exNext(){const E=S.ex,g=G[E.g];exMsg='';exAtt=null;
+  const nx=g.items.findIndex((_,i)=>i>E.i&&!E.done.includes(key(E.g,i)));
+  if(nx>=0)E.i=nx;else{const any=g.items.findIndex((_,i)=>!E.done.includes(key(E.g,i)));if(any>=0)E.i=any;else E.rec=true}
+  save();exRender()}
+$('#ex-restart').onclick=()=>{S.ex={g:0,i:0,rec:false,pause:false,done:[]};exAtt=null;exMsg='';save();exRender()};
+function exLayers(){
+  const E=S.ex,g=G[E.g],cur=g.items[E.i],par=cur[0],L=[];
+  const parDone=g.items.some((it,i)=>it[3]&&it[0]===par&&E.done.includes(key(E.g,i)));
+  if(parDone)L.push({t:'fn',f:compile(PARENT[par].t),c:'parent',w:2.5,dash:[9,7],box:'Parent function: '+PARENT[par].h,trace:true});
+  let k=0;
+  g.items.forEach((it,i)=>{if(it[3]||it[0]!==par||!E.done.includes(key(E.g,i)))return;if(i===E.i&&!E.rec&&exAtt)return;L.push({t:'fn',f:it.f,c:k++,w:2.75,label:'y = '+it[2]})});
+  if(exAtt&&!E.rec){const typed=($('#ex-in')&&$('#ex-in').value)||exTyped;L.push({t:'fn',f:exAtt,c:'blue',w:4,label:same(exAtt,cur.f)?'y = '+cur[2]:(typed.trim()?'y = '+pretty(typed):'')})}
+  return L;
+}
+
+/* ---------- lines helpers ---------- */
+function lineOf(f){const b=ev(f,0),m=ev(f,1)-b;if(isNaN(b)||isNaN(m))return null;for(const x of[-7.3,2.6,9.1])if(Math.abs(ev(f,x)-(m*x+b))>1e-6*Math.max(1,Math.abs(m*x+b)))return null;return{m,b}}
+function lineH(m,b){const c=m===1?'':m===-1?'−':numH(m);let s=(m===0?'':c+'x');if(b)s+=s?(b>0?' + ':' − ')+numH(Math.abs(b)):numH(b);return s||'0'}
+function lineT(m,b){const f=frac(m);const c=m===1?'':m===-1?'-':(f&&f[1]>1?'('+numT(m)+')':numT(m));let s=c+'x';if(b)s+=(b>0?'+':'-')+numT(Math.abs(b));return s}
+function lineWords(m,b){const L=[];const A=Math.abs(m);
+  if(m<0)L.push('reflected (it slopes down instead of up)');
+  if(A>1)L.push(`stretched vertically by a factor of ${numH(A)} — ${numH(A)} times as steep`);
+  if(A<1)L.push(`compressed vertically by a factor of ${numH(A)} — less steep`);
+  if(b)L.push(`moved ${numH(Math.abs(b))} ${Math.abs(b)===1?'unit':'units'} ${b>0?'up':'down'}`);
+  return L}
+function lineHint(t,a){
+  if(!a)return'That isn’t a straight line. Lines look like <code>y = mx + b</code>, with no x² or sin.';
+  const eq=(p,q)=>Math.abs(p-q)<1e-9;
+  if(eq(a.m,t.m)){const d=a.b-t.b;return`Same steepness — your line is parallel to the target. It is ${numH(Math.abs(d))} ${Math.abs(d)===1?'unit':'units'} too ${d>0?'high':'low'}.`}
+  if(eq(a.b,t.b)){if(eq(a.m,-t.m))return'You cross the y-axis in the right spot, but your line leans the wrong way.';return`You cross the y-axis in the right spot. Now fix the steepness: your line is ${Math.abs(a.m)>Math.abs(t.m)?'too steep':'not steep enough'}${Math.sign(a.m)!==Math.sign(t.m)?' and leans the wrong way':''}.`}
+  return'Fix one thing at a time. Start with where the dotted line crosses the y-axis.'}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function randLine(two){
+  const B=[-6,-5,-4,-3,-2,-1,1,2,3,4,5,6];
+  if(two){const m=pick([2,3,1/2,-1,-2,-1/2,-3]);return{m,b:pick(B)}}
+  const r=Math.random();if(r<.4)return{m:1,b:pick(B)};if(r<.85)return{m:pick([2,3,4,1/2,1/3]),b:0};return{m:-1,b:0}}
+const tf=l=>x=>l.m*x+l.b;
+const yx=x=>x;
+
+/* ---------- part 2: match ---------- */
+const MSEQ=[
+ ['Up and down',[[1,2],[1,-3],[1,5],[1,-1]]],
+ ['Reflection',[[-1,0]]],
+ ['Stretches',[[2,0],[3,0],[1/2,0],[4,0]]],
+];
+const MLIST=MSEQ.flatMap(([n,ls])=>ls.map(([m,b])=>({sec:n,m,b})));
+let mt={cur:null,solved:false,msg:'',typed:'',target:null};
+function mtTarget(){if(S.mt.i<MLIST.length){const t=MLIST[S.mt.i];return{m:t.m,b:t.b,sec:t.sec}}
+  if(!mt.target||mt.target.fixed!==S.mt.i){let l;do{l=randLine(Math.random()<.5)}while(mt.target&&l.m===mt.target.m&&l.b===mt.target.b);mt.target={...l,sec:'Mixed',fixed:S.mt.i}}return mt.target}
+function mtRender(){
+  const t=mtTarget();
+  const mixed=S.mt.i>=MLIST.length;
+  const secIdx=mixed?3:MSEQ.findIndex(s=>s[0]===t.sec);
+  const inSec=mixed?S.mt.mixed+1:MLIST.slice(0,S.mt.i+1).filter(x=>x.sec===t.sec).length;
+  const secLen=mixed?'∞':MSEQ[secIdx][1].length;
+  const intro={0:'Slide y = x up or down.',1:'Flip y = x over.',2:'Make y = x steeper or less steep.',3:'A random line. Some need two changes.'}[secIdx];
+  $('#mt-card').innerHTML=`<div class="kicker">${t.sec} · ${inSec} of ${secLen}</div><p style="margin:6px 0 0">${intro} Make your line match the dotted one.</p>
+    <div class="ansrow"><span>y =</span><input class="txt" id="mt-in" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your line" ${mt.solved?'disabled':''}></div>
+    <div class="fb" id="mt-fb" aria-live="polite">${mt.msg}</div>
+    ${mt.solved?'<div class="row"><button class="btn pri" id="mt-go">Next line →</button></div>':''}`;
+  const inp=$('#mt-in');inp.value=mt.typed||'';
+  inp.oninput=mtLive;
+  inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(mt.solved)mtNext()}};
+  if(mt.solved){$('#mt-go').onclick=mtNext;$('#mt-go').focus()}else inp.focus();
+  const doneN=S.mt.i;
+  $('#mt-prog').innerHTML=MSEQ.map(([n,ls],k)=>{const st=MLIST.findIndex(x=>x.sec===n),d=Math.max(0,Math.min(ls.length,doneN-st));return`<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:14.5px"><b>${n}</b><span class="mut">${d} / ${ls.length}</span></div><div class="bar"><i style="width:${d/ls.length*100}%"></i></div></div>`}).join('')
+   +`<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:14.5px"><b>Mixed</b><span class="mut">${S.mt.mixed} matched</span></div><p class="tip" style="margin:2px 0">Unlocks after the stretches. Keep going as long as you like.</p></div>`
+   +`<div class="row"><button class="btn" id="mt-skip">Skip ahead to mixed</button><button class="btn" id="mt-rs">Start over</button></div>`;
+  $('#mt-skip').onclick=()=>{S.mt.i=Math.max(S.mt.i,MLIST.length);mtReset();save();mtRender()};
+  $('#mt-rs').onclick=()=>{S.mt={i:0,mixed:0};mtReset();save();mtRender()};
+  legend([['parent','y = x'],['org','target line','o'],['mag','your line']]);
+  draw();
+}
+function mtReset(){mt={cur:null,solved:false,msg:'',typed:'',target:null}}
+function mtNext(){S.mt.i++;mtReset();save();mtRender()}
+function mtLive(){
+  const inp=$('#mt-in');mt.typed=inp.value;let f=null;
+  if(inp.value.trim()){try{f=compile(inp.value)}catch(e){f=null}}
+  mt.cur=f;
+  if(!f){mt.msg=inp.value.trim()?'<span class="mut">Keep typing…</span>':'';$('#mt-fb').innerHTML=mt.msg;draw();return}
+  const t=mtTarget(),a=lineOf(f);
+  if(a&&Math.abs(a.m-t.m)<1e-9&&Math.abs(a.b-t.b)<1e-9){
+    mt.solved=true;if(S.mt.i>=MLIST.length)S.mt.mixed++;
+    mt.msg=`<span class="ok">It matches!</span> y = ${lineH(t.m,t.b)} is y = x ${lineWords(t.m,t.b).join(' and ')}.`;
+    save();mtRender();return}
+  mt.msg=`<span class="no">Not yet.</span> ${lineHint(t,a)}`;$('#mt-fb').innerHTML=mt.msg;draw();
+}
+function mtLayers(){const t=mtTarget(),L=[{t:'fn',f:yx,c:'parent',w:2.5,label:'y = x'},{t:'fn',f:tf(t),c:'org',w:5,dash:[1,10],trace:true}];
+  if(mt.cur)L.push({t:'fn',f:mt.cur,c:mt.solved?'ok':'mag',w:3.5});
+  if(mt.solved)L.push({t:'pt',x:0,y:t.b,c:'ok'});return L}
+
+/* ---------- part 3: game ---------- */
+const ROUNDS=10;
+let gm=null;
+function gmNew(){gm={r:0,score:0,streak:0,res:[],lines:[],answered:false,att:null,msg:''};
+  for(let i=0;i<ROUNDS;i++){let l;do{l=randLine(Math.random()<(i<3?.15:i<6?.45:.7))}while(gm.lines.some(o=>o.m===l.m&&o.b===l.b));gm.lines.push(l)}}
+function gmRender(){
+  if(!gm)gmNew();
+  $('#gm-s').textContent=gm.score;$('#gm-st').textContent=gm.streak;$('#gm-b').textContent=S.gm.best;
+  $('#gm-dots').innerHTML=Array.from({length:ROUNDS},(_,i)=>`<i class="${gm.res[i]===true?'y':gm.res[i]===false?'n':i===gm.r?'c':''}" title="Line ${i+1}"></i>`).join('');
+  if(gm.r>=ROUNDS){
+    const msg=gm.score===ROUNDS?'Perfect game!':gm.score>=8?'Excellent work.':gm.score>=5?'Good — play again to beat it.':'Keep practising in Match the line, then try again.';
+    $('#gm-card').innerHTML=`<div class="kicker">Game over</div><div class="final">${gm.score} / ${ROUNDS}</div><p style="margin:4px 0">${msg}${gm.score>=S.gm.best&&gm.score>0?' That’s your best game.':''}</p><div class="row"><button class="btn pri" id="gm-again">Play again</button></div>`;
+    $('#gm-again').onclick=()=>{gmNew();gmRender()};$('#gm-again').focus();
+    legend([]);draw();return}
+  const t=gm.lines[gm.r];
+  $('#gm-card').innerHTML=`<div class="kicker">Line ${gm.r+1} of ${ROUNDS}</div><p style="margin:6px 0 0">What is the equation of the dotted line?</p>
+    <div class="ansrow"><span>y =</span><input class="txt" id="gm-in" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" ${gm.answered?'disabled':''}></div>
+    <div class="row"><button class="btn pri" id="gm-go">${gm.answered?(gm.r===ROUNDS-1?'See my score →':'Next line →'):'Lock it in'}</button></div>
+    <div class="fb" aria-live="polite">${gm.msg}</div>`;
+  const inp=$('#gm-in');if(gm.answered&&gm.typed)inp.value=gm.typed;
+  inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();gmGo()}};
+  $('#gm-go').onclick=gmGo;(gm.answered?$('#gm-go'):inp).focus();
+  legend(gm.answered?[['parent','y = x'],['org','target line','o'],['mag','your answer']]:[['parent','y = x'],['org','target line','o']]);
+  draw();
+}
+function gmGo(){
+  if(gm.answered){gm.r++;gm.answered=false;gm.att=null;gm.msg='';gm.typed='';gmRender();return}
+  const inp=$('#gm-in');let f;
+  try{f=compile(inp.value)}catch(e){gm.msg=`<span class="no">Hmm.</span> ${e.message} (This doesn’t use up your try.)`;const v=inp.value;gmRender();$('#gm-in').value=v;return}
+  const t=gm.lines[gm.r],a=lineOf(f);
+  gm.att=f;gm.typed=inp.value;gm.answered=true;
+  const right=a&&Math.abs(a.m-t.m)<1e-9&&Math.abs(a.b-t.b)<1e-9;
+  gm.res[gm.r]=right;
+  const w=lineWords(t.m,t.b).join(' and ');
+  if(right){gm.score++;gm.streak++;gm.msg=`<span class="ok">Correct!</span> y = x ${w}.${gm.streak>2?` ${gm.streak} in a row!`:''}`}
+  else{gm.streak=0;gm.msg=`<span class="no">Not quite.</span> The answer was <b>y = ${lineH(t.m,t.b)}</b>: y = x ${w}.`}
+  if(gm.r===ROUNDS-1&&gm.score>S.gm.best)S.gm.best=gm.score;
+  if(gm.score>S.gm.best)S.gm.best=gm.score;
+  save();gmRender();
+}
+function gmLayers(){if(!gm||gm.r>=ROUNDS)return[{t:'fn',f:yx,c:'parent',w:2.5,label:'y = x'}];const t=gm.lines[gm.r];
+  const L=[{t:'fn',f:yx,c:'parent',w:2.5,label:'y = x'},{t:'fn',f:tf(t),c:'org',w:5,dash:[1,10],trace:true,label:gm.answered?'y = '+lineH(t.m,t.b).replace(/<[^>]+>/g,'').replace('⁄','/'):''}];
+  if(gm.answered&&gm.att)L.push({t:'fn',f:gm.att,c:gm.res[gm.r]?'ok':'mag',w:3.5});return L}
+
+/* ---------- tabs ---------- */
+function setTab(t){
+  S.tab=t;save();hover=null;
+  for(const b of $$('#tabs button'))b.setAttribute('aria-pressed',String(b.dataset.v===t));
+  $('#p-explore').hidden=t!=='explore';$('#p-match').hidden=t!=='match';$('#p-game').hidden=t!=='game';
+  home();
+  if(t==='explore'){layersFn=exLayers;exRender()}
+  if(t==='match'){layersFn=mtLayers;mtRender()}
+  if(t==='game'){layersFn=gmLayers;gmRender()}
+}
+for(const b of $$('#tabs button'))b.onclick=()=>setTab(b.dataset.v);
+if(!G[S.ex.g])S.ex.g=0;if(!G[S.ex.g].items[S.ex.i])S.ex.i=0;
+setTab(S.tab);
+document.fonts&&document.fonts.ready.then(()=>draw());
+}
+</script>
+<script src="/zhome.js"></script>
+</body>
+</html>

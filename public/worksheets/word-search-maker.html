@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Word Search Maker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a teacher's tool — practical, friendly, print-ready.
+   IDEA: a worksheet on a desk, marked up with a red pen and a highlighter.
+   PICTURE: the live puzzle sheet itself, playable by dragging across letters.
+   COLOUR and TYPE: white paper, black ink, red-pen accent, highlighter colours; Lexend for letters + Atkinson Hyperlegible.
+   LAYOUT: sheet beside a compact control panel; stacks sheet-first on narrow screens. */
+:root{color-scheme:light dark;--bg:light-dark(#2b4c7e,#101318);--paper:light-dark(#ffffff,#1d2026);--ink:light-dark(#18181b,#eceef2);--soft:light-dark(#5b5f69,#a3a8b3);--line:light-dark(#d9dce2,#353a44);--red:light-dark(#d62839,#ff6170);--panel:light-dark(#f6f7f9,#171a20);--focus:light-dark(#d62839,#ff6170);--axis:light-dark(rgba(43,76,126,.34),rgba(150,180,230,.32));--axislab:light-dark(#6b7a92,#8c97aa)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Lexend,system-ui,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding:22px max(4vw,16px) 0;color:#fff;max-width:1320px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+.top h1{font-size:clamp(26px,3.4vw,38px);font-weight:700}
+.top p{margin:0;opacity:.85;font-size:16px}
+.wrap{max-width:1320px;margin:0 auto;padding:18px max(4vw,16px) 40px;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:22px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="top">
+  <h1>Word search maker</h1>
+  <p>Pick a course list or paste your own words, then print or solve on screen.</p>
+</header>
+
+<main class="wrap">
+
+<style>
+.sheet{background:var(--paper);border-radius:6px;padding:clamp(18px,3vw,40px);box-shadow:0 18px 40px -18px rgba(0,0,0,.55)}
+.meta{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:15px;color:var(--soft);margin-bottom:14px}
+.meta span{flex:1 1 180px;border-bottom:1.5px solid var(--line);padding-bottom:2px}
+.sheet h2{font-size:clamp(24px,3vw,36px);font-weight:600;margin:4px 0 6px}
+.sub{color:var(--soft);font-size:15px;margin:0 0 18px}
+.board{container-type:inline-size;max-width:680px;margin:0 auto;--lab:0px}
+.board.axes{--lab:28px}
+.gwrap{display:grid;grid-template-columns:var(--lab) minmax(0,1fr);grid-template-rows:auto var(--lab)}
+.plot{position:relative}
+.axes-svg{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);pointer-events:none;color:var(--axis);overflow:visible}
+.axes-svg line{stroke:currentColor;stroke-width:1.5;vector-effect:non-scaling-stroke}
+.axes-svg polygon{fill:currentColor}
+.ylab{display:grid;grid-template-rows:repeat(var(--n),1fr);padding:2px 0}
+.xlab{display:grid;grid-template-columns:repeat(var(--n),1fr);padding:0 2px}
+.ylab span,.xlab span{display:grid;place-items:center;font:500 11px/1 Lexend,system-ui,sans-serif;color:var(--axislab);white-space:nowrap}
+.ylab span{justify-items:end;padding-right:6px}
+.grid{position:relative;z-index:1;display:grid;grid-template-columns:repeat(var(--n),1fr);border:2px solid var(--ink);border-radius:4px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
+.c{aspect-ratio:1;display:grid;place-items:center;font:500 calc((100cqi - var(--lab)) / var(--n) * .52)/1 Lexend,system-ui,sans-serif;border-radius:30%;position:relative}
+.board.axes .c{text-shadow:0 0 3px var(--paper),0 0 3px var(--paper),0 0 2px var(--paper)}
+.tasks{width:100%;border-collapse:collapse;margin-top:22px;font-size:15px}
+.tasks th{text-align:left;font:600 14px Lexend,system-ui,sans-serif;padding:6px 8px;border-bottom:2px solid var(--ink)}
+.tasks td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tasks tr.done td.w{text-decoration:line-through 2px var(--red);color:var(--soft)}
+.ch{display:inline-grid;place-items:center;min-width:2.2em;height:1.9em;margin-right:3px;border:1.5px solid transparent;border-radius:50%;font-weight:700;white-space:nowrap}
+.blank{display:inline-block;width:min(100%,11em);border-bottom:1.5px solid var(--soft);height:1.2em}
+.a{display:none;color:var(--red);font-weight:700;white-space:nowrap}
+.sheet.answers #wordlist .a,.keylist .a{display:inline}
+.sheet.answers #wordlist .blank,.keylist .blank{display:none}
+.sheet.answers #wordlist .ch.ok,.keylist .ch.ok{border-color:var(--red);color:var(--red)}
+.task{margin:-8px 0 18px;font-size:15px;color:var(--ink)}
+.tasks td.sl{white-space:nowrap}
+@media(max-width:560px){.tasks{font-size:13px}.tasks th,.tasks td{padding:4px}.ch{min-width:1.75em;margin-right:0}}
+.c.sel{background:light-dark(#ffe45c,#7a6a12)}
+.c.f0{background:light-dark(#fff07a,#6b5f10)}.c.f1{background:light-dark(#9ff0c4,#1f5c3c)}.c.f2{background:light-dark(#ffc0d6,#6b2540)}
+.c.f3{background:light-dark(#b8d8ff,#23426b)}.c.f4{background:light-dark(#ffd3a1,#6b4219)}.c.f5{background:light-dark(#d9c6ff,#45306b)}
+.grid.show .c.ans{color:var(--red);font-weight:700}
+.grid.show .c:not(.ans){opacity:.35}
+.words{list-style:none;padding:0;margin:22px 0 0;columns:3 150px;column-gap:24px;font-size:16px}
+.words li{break-inside:avoid;padding:3px 0}
+.words li.done{text-decoration:line-through 2px var(--red);color:var(--soft)}
+.progress{margin-top:14px;font-size:15px;color:var(--soft);min-height:1.4em}
+.progress b{color:var(--red)}
+.keypage{display:none}
+.keypage .grid{cursor:default}
+.keypage .c.ans{color:var(--red);font-weight:700;background:light-dark(#ffe9ec,#3a1d22)}
+</style>
+<section class="sheet" id="sheet" aria-label="Puzzle sheet">
+  <div class="meta"><span>Name:</span><span>Date:</span></div>
+  <h2 id="ptitle">MTH1W Vocabulary</h2>
+  <p class="sub" id="psub">Find the hidden words. They can run across, down and diagonally.</p>
+  <p class="task" id="ptask" hidden></p>
+  <div class="board" id="board"><div class="gwrap"><div class="ylab"></div><div class="plot"><svg class="axes-svg" preserveAspectRatio="none" aria-hidden="true"></svg><div class="grid" id="grid" role="grid" aria-label="Letter grid"></div></div><div></div><div class="xlab"></div></div></div>
+  <div id="wordlist"></div>
+  <div class="progress" id="progress" aria-live="polite"></div>
+  <div class="keypage" id="keypage">
+    <h2 id="ktitle">Answer key</h2>
+    <p class="sub">Highlighted letters show every hidden word.</p>
+    <div class="board" id="kboard"><div class="gwrap"><div class="ylab"></div><div class="plot"><svg class="axes-svg" preserveAspectRatio="none" aria-hidden="true"></svg><div class="grid" id="keygrid"></div></div><div></div><div class="xlab"></div></div></div>
+    <div class="keylist" id="keylist"></div>
+  </div>
+</section>
+
+<style>
+.panel{background:var(--panel);border-radius:6px;padding:20px;display:grid;gap:16px;position:sticky;top:16px}
+@media(max-width:900px){.panel{position:static}}
+.panel h3{font-size:18px;font-weight:600}
+.f{display:grid;gap:6px}
+.f label,.lab{font-size:14px;font-weight:700}
+.panel select,.panel input[type=text],.panel input[type=number],.panel textarea{width:100%;min-height:44px;padding:9px 11px;font-size:16px;border:1.5px solid var(--line);border-radius:6px;background:var(--paper)}
+.panel textarea{min-height:170px;resize:vertical;line-height:1.4}
+.hint{font-size:13px;color:var(--soft);margin:0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.checks{display:flex;flex-wrap:wrap;gap:6px 14px}
+.checks label{display:flex;align-items:center;gap:7px;min-height:36px;font-weight:400;font-size:15px;cursor:pointer}
+.checks input{width:20px;height:20px;accent-color:var(--red)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:44px;padding:0 16px;border-radius:6px;border:1.5px solid var(--line);background:var(--paper);cursor:pointer;font-weight:700;font-size:15px}
+.btn.main{background:var(--red);border-color:var(--red);color:#fff;flex:1 1 100%}
+.btn:hover{border-color:var(--ink)}
+.btn.main:hover{filter:brightness(1.08)}
+.status{font-size:14px;margin:0;color:var(--soft)}
+.status.warn{color:var(--red);font-weight:700}
+.note{font-size:13px;color:var(--soft);margin:0}
+</style>
+<aside class="panel" aria-label="Puzzle settings">
+  <h3>Build a puzzle</h3>
+  <div class="f">
+    <label for="preset">Word list</label>
+    <select id="preset"></select>
+  </div>
+  <div class="f">
+    <label for="title">Puzzle title</label>
+    <input type="text" id="title" value="MTH1W Vocabulary">
+  </div>
+  <div class="f">
+    <label for="words">Words</label>
+    <textarea id="words" spellcheck="false"></textarea>
+    <p class="hint">One per line, or separated by commas. Spaces, hyphens and accents are removed in the grid but kept in the word list.</p>
+  </div>
+  <div class="row">
+    <div class="f"><label for="count">Words per puzzle</label><input type="number" id="count" min="3" max="60" value="15"></div>
+    <div class="f"><label for="size">Grid size</label><select id="size"></select></div>
+  </div>
+  <div class="f">
+    <span class="lab">Directions</span>
+    <div class="checks">
+      <label><input type="checkbox" id="dA" checked> Across</label>
+      <label><input type="checkbox" id="dD" checked> Down</label>
+      <label><input type="checkbox" id="dG" checked> Diagonal</label>
+      <label><input type="checkbox" id="dB"> Backwards</label>
+    </div>
+  </div>
+  <div class="row">
+    <div class="f"><label for="filler">Filler letters</label>
+      <select id="filler"><option value="rand">Random A–Z</option><option value="words">From the words (harder)</option></select></div>
+    <div class="f"><label for="case">Letters</label>
+      <select id="case"><option value="up">UPPERCASE</option><option value="low">lowercase</option></select></div>
+  </div>
+  <div class="f">
+    <span class="lab">Math tasks</span>
+    <div class="checks">
+      <label><input type="checkbox" id="tSlope"> Slope of each word (−1, 0, +1, ∞)</label>
+      <label><input type="checkbox" id="tEq"> Equation of each word's line</label>
+      <label><input type="checkbox" id="axes"> Draw coordinate axes</label>
+    </div>
+    <p class="hint">Each letter sits on a point with whole-number coordinates. The origin is where the axes cross. Answers are on the key.</p>
+  </div>
+  <div class="checks">
+    <label><input type="checkbox" id="showAns"> Show answers</label>
+    <label><input type="checkbox" id="keyPrint" checked> Print answer key page</label>
+  </div>
+  <div class="btns">
+    <button class="btn main" id="make">Make puzzle</button>
+    <button class="btn" id="shuffle">New layout</button>
+    <button class="btn" id="print">Print</button>
+    <button class="btn" id="copy">Copy as text</button>
+    <button class="btn" id="save">Save list</button>
+    <button class="btn" id="del" hidden>Delete saved list</button>
+  </div>
+  <p class="status" id="status" aria-live="polite"></p>
+  <p class="note">Solve on screen by dragging across a word. If Print does nothing inside a preview, open the page in its own browser tab.</p>
+</aside>
+</main>
+
+<style>
+@media print{
+  @page{margin:14mm}
+  body{background:#fff;color:#000}
+  .top,.panel,.progress{display:none!important}
+  .wrap{display:block;padding:0;max-width:none}
+  .sheet{box-shadow:none;padding:0;background:#fff;color:#000}
+  .c{background:none!important;color:#000!important;opacity:1!important;font-weight:500!important}
+  .words li.done{text-decoration:none;color:#000}
+  .grid{border-color:#000}
+  body.withkey .keypage{display:block;break-before:page}
+  .axes-svg{color:#b5b5b5!important}
+  .board.axes .c{text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff!important}
+  #wordlist .a{display:none!important}#wordlist .blank{display:inline-block!important}
+  #wordlist .ch.ok{border-color:transparent!important;color:#000!important}
+  .keylist .ch.ok{border-color:#000!important;color:#000!important}.keylist .a{color:#000!important}
+  .tasks tr.done td.w{text-decoration:none;color:#000}
+  .keypage .c.ans{color:#000!important;font-weight:700!important;background:#ddd!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+
+<script>
+{
+const LISTS=[
+ {g:"Math",n:"MTH1W – Grade 9 Math",t:"MTH1W Vocabulary",w:"integer, rational number, exponent, square root, variable, expression, equation, coefficient, like terms, polynomial, distributive, linear relation, slope, y-intercept, rate of change, proportion, ratio, percent, scatter plot, line of best fit, perimeter, area, volume, surface area, Pythagorean, angle, parallel, perpendicular, transformation, translation, reflection, rotation, dilation, congruent, similar, algorithm, coding, budget, interest, mean, median, mode, range"},
+ {g:"Math",n:"MDM4U – Data Management",t:"MDM4U Data Management",w:"probability, permutation, combination, factorial, sample space, outcome, event, independent, dependent, conditional, binomial, hypergeometric, distribution, expected value, normal curve, z-score, standard deviation, variance, mean, median, mode, quartile, percentile, outlier, histogram, box plot, correlation, regression, causation, bias, sampling, census, population, survey, stratified, systematic, skewed, uniform"},
+ {g:"Math",n:"Financial Literacy",t:"Financial Literacy",w:"budget, income, expense, savings, needs, wants, interest, simple interest, compound interest, principal, credit, debit, loan, mortgage, inflation, tax, payroll, deduction, gross pay, net pay, investment, stock, bond, dividend, emergency fund, credit score, debt, RRSP, TFSA"},
+ {g:"Science",n:"Grade 9 Science",t:"Grade 9 Science",w:"atom, element, compound, molecule, proton, neutron, electron, nucleus, periodic table, ecosystem, biodiversity, sustainability, producer, consumer, decomposer, photosynthesis, respiration, circuit, voltage, current, resistance, static, conductor, insulator, galaxy, planet, solar system, star, nebula, gravity, orbit"},
+ {g:"Science",n:"Chemistry – Elements",t:"Elements of the Periodic Table",w:"hydrogen, helium, lithium, carbon, nitrogen, oxygen, fluorine, neon, sodium, magnesium, aluminum, silicon, phosphorus, sulfur, chlorine, argon, potassium, calcium, iron, nickel, copper, zinc, silver, tin, iodine, platinum, gold, mercury, lead, uranium"},
+ {g:"Science",n:"Biology – The Cell",t:"The Cell",w:"cell, nucleus, mitochondria, ribosome, cytoplasm, membrane, cell wall, chloroplast, vacuole, lysosome, Golgi body, endoplasmic reticulum, organelle, mitosis, meiosis, chromosome, DNA, gene, prophase, metaphase, anaphase, telophase, cytokinesis, diffusion, osmosis, tissue, organ, stem cell"},
+ {g:"Science",n:"Physics",t:"Physics Vocabulary",w:"velocity, acceleration, displacement, momentum, inertia, friction, force, newton, joule, watt, energy, kinetic, potential, gravity, mass, weight, vector, scalar, wave, frequency, amplitude, wavelength, refraction, reflection, magnet, circuit, ohm, power"},
+ {g:"Technology",n:"Computer Science",t:"Computer Science",w:"algorithm, variable, loop, function, array, string, integer, boolean, syntax, debug, compiler, iteration, recursion, conditional, binary, pixel, input, output, Python, JavaScript, database, network, encryption, parameter, return, class, object, keyboard, processor, memory"},
+ {g:"Social Studies",n:"Canadian Geography",t:"Canadian Geography",w:"latitude, longitude, landform, Canadian Shield, tundra, boreal forest, prairie, permafrost, watershed, climate, precipitation, population density, urbanization, immigration, migration, renewable, nonrenewable, glacier, cordillera, lowlands, ecozone, Indigenous, census, map scale, topographic"},
+ {g:"Social Studies",n:"Canadian History",t:"Canadian History",w:"Confederation, Vimy Ridge, conscription, suffrage, residential schools, Great Depression, Dieppe, Juno Beach, Holocaust, Cold War, peacekeeping, Quiet Revolution, Charter of Rights, multiculturalism, sovereignty, referendum, treaty, armistice, prohibition, Persons Case, medicare, internment, baby boom, United Nations, NATO, Expo"},
+ {g:"Languages",n:"English – Literary Terms",t:"Literary Terms",w:"metaphor, simile, alliteration, onomatopoeia, personification, hyperbole, imagery, irony, foreshadowing, flashback, protagonist, antagonist, theme, setting, plot, climax, conflict, symbolism, tone, mood, narrator, point of view, allusion, oxymoron, stanza, sonnet, rhyme, rhythm, dialogue, resolution"},
+ {g:"Languages",n:"French – Basic Vocabulary",t:"Le vocabulaire",w:"bonjour, au revoir, merci, famille, école, maison, ami, livre, cahier, crayon, stylo, professeur, élève, chat, chien, pomme, fromage, pain, lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche, été, hiver, printemps, automne, neige"},
+ {g:"Health & Arts",n:"Health & Phys Ed",t:"Health and Physical Education",w:"fitness, endurance, flexibility, strength, cardio, warm up, cool down, nutrition, hydration, protein, fibre, sleep, stretching, agility, balance, coordination, teamwork, sportsmanship, heart rate, muscles, wellness, mindfulness, posture, recovery"},
+ {g:"Health & Arts",n:"Music",t:"Music Vocabulary",w:"rhythm, melody, harmony, tempo, dynamics, crescendo, staccato, legato, treble clef, bass clef, quarter note, half note, whole note, rest, measure, time signature, key signature, scale, chord, octave, forte, piano, allegro, adagio, ensemble"}
+];
+const $=id=>document.getElementById(id);
+const COLS=6;
+let saved={};try{saved=JSON.parse(localStorage.getItem('ws-saved')||'{}')||{}}catch(e){}
+let state=null,found=new Set(),drag=null;
+
+const clean=w=>w.normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z]/g,'');
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+
+function fillPresets(keep){
+  const groups={};LISTS.forEach((l,i)=>{(groups[l.g]=groups[l.g]||[]).push(`<option value="p${i}">${esc(l.n)}</option>`)});
+  let h=Object.entries(groups).map(([g,o])=>`<optgroup label="${esc(g)}">${o.join('')}</optgroup>`).join('');
+  const names=Object.keys(saved);
+  if(names.length)h+=`<optgroup label="My saved lists">${names.map(n=>`<option value="s:${esc(n)}">${esc(n)}</option>`).join('')}</optgroup>`;
+  h+=`<option value="custom">Custom (type your own)</option>`;
+  $('preset').innerHTML=h;if(keep)$('preset').value=keep;
+}
+function loadPreset(){
+  const v=$('preset').value;$('del').hidden=!v.startsWith('s:');
+  if(v==='custom'){$('words').value='';$('title').value='My Word Search';$('words').focus();return}
+  if(v.startsWith('s:')){const n=v.slice(2);$('title').value=n;$('words').value=(saved[n]||[]).join('\n')}
+  else{const l=LISTS[+v.slice(1)];$('title').value=l.t;$('words').value=l.w.split(/\s*,\s*/).join('\n')}
+  make();
+}
+function parseWords(){
+  const seen=new Set(),out=[];
+  for(const raw of $('words').value.split(/[\n,;]+/)){const t=raw.trim(),k=clean(t);if(k.length>=2&&!seen.has(k)){seen.add(k);out.push({t,k})}}
+  return out;
+}
+function dirs(){
+  const d=[];if($('dA').checked)d.push([0,1]);if($('dD').checked)d.push([1,0]);if($('dG').checked)d.push([1,1],[-1,1]);
+  if($('dB').checked)d.slice().forEach(([a,b])=>d.push([-a,-b]));
+  return d.length?d:[[0,1]];
+}
+function make(reuse){
+  let pick;
+  if(reuse&&state)pick=state.entries.map(e=>({t:e.t,k:e.k}));
+  else{const all=parseWords();const n=Math.max(3,Math.min(60,+$('count').value||15));pick=shuffle(all.slice()).slice(0,n)}
+  if(!pick.length){$('status').textContent='Add some words first.';$('status').className='status warn';return}
+  const D=dirs(),sv=$('size').value;
+  const longest=Math.max(...pick.map(p=>p.k.length)),letters=pick.reduce((s,p)=>s+p.k.length,0);
+  let N=sv==='auto'?Math.min(25,Math.max(8,longest,Math.ceil(Math.sqrt(letters*1.9)))):+sv;
+  let best=null;
+  for(let tries=0;tries<6;tries++){const r=place(pick,N,D);if(!best||r.missed.length<best.missed.length)best=r;if(!r.missed.length)break}
+  const pool=$('filler').value==='words'?pick.map(p=>p.k).join(''):'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  best.g=best.g.map(ch=>ch||pool[Math.random()*pool.length|0]);
+  state={...best,N};found=new Set();render();
+}
+function place(pick,N,D){
+  const g=Array(N*N).fill(''),entries=[],missed=[];
+  const order=pick.slice().sort((a,b)=>b.k.length-a.k.length);
+  const cyc=shuffle(D.slice());let ci=0;
+  for(const p of order){
+    if(p.k.length>N){missed.push(p.t);continue}
+    let fits=[];const pref=cyc[ci++%cyc.length];
+    for(let i=0;i<900;i++){
+      if(i===400&&fits.length)break;
+      const [dr,dc]=i<400?pref:D[Math.random()*D.length|0],L=p.k.length;
+      const r=Math.random()*N|0,c=Math.random()*N|0,er=r+dr*(L-1),ec=c+dc*(L-1);
+      if(er<0||er>=N||ec<0||ec>=N)continue;
+      let ok=true,ov=0,cells=[];
+      for(let j=0;j<L;j++){const idx=(r+dr*j)*N+(c+dc*j),ch=g[idx];if(ch&&ch!==p.k[j]){ok=false;break}if(ch)ov++;cells.push(idx)}
+      if(ok&&ov<L)fits.push({cells,ov});
+    }
+    if(!fits.length){missed.push(p.t);continue}
+    const over=fits.filter(f=>f.ov>0);
+    const src=over.length&&Math.random()<.6?over:fits,ch=src[Math.random()*src.length|0];
+    ch.cells.forEach((idx,j)=>g[idx]=p.k[j]);entries.push({...p,cells:ch.cells});
+  }
+  entries.sort((a,b)=>a.t.localeCompare(b.t,undefined,{sensitivity:'base'}));
+  return{g,entries,missed};
+}
+function gridHTML(key){
+  const ans=new Set(state.entries.flatMap(e=>e.cells)),low=$('case').value==='low';
+  return state.g.map((ch,i)=>`<div class="c${ans.has(i)?' ans':''}" data-i="${i}" role="gridcell">${low?ch.toLowerCase():ch}</div>`).join('');
+}
+const fmt=n=>n<0?'−'+(-n):String(n);
+const origin=N=>({ox:Math.floor((N-1)/2),oy:Math.floor(N/2)});
+function info(e,N){
+  const {ox,oy}=origin(N),r0=e.cells[0]/N|0,c0=e.cells[0]%N,r1=e.cells[1]/N|0,c1=e.cells[1]%N;
+  const x=c0-ox,y=oy-r0,dx=c1-c0,dy=-(r1-r0);
+  if(dx===0)return{s:'∞',eq:`x = ${fmt(x)}`};
+  const m=dy/dx;if(m===0)return{s:'0',eq:`y = ${fmt(y)}`};
+  const b=y-m*x;return{s:m>0?'+1':'−1',eq:`y = ${m>0?'':'−'}x${b>0?' + '+b:b<0?' − '+(-b):''}`};
+}
+function axesSVG(N){
+  const {ox,oy}=origin(N),X=ox+.5,Y=oy+.5,h=.3,w=.15;
+  return `<line x1="0" y1="${Y}" x2="${N}" y2="${Y}"/><line x1="${X}" y1="0" x2="${X}" y2="${N}"/>`+
+   `<polygon points="${N},${Y} ${N-h},${Y-w} ${N-h},${Y+w}"/><polygon points="0,${Y} ${h},${Y-w} ${h},${Y+w}"/>`+
+   `<polygon points="${X},0 ${X-w},${h} ${X+w},${h}"/><polygon points="${X},${N} ${X-w},${N-h} ${X+w},${N-h}"/>`;
+}
+function listHTML(key){
+  const tS=$('tSlope').checked,tE=$('tEq').checked;
+  if(!tS&&!tE)return key?'':`<ul class="words">${state.entries.map(e=>`<li data-k="${e.k}">${esc(e.t)}</li>`).join('')}</ul>`;
+  const rows=state.entries.map(e=>{const f=info(e,state.N);
+    return `<tr data-k="${e.k}"><td class="w">${esc(e.t)}</td>${tS?`<td class="sl">${['−1','0','+1','∞'].map(v=>`<span class="ch${v===f.s?' ok':''}">${v}</span>`).join('')}</td>`:''}${tE?`<td><span class="blank"></span><span class="a">${f.eq}</span></td>`:''}</tr>`}).join('');
+  return `<table class="tasks"><thead><tr><th>Word</th>${tS?'<th>Slope (circle one)</th>':''}${tE?'<th>Equation of the line</th>':''}</tr></thead><tbody>${rows}</tbody></table>`;
+}
+function render(){
+  const N=state.N,ax=$('axes').checked,{ox,oy}=origin(N),show=v=>N<=18||v%2===0;
+  const xl=Array.from({length:N},(_,c)=>`<span>${show(c-ox)?fmt(c-ox):''}</span>`).join('');
+  const yl=Array.from({length:N},(_,r)=>`<span>${show(oy-r)?fmt(oy-r):''}</span>`).join('');
+  [['board','grid'],['kboard','keygrid']].forEach(([b,g])=>{
+    const B=$(b),s=B.querySelector('.axes-svg');B.classList.toggle('axes',ax);B.style.setProperty('--n',N);
+    $(g).innerHTML=gridHTML();s.setAttribute('viewBox',`0 0 ${N} ${N}`);s.innerHTML=ax?axesSVG(N):'';
+    B.querySelector('.xlab').innerHTML=ax?xl:'';B.querySelector('.ylab').innerHTML=ax?yl:'';
+  });
+  $('grid').classList.toggle('show',$('showAns').checked);$('sheet').classList.toggle('answers',$('showAns').checked);
+  $('wordlist').innerHTML=listHTML();$('keylist').innerHTML=listHTML(true);
+  [...found].forEach((k,n)=>{const e=state.entries.find(x=>x.k===k);if(!e)return;e.cells.forEach(i=>$('grid').children[i].classList.add('f'+(n%COLS)));
+    const li=$('wordlist').querySelector(`[data-k="${k}"]`);if(li)li.classList.add('done')});
+  const tS=$('tSlope').checked,tE=$('tEq').checked,pt=$('ptask');pt.hidden=!(tS||tE);
+  pt.textContent=(tS&&tE?'Then, for each word, circle the slope of the line it lies on and write the equation of that line.':tS?'Then circle the slope of the line each word lies on.':'Then write the equation of the line through each word.')
+    +(tS?' (∞ means a vertical line, where the slope is undefined.)':'')+(ax?' Every letter sits on a point with whole-number coordinates, and (0, 0) is where the axes cross.':'');
+  const t=$('title').value.trim()||'Word Search';$('ptitle').textContent=t;$('ktitle').textContent=t+' – answer key';
+  const D=dirs(),parts=[];if($('dA').checked)parts.push('across');if($('dD').checked)parts.push('down');if($('dG').checked)parts.push('diagonally');
+  $('psub').textContent=`Find the ${state.entries.length} hidden words. They can run ${parts.join(', ').replace(/, ([^,]*)$/,' and $1')||'across'}${$('dB').checked?', forwards or backwards':''}.`;
+  const st=$('status');
+  if(state.missed.length){st.className='status warn';st.textContent=`Couldn't fit: ${state.missed.join(', ')}. Try a bigger grid or fewer words.`}
+  else{st.className='status';st.textContent=`Placed all ${state.entries.length} words in a ${state.N}×${state.N} grid.`}
+  progress();
+}
+function progress(){
+  const n=state.entries.length;
+  $('progress').innerHTML=found.size===n&&n?`<b>All ${n} words found — nice work!</b>`:found.size?`Found ${found.size} of ${n}.`:'';
+}
+
+/* drag-to-solve */
+const cellAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.classList.contains('c')&&el.parentNode===$('grid')?+el.dataset.i:null};
+function line(a,b){
+  const N=state.N,r1=a/N|0,c1=a%N,r2=b/N|0,c2=b%N,dr=Math.sign(r2-r1),dc=Math.sign(c2-c1);
+  const lr=Math.abs(r2-r1),lc=Math.abs(c2-c1);
+  if(!(lr===0||lc===0||lr===lc))return[a];
+  const L=Math.max(lr,lc),out=[];for(let j=0;j<=L;j++)out.push((r1+dr*j)*N+(c1+dc*j));return out;
+}
+function paintSel(cells){for(const el of $('grid').querySelectorAll('.sel'))el.classList.remove('sel');cells.forEach(i=>$('grid').children[i].classList.add('sel'))}
+$('grid').addEventListener('pointerdown',e=>{const i=cellAt(e.clientX,e.clientY);if(i==null)return;e.preventDefault();drag={s:i,cells:[i]};$('grid').setPointerCapture(e.pointerId);paintSel(drag.cells)});
+$('grid').addEventListener('pointermove',e=>{if(!drag)return;const i=cellAt(e.clientX,e.clientY);if(i==null)return;drag.cells=line(drag.s,i);paintSel(drag.cells)});
+const endDrag=()=>{
+  if(!drag)return;const sel=drag.cells,key=sel.join(','),rev=sel.slice().reverse().join(',');drag=null;paintSel([]);
+  const hit=state.entries.find(e=>!found.has(e.k)&&(e.cells.join(',')===key||e.cells.join(',')===rev));
+  if(hit){const cls='f'+(found.size%COLS);found.add(hit.k);hit.cells.forEach(i=>$('grid').children[i].classList.add(cls));
+    const li=$('wordlist').querySelector(`[data-k="${hit.k}"]`);if(li)li.classList.add('done');progress()}
+};
+$('grid').addEventListener('pointerup',endDrag);$('grid').addEventListener('pointercancel',endDrag);
+
+/* controls */
+$('size').innerHTML='<option value="auto">Auto</option>'+Array.from({length:18},(_,i)=>`<option value="${i+8}">${i+8} × ${i+8}</option>`).join('');
+$('preset').addEventListener('change',loadPreset);
+$('make').addEventListener('click',()=>make());
+$('shuffle').addEventListener('click',()=>make(true));
+['size','filler','dA','dD','dG','dB'].forEach(id=>$(id).addEventListener('change',()=>make(true)));
+$('case').addEventListener('change',()=>render());
+$('title').addEventListener('input',()=>{if(state)render()});
+$('showAns').addEventListener('change',e=>{$('grid').classList.toggle('show',e.target.checked);$('sheet').classList.toggle('answers',e.target.checked)});
+$('tEq').addEventListener('change',e=>{if(e.target.checked)$('axes').checked=true;render()});
+['tSlope','axes'].forEach(id=>$(id).addEventListener('change',()=>render()));
+$('print').addEventListener('click',()=>{document.body.classList.toggle('withkey',$('keyPrint').checked);try{window.print()}catch(e){$('status').textContent='Printing is blocked here — open the page in its own tab.'}});
+$('copy').addEventListener('click',()=>{
+  const low=$('case').value==='low',N=state.N,rows=[];
+  for(let r=0;r<N;r++)rows.push(state.g.slice(r*N,r*N+N).map(c=>low?c.toLowerCase():c).join(' '));
+  const tS=$('tSlope').checked,tE=$('tEq').checked;
+  const wl=tS||tE?state.entries.map(e=>`${e.t}${tS?'   Slope: −1  0  +1  ∞':''}${tE?'   Equation: __________':''}`).join('\n'):state.entries.map(e=>e.t).join(', ');
+  const txt=`${$('ptitle').textContent}\n\n${rows.join('\n')}\n\nWords:\n${wl}`;
+  const done=()=>{$('status').className='status';$('status').textContent='Puzzle copied as text.'};
+  const fallback=()=>{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){}ta.remove()};
+  try{navigator.clipboard.writeText(txt).then(done,fallback)}catch(e){fallback()}
+});
+$('save').addEventListener('click',()=>{
+  const n=($('title').value.trim()||'My list').slice(0,60),w=parseWords().map(p=>p.t);
+  if(!w.length){$('status').textContent='Nothing to save yet.';return}
+  saved[n]=w;try{localStorage.setItem('ws-saved',JSON.stringify(saved))}catch(e){}
+  fillPresets('s:'+n);$('del').hidden=false;$('status').className='status';$('status').textContent=`Saved "${n}" in this browser.`;
+});
+$('del').addEventListener('click',()=>{
+  const v=$('preset').value;if(!v.startsWith('s:'))return;delete saved[v.slice(2)];
+  try{localStorage.setItem('ws-saved',JSON.stringify(saved))}catch(e){}
+  fillPresets('p0');loadPreset();
+});
+
+fillPresets('p0');loadPreset();
+}
+</script>
+<script src="/zhome.js"></script>
+</body>
+</html>

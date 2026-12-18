@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carnival Games Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lively classroom carnival, still crisp and readable on a projector
+   IDEA: a midway game booth with a prize board beside it
+   PICTURE: the booth stage itself: real dice, cards, spinners and coins under a striped awning
+   COLOUR and TYPE: booth red, felt teal, prize gold; Bungee for titles, Nunito for everything else
+   LAYOUT: game strip, then booth + scoreboard, then outcome board + convergence chart, then all-games race */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#14161b);--panel:light-dark(#fff,#1e222a);--ink:light-dark(#1b1d22,#eef0f3);--mute:light-dark(#5b626e,#a3abb8);--line:light-dark(#e3dfd6,#323844);--red:light-dark(#c8102e,#ff5a6e);--teal:light-dark(#0f7d72,#3cc7b6);--gold:light-dark(#b98a00,#f4c430);--felt:#0f4f5c;--soft:light-dark(#f3f0ea,#262b34)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,40px) max(4vw,14px);max-width:1320px;margin:0 auto}
+h1,h2{font-family:Bungee,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,44px);color:var(--red)}h2{font-size:22px;margin-bottom:12px}
+.sub{color:var(--mute);margin:6px 0 16px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tabs button,.btn{font:800 15px Nunito,sans-serif;min-height:44px;padding:8px 14px;border-radius:10px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.tabs b{font-family:Bungee,sans-serif;font-weight:400;margin-right:6px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn.go{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;margin-top:18px}
+.booth{border-radius:16px;overflow:hidden;background:var(--felt);color:#fff;box-shadow:0 10px 30px #0003}
+.awning{height:34px;background:repeating-linear-gradient(90deg,#c8102e 0 40px,#fff 40px 80px);-webkit-mask:radial-gradient(20px 14px at 20px 20px,#000 98%,#0000) 0 0/40px 100%,linear-gradient(#000 0 0) 0 0/100% 20px no-repeat;mask:radial-gradient(20px 14px at 20px 20px,#000 98%,#0000) 0 0/40px 100%,linear-gradient(#000 0 0) 0 0/100% 20px no-repeat}
+.bin{padding:14px clamp(14px,3vw,28px) 22px}
+.bin h2{color:var(--gold,#f4c430);color:#f4c430;font-size:clamp(22px,3vw,32px);margin:0}
+.rule{margin:6px 0 0;color:#dbe9ec;max-width:60ch}
+.stage{min-height:230px;display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:center;padding:22px 0}
+.stage{--d:92px;--c:104px;--k:74px}
+.stage.m10{--d:50px;--c:60px;--k:34px;gap:14px 18px}
+.stage.m100{--d:24px;--c:30px;--k:13px;gap:8px 10px}
+.die{width:var(--d);height:var(--d);background:#fff;border-radius:calc(var(--d)*.17);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:calc(var(--d)*.13);box-shadow:inset 0 calc(var(--d)*-.06) 0 #d9dde2,0 4px 10px #0005}
+.die i{width:calc(var(--d)*.2);height:calc(var(--d)*.2);border-radius:50%;place-self:center;background:transparent}.die i.on{background:#1b1d22}
+.card{width:var(--c);height:calc(var(--c)*1.4);background:#fff;border-radius:calc(var(--c)*.11);color:#1b1d22;position:relative;box-shadow:0 4px 10px #0005;font-weight:800;font-size:calc(var(--c)*.21)}
+.card.r{color:#c8102e}.card span{position:absolute;top:.35em;left:.45em;line-height:1}.card em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:2.6em;line-height:1}
+.card span.b{top:auto;left:auto;bottom:.35em;right:.45em;transform:rotate(180deg)}
+.card.mini em{font-size:2em;text-align:center}
+.coin{width:var(--k);height:var(--k);border-radius:50%;display:grid;place-items:center;font:400 calc(var(--k)*.4) Bungee,sans-serif;box-shadow:inset 0 0 0 calc(var(--k)*.07) #0002,0 3px 8px #0005}
+.item{display:flex;flex-direction:column;align-items:center;gap:4px}
+.item .v{display:flex;gap:5px;align-items:center}.m100 .item .v{gap:2px}
+.item b{font-weight:800;font-size:16px;color:#f4c430;white-space:nowrap}.m100 .item b{font-size:11px}.item b.z{color:#ffffff66}
+.item.top .v{filter:drop-shadow(0 0 7px #f4c430) drop-shadow(0 0 3px #f4c430)}
+.stage.anim .item{animation:pop .35s both}
+@keyframes pop{from{opacity:0;transform:scale(.3) translateY(-14px)}}
+.chip{background:#fff;color:#1b1d22;border-radius:6px;padding:2px 6px;font-weight:800;font-size:12px;white-space:nowrap}
+.mw{width:62px;height:auto;display:block}
+.stage.flood{flex-direction:column;gap:12px}
+.stage canvas{display:block;border-radius:6px;max-width:100%}
+.fkey{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;font-size:14px;font-weight:600}.fkey i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.tally{font:400 clamp(22px,3vw,30px) Bungee,sans-serif;color:#f4c430}
+.coin.h{background:radial-gradient(circle at 35% 30%,#ffe58a,#e0a800);color:#6b4d00}.coin.t{background:radial-gradient(circle at 35% 30%,#e9edf1,#9aa5b1);color:#39424c}
+.spin{text-align:center;font-weight:800}.spin svg{width:clamp(140px,22vw,190px);height:auto;display:block}
+.wheel{transition:transform 1s cubic-bezier(.2,.8,.2,1)}
+.note{min-height:56px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;text-align:center;font-size:20px;font-weight:600}
+.win{font:400 26px Bungee,sans-serif;color:#f4c430}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
+.ctl .btn{border-color:#ffffff40;background:#ffffff18;color:#fff}.ctl .btn.go{background:#c8102e;border-color:#c8102e}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.big{font:400 clamp(40px,6vw,64px)/1 Bungee,sans-serif;color:var(--teal);margin:4px 0 2px;white-space:nowrap}
+.lbl{color:var(--mute);font-size:14px;font-weight:600}
+.kv{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin-top:14px;font-size:16px}.kv b{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kv .ev{color:var(--red)}
+.opts{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.opts label{display:flex;gap:8px;align-items:center;font-weight:600;min-height:44px}
+.opts input[type=number]{width:96px;font:16px Nunito;padding:8px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.opts input[type=checkbox]{width:22px;height:22px;accent-color:var(--red)}
+.hint{font-size:13px;color:var(--mute);margin-top:10px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th{font-size:13px;color:var(--mute);font-weight:800}
+td:first-child,th:first-child{text-align:left;white-space:normal}
+tr.hit td{background:var(--soft)}
+.track{position:relative;height:14px;width:100%;min-width:90px;background:var(--soft);border-radius:4px}
+.fill{position:absolute;inset:0 auto 0 0;background:var(--teal);border-radius:0 4px 4px 0}
+.tick{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;background:var(--red);border-radius:2px}
+body:not(.theory) .th{display:none}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:10px}.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;font-weight:700;padding:4px 8px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-130%);display:none}
+.scroll{overflow-x:auto}
+tr.top td{font-weight:800}
+@media(max-width:900px){.grid,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.stage{--d:72px;--c:84px;--k:56px}.stage.m10{--d:38px;--c:46px;--k:24px}.stage.m100{--d:20px;--c:26px;--k:10px}.mw{width:46px}table{font-size:13px}.track{min-width:60px}}
+@media(prefers-reduced-motion:reduce){.wheel{transition:none}}
+</style></head><body>
+<div class="band">
+  <h1>Carnival Games Simulator</h1>
+  <p class="sub">Pick a game, play it, and watch the average winnings per play settle down as the number of plays grows. Keys: <b>1–8</b> pick a game, <b>Space</b> plays once.</p>
+  <div class="tabs" id="tabs" role="group" aria-label="Choose a game"></div>
+
+  <div class="grid">
+    <section class="booth" aria-live="polite">
+      <div class="awning"></div>
+      <div class="bin">
+        <h2 id="gname"></h2>
+        <p class="rule" id="grule"></p>
+        <div class="stage" id="stage"></div>
+        <div class="note" id="note">Press Play to start</div>
+        <div class="ctl">
+          <button class="btn go" data-n="1">Play once</button>
+          <button class="btn" data-n="10">×10</button>
+          <button class="btn" data-n="100">×100</button>
+          <button class="btn" data-n="1000">×1,000</button>
+          <button class="btn" data-n="10000">×10,000</button>
+          <button class="btn" id="reset">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="lbl">Average winnings per play</div>
+      <div class="big" id="avg">—</div>
+      <div class="kv">
+        <span>Plays</span><b id="plays">0</b>
+        <span>Total won</span><b id="total">$0.00</b>
+        <span class="th">Expected value</span><b class="th ev" id="ev"></b>
+        <span>Cost to play × plays</span><b id="paid">$0.00</b>
+        <span>Player's net result</span><b id="net">$0.00</b>
+        <span>Net per play</span><b id="netpp">—</b>
+      </div>
+      <div class="opts">
+        <label>Cost to play $ <input type="number" id="cost" min="0" step="0.25" value="1.00"></label>
+        <label><input type="checkbox" id="thy"> Show theory</label>
+      </div>
+      <p class="hint">Theory is hidden at first so students can predict the expected value before revealing it.</p>
+    </aside>
+  </div>
+
+  <div class="two">
+    <section class="panel">
+      <h2>Outcome board</h2>
+      <div class="scroll"><table id="otab"></table></div>
+      <div class="legend"><span><i style="background:var(--teal)"></i>Experimental probability</span><span class="th"><i style="background:var(--red);width:4px"></i>Theoretical probability</span></div>
+    </section>
+    <section class="panel">
+      <h2>Average per play over time</h2>
+      <div class="fig" id="fig"><svg id="chart" role="img" aria-label="Running average winnings per play"></svg><div class="tip" id="tip"></div></div>
+    </section>
+  </div>
+
+  <section class="panel" style="margin-top:20px">
+    <h2>Race all 8 games</h2>
+    <p class="sub" style="margin-top:0">Simulates every game the same number of times so the class can rank them. This doesn't change the game stats above.</p>
+    <div class="ctl" style="justify-content:flex-start;margin-bottom:12px">
+      <button class="btn go" data-race="1000">1,000 each</button><button class="btn" data-race="10000">10,000 each</button><button class="btn" data-race="100000">100,000 each</button>
+    </div>
+    <div class="scroll"><table id="race"><tr><td style="color:var(--mute)">Choose a number of plays to run the race.</td></tr></table></div>
+  </section>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const R=n=>Math.floor(Math.random()*n);
+const D=()=>1+R(6);
+const money=x=>(x<0?'−$':'$')+Math.abs(x).toFixed(2);
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const frac=(n,d)=>{const g=gcd(n,d);return d/g===1?String(n/g):`${n/g}/${d/g}`};
+const RANK=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const RNAME=['Ace','2','3','4','5','6','7','8','9','10','Jack','Queen','King'];
+const SUIT=['♥︎','♦︎','♣︎','♠︎'],SNAME=['Hearts','Diamonds','Clubs','Spades'];
+const card=i=>({r:i%13,s:Math.floor(i/13)});
+const cname=c=>`${RNAME[c.r]} of ${SNAME[c.s]}`;
+const SA=[1,2,3,4],SB=[0,2,5],P4=[0,2,4,5,6,8,10,15,20];
+
+const games=[
+{name:'Simple Simon',rule:'Roll one die. Win the number showing ÷ 3 dollars.',evf:'7/6',
+ out:[1,2,3,4,5,6].map(n=>({label:'Roll '+n,prize:n/3,num:1,den:6})),
+ play(){const a=D();return{k:a-1,vis:{dice:[a]},note:`${a} ÷ 3`}}},
+{name:'Difference Dice',rule:'Roll two dice and subtract the smaller from the larger. Doubles win $4, a difference of 5 wins $6, anything else wins $0.',evf:'1',
+ out:[{label:'Doubles (difference 0)',prize:4,num:6,den:36},{label:'Difference 5',prize:6,num:2,den:36},{label:'Any other difference',prize:0,num:28,den:36}],
+ play(){const a=D(),b=D(),d=Math.abs(a-b);return{k:d===0?0:d===5?1:2,vis:{dice:[a,b]},note:`${Math.max(a,b)} − ${Math.min(a,b)} = ${d}`}}},
+{name:'Finding Love',rule:'Draw one card. Queen of Hearts wins $25, Ace of Hearts wins $10, any other Heart wins $3, a non-Heart wins $0.',evf:'17/13',
+ out:[{label:'Queen of Hearts',prize:25,num:1,den:52},{label:'Ace of Hearts',prize:10,num:1,den:52},{label:'Any other Heart',prize:3,num:11,den:52},{label:'Non-Heart',prize:0,num:39,den:52}],
+ play(){const c=card(R(52));return{k:c.s===0?(c.r===11?0:c.r===0?1:2):3,vis:{cards:[c]},note:cname(c)}}},
+{name:'Spinner Multiply',rule:'Spin A (1, 2, 3, 4) and B (0, 2, 5). Multiply them and win that many dimes ($0.10 each).',evf:'7/12',
+ out:P4.map(v=>({label:v===0?'Product 0 (B lands on 0)':'Product '+v,prize:v/10,num:v===0?4:1,den:12})),
+ play(){const ia=R(4),ib=R(3),p=SA[ia]*SB[ib];return{k:P4.indexOf(p),vis:{spin:[ia,ib]},note:`${SA[ia]} × ${SB[ib]} = ${p} dimes`}}},
+{name:'Coin Match',rule:'Flip 5 coins. Exactly 4 matching wins $3, all 5 matching wins $10, anything else wins $0.',evf:'25/16',
+ out:[{label:'All 5 match',prize:10,num:2,den:32},{label:'Exactly 4 match',prize:3,num:10,den:32},{label:'Anything else',prize:0,num:20,den:32}],
+ play(){const f=Array.from({length:5},()=>R(2)),h=f.reduce((s,x)=>s+x,0),m=Math.max(h,5-h);return{k:m===5?0:m===4?1:2,vis:{coins:f},note:`${h} heads, ${5-h} tails`}}},
+{name:'King Me',rule:'Draw two cards without replacement. A pair of Kings wins $100, any other pair wins $10, no pair wins $0.',evf:'220/221',
+ out:[{label:'Pair of Kings',prize:100,num:12,den:2652},{label:'Any other pair',prize:10,num:144,den:2652},{label:'No pair',prize:0,num:2496,den:2652}],
+ play(){const a=R(52);let b=R(51);if(b>=a)b++;const c1=card(a),c2=card(b);return{k:c1.r===c2.r?(c1.r===12?0:1):2,vis:{cards:[c1,c2]},note:`${RNAME[c1.r]} and ${RNAME[c2.r]}`}}},
+{name:'Odds and Evens',rule:'Roll two dice and add them. An even sum wins $2, an odd sum wins $0.',evf:'1',
+ out:[{label:'Even sum',prize:2,num:18,den:36},{label:'Odd sum',prize:0,num:18,den:36}],
+ play(){const a=D(),b=D(),s=a+b;return{k:s%2,vis:{dice:[a,b]},note:`${a} + ${b} = ${s}`}}},
+{name:'Perfect Squares',rule:'Roll one die. Win the square of the number ÷ 10 dollars.',evf:'91/60',
+ out:[1,2,3,4,5,6].map(n=>({label:'Roll '+n,prize:n*n/10,num:1,den:6})),
+ play(){const a=D();return{k:a-1,vis:{dice:[a]},note:`${a}² ÷ 10 = ${a*a} ÷ 10`}}}
+];
+games.forEach(g=>g.ev=g.out.reduce((s,o)=>s+o.prize*o.num/o.den,0));
+const fresh=g=>({n:0,total:0,counts:g.out.map(()=>0),hist:[],stride:1,last:null});
+const st=games.map(fresh);
+let gi=0,busy=false,rot=[0,0];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const die=n=>`<div class="die" aria-label="Die showing ${n}">${[...Array(9)].map((_,i)=>`<i class="${PIPS[n].includes(i)?'on':''}"></i>`).join('')}</div>`;
+const cardH=(c,mini)=>mini?`<div class="card mini ${c.s<2?'r':''}"><em>${RANK[c.r]}<br>${SUIT[c.s]}</em></div>`:`<div class="card ${c.s<2?'r':''}" aria-label="${cname(c)}"><span>${RANK[c.r]}<br>${SUIT[c.s]}</span><em>${SUIT[c.s]}</em><span class="b">${RANK[c.r]}<br>${SUIT[c.s]}</span></div>`;
+const coin=f=>`<div class="coin ${f?'h':'t'}" aria-label="${f?'Heads':'Tails'}">${f?'H':'T'}</div>`;
+const COLS=['#c8102e','#f4c430','#1f8fd6','#ffffff'];
+function wheel(vals,id,name){
+  const k=vals.length,pt=a=>[(90*Math.sin(a*Math.PI/180)).toFixed(2),(-90*Math.cos(a*Math.PI/180)).toFixed(2)];
+  const secs=vals.map((v,i)=>{const a0=i*360/k,a1=(i+1)*360/k,[x0,y0]=pt(a0),[x1,y1]=pt(a1),m=(a0+a1)/2,lx=55*Math.sin(m*Math.PI/180),ly=-55*Math.cos(m*Math.PI/180),fill=COLS[i%4];
+    return `<path d="M0 0L${x0} ${y0}A90 90 0 0 1 ${x1} ${y1}Z" fill="${fill}" stroke="#0f4f5c" stroke-width="3"/><text x="${lx.toFixed(1)}" y="${(ly+11).toFixed(1)}" text-anchor="middle" font-family="Bungee" font-size="30" fill="${fill==='#c8102e'||fill==='#1f8fd6'?'#fff':'#1b1d22'}">${v}</text>`}).join('');
+  return `<div class="spin"><svg viewBox="-100 -112 200 212"><g class="wheel" id="${id}">${secs}</g><circle r="9" fill="#1b1d22"/><path d="M-12 -110L12 -110L0 -84Z" fill="#fff" stroke="#1b1d22" stroke-width="2"/></svg>Spinner ${name}</div>`;
+}
+function miniWheel(vals,i){
+  const k=vals.length,r=360-(i+.5)*360/k;
+  return wheel(vals,'','').replace('<div class="spin">','').replace(/<\/svg>.*$/s,'</svg>').replace('<svg ','<svg class="mw" ').replace('class="wheel" id=""',`transform="rotate(${r})"`);
+}
+function visHTML(vis,mode){
+  if(vis.dice)return vis.dice.map(die).join('');
+  if(vis.cards)return vis.cards.map(c=>cardH(c,mode==='m100')).join('');
+  if(vis.coins)return vis.coins.map(coin).join('');
+  return mode==='m100'?`<span class="chip">${SA[vis.spin[0]]}×${SB[vis.spin[1]]}</span>`:miniWheel(SA,vis.spin[0])+miniWheel(SB,vis.spin[1]);
+}
+function stage(vis){
+  const s=$('#stage');
+  if(!vis.spin||!$('#wA'))s.className='stage';
+  if(vis.spin){
+    if(!$('#wA'))s.innerHTML=wheel(SA,'wA','A')+wheel(SB,'wB','B');
+    [[SA,'wA'],[SB,'wB']].forEach(([v,id],j)=>{const k=v.length,i=vis.spin[j],th=(i+.15+Math.random()*.7)*360/k,target=(360-th)%360,cur=((rot[j]%360)+360)%360;
+      rot[j]+=720+((target-cur+360)%360);$('#'+id).style.transform=`rotate(${rot[j]}deg)`});
+    return;
+  }
+  s.innerHTML=vis.dice?vis.dice.map(die).join(''):vis.cards?vis.cards.map(cardH).join(''):vis.coins.map(coin).join('');
+}
+function record(g,s,res){
+  s.n++;s.total+=g.out[res.k].prize;s.counts[res.k]++;s.last=res;
+  if(s.n%s.stride===0){s.hist.push([s.n,s.total/s.n]);if(s.hist.length>800){s.hist=s.hist.filter((_,i)=>i%2===1);s.stride*=2}}
+}
+const cost=()=>Math.max(0,parseFloat($('#cost').value)||0);
+function update(){
+  const g=games[gi],s=st[gi],c=cost();
+  $('#avg').textContent=s.n?money(s.total/s.n):'—';
+  $('#plays').textContent=s.n.toLocaleString();
+  $('#total').textContent=money(s.total);
+  $('#ev').textContent=`${g.evf.includes('/')?g.evf+' ≈ ':''}$${g.ev.toFixed(g.ev%0.01>1e-9&&Math.abs(g.ev-1)<.01?3:2)}`;
+  $('#paid').textContent=money(c*s.n);
+  $('#net').textContent=money(s.total-c*s.n);
+  $('#netpp').textContent=s.n?money(s.total/s.n-c):'—';
+  if(s.summary)$('#note').innerHTML=s.summary;
+  else if(s.last)$('#note').innerHTML=`<span>${s.last.note}</span><span class="win">${money(g.out[s.last.k].prize)}</span>`;
+  else $('#note').textContent='Press Play to start';
+  const th=document.body.classList.contains('theory');
+  const fr=s.counts.map(x=>s.n?x/s.n:0),ps=g.out.map(o=>o.num/o.den);
+  const top=Math.max(1e-9,...fr,...(th?ps:[]));
+  $('#otab').innerHTML=`<tr><th>Outcome</th><th>Prize</th><th>Count</th><th>Experimental</th><th class="th">Theoretical</th><th style="width:30%"></th></tr>`+
+    g.out.map((o,i)=>`<tr class="${s.last&&s.last.k===i?'hit':''}"><td>${o.label}</td><td>${money(o.prize)}</td><td>${s.counts[i].toLocaleString()}</td><td>${s.n?fr[i].toFixed(3):'—'}</td><td class="th">${frac(o.num,o.den)} ≈ ${ps[i].toFixed(3)}</td><td><div class="track"><div class="fill" style="width:${fr[i]/top*100}%"></div>${th?`<div class="tick" style="left:${ps[i]/top*100}%"></div>`:''}</div></td></tr>`).join('');
+  draw();
+}
+const svg=$('#chart'),tip=$('#tip');let pts=[];
+function draw(){
+  const W=svg.clientWidth,H=svg.clientHeight,s=st[gi],g=games[gi],th=document.body.classList.contains('theory');
+  const L=56,Rr=14,T=14,B=30,col=getComputedStyle(document.body);
+  if(!s.hist.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".55" font-size="15">Play some games to see the average settle</text>`;pts=[];return}
+  const h=s.hist,n=h[h.length-1][0],vals=h.map(p=>p[1]);if(th)vals.push(g.ev);
+  let lo=Math.min(...vals),hi=Math.max(...vals);if(hi-lo<.2){const m=(hi+lo)/2;lo=m-.1;hi=m+.1}const pad=(hi-lo)*.08;lo=Math.max(0,lo-pad);hi+=pad;
+  const x=v=>L+(W-L-Rr)*(n<=1?1:(v-1)/(n-1)),y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
+  pts=h.map(p=>[x(p[0]),y(p[1]),p[0],p[1]]);
+  let o='';for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,yy=y(v);o+=`<line x1="${L}" x2="${W-Rr}" y1="${yy}" y2="${yy}" stroke="currentColor" opacity=".12"/><text x="${L-8}" y="${yy+4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".65">${money(v)}</text>`}
+  o+=`<text x="${L}" y="${H-8}" font-size="12" fill="currentColor" opacity=".65">1</text><text x="${W-Rr}" y="${H-8}" text-anchor="end" font-size="12" fill="currentColor" opacity=".65">${n.toLocaleString()} plays</text>`;
+  if(th){const ye=y(g.ev);o+=`<line x1="${L}" x2="${W-Rr}" y1="${ye}" y2="${ye}" stroke="var(--red)" stroke-width="2" stroke-dasharray="6 5"/><text x="${W-Rr}" y="${ye-7}" text-anchor="end" font-size="13" font-weight="800" fill="var(--red)">Expected value ${money(g.ev)}</text>`}
+  o+=`<path d="M${pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')}" fill="none" stroke="var(--teal)" stroke-width="2" stroke-linejoin="round"/>`;
+  const e=pts[pts.length-1];o+=`<circle cx="${e[0]}" cy="${e[1]}" r="5" fill="var(--teal)" stroke="var(--panel)" stroke-width="2"/><circle id="hov" r="5" fill="var(--ink)" style="display:none"/>`;
+  svg.innerHTML=o;
+}
+svg.addEventListener('pointermove',ev=>{if(!pts.length)return;const r=svg.getBoundingClientRect(),mx=ev.clientX-r.left;let b=pts[0];for(const p of pts)if(Math.abs(p[0]-mx)<Math.abs(b[0]-mx))b=p;
+  const c=$('#hov');c.setAttribute('cx',b[0]);c.setAttribute('cy',b[1]);c.style.display='';tip.style.display='block';tip.style.left=b[0]+'px';tip.style.top=b[1]+'px';tip.textContent=`After ${b[2].toLocaleString()} plays: ${money(b[3])}`});
+svg.addEventListener('pointerleave',()=>{tip.style.display='none';const c=$('#hov');if(c)c.style.display='none'});
+const chartObs=new ResizeObserver(draw);chartObs.observe(svg);
+
+function setBusy(b){busy=b;document.querySelectorAll('.ctl .btn').forEach(x=>x.disabled=b)}
+function play(N){
+  if(busy)return;const g=games[gi],s=st[gi];
+  if(N>1)return multi(N);
+  s.summary=null;
+  if(!reduce){
+    setBusy(true);const res=g.play();
+    if(res.vis.spin){stage(res.vis);setTimeout(()=>{record(g,s,res);update();setBusy(false)},1000);return}
+    let f=0;const t=setInterval(()=>{if(++f<8)stage(g.play().vis);else{clearInterval(t);stage(res.vis);record(g,s,res);update();setBusy(false)}},55);
+    return;
+  }
+  record(g,s,g.play());stage(s.last.vis);update();
+}
+function finish(ms,s,sum){
+  setBusy(true);
+  setTimeout(()=>{s.summary=sum;update();setBusy(false)},ms);
+}
+function multi(N){
+  const g=games[gi],s=st[gi],res=[];
+  for(let i=0;i<N;i++){const r=g.play();res.push(r);record(g,s,r)}
+  const won=res.reduce((t,r)=>t+g.out[r.k].prize,0),maxP=Math.max(...g.out.map(o=>o.prize));
+  const sum=`<span>${N.toLocaleString()} plays · won ${money(won)}</span><span class="win">${money(won/N)} per play</span>`;
+  const el=$('#stage');
+  $('#note').textContent=`Playing ${N.toLocaleString()} games…`;
+  if(N<=100){
+    const mode=N<=10?'m10':'m100',step=reduce?0:(N<=10?150:24);
+    el.className='stage '+mode+(reduce?'':' anim');
+    el.innerHTML=res.map((r,i)=>{const p=g.out[r.k].prize;return `<div class="item${p===maxP?' top':''}" style="animation-delay:${i*step}ms"><div class="v">${visHTML(r.vis,mode)}</div><b class="${p?'':'z'}">${money(p)}</b></div>`}).join('');
+    finish(reduce?0:(N-1)*step+400,s,sum);
+    return;
+  }
+  // flood: one tile per play, coloured by prize
+  const prizes=[...new Set(g.out.map(o=>o.prize).filter(p=>p>0))].sort((a,b)=>a-b);
+  const stops=[[127,209,199],[244,196,48],[255,90,110]];
+  const ramp=t=>{const u=t*2,j=Math.min(1,Math.floor(u)),f=u-j,a=stops[j],b=stops[j+1];return `rgb(${a.map((v,q)=>Math.round(v+(b[q]-v)*f)).join(',')})`};
+  const colOf=g.out.map(o=>o.prize===0?'rgba(255,255,255,.16)':ramp(prizes.length<2?1:prizes.indexOf(o.prize)/(prizes.length-1)));
+  const cnt=g.out.map((_,i)=>res.filter(r=>r.k===i).length);
+  el.className='stage flood';
+  el.innerHTML=`<div class="tally" id="tally">0 plays · $0.00</div><canvas id="fl"></canvas><div class="fkey">${g.out.map((o,i)=>`<span><i style="background:${colOf[i]}"></i>${o.label} (${money(o.prize)}): ${cnt[i].toLocaleString()}</span>`).join('')}</div>`;
+  const cv=$('#fl'),cols=N>1000?125:50,rows=Math.ceil(N/cols),avail=el.clientWidth||600,cell=Math.max(2,Math.floor(Math.min(avail,760)/cols)),gap=cell>=5?1:0,dpr=window.devicePixelRatio||1;
+  cv.width=cols*cell*dpr;cv.height=rows*cell*dpr;cv.style.width=cols*cell+'px';cv.style.height=rows*cell+'px';
+  const ctx=cv.getContext('2d');ctx.scale(dpr,dpr);
+  const tl=$('#tally'),frames=reduce?1:75,chunk=Math.ceil(N/frames);let i=0,run=0;
+  setBusy(true);
+  const tickF=()=>{const end=Math.min(N,i+chunk);for(;i<end;i++){const k=res[i].k;run+=g.out[k].prize;ctx.fillStyle=colOf[k];ctx.fillRect((i%cols)*cell,Math.floor(i/cols)*cell,cell-gap,cell-gap)}
+    tl.textContent=`${i.toLocaleString()} plays · ${money(run)}`;
+    if(i<N)requestAnimationFrame(tickF);else{s.summary=sum;update();setBusy(false)}};
+  requestAnimationFrame(tickF);
+}
+function pick(i){
+  gi=i;const g=games[i];
+  document.querySelectorAll('#tabs button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+  $('#gname').textContent=`${i+1}. ${g.name}`;$('#grule').textContent=g.rule;
+  $('#stage').innerHTML='';rot=[0,0];
+  stage(st[i].last?st[i].last.vis:g.play().vis);update();
+}
+$('#tabs').innerHTML=games.map((g,i)=>`<button aria-pressed="false" data-g="${i}"><b>${i+1}</b>${g.name}</button>`).join('');
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!busy)pick(+b.dataset.g)});
+document.querySelectorAll('[data-n]').forEach(b=>b.addEventListener('click',()=>play(+b.dataset.n)));
+$('#reset').addEventListener('click',()=>{if(busy)return;st[gi]=fresh(games[gi]);update()});
+$('#cost').addEventListener('input',()=>{update();if(lastRace)race(lastRace,true)});
+$('#thy').addEventListener('change',e=>{document.body.classList.toggle('theory',e.target.checked);update();if(lastRace)race(lastRace,true)});
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();play(1)}else if(/^[1-8]$/.test(e.key)&&!busy)pick(+e.key-1)});
+
+let lastRace=0,raceRes=[];
+function race(N,keep){
+  if(!keep){raceRes=games.map((g,i)=>{let t=0;for(let k=0;k<N;k++)t+=g.out[g.play().k].prize;return{i,avg:t/N}});lastRace=N}
+  const c=cost(),rows=[...raceRes].sort((a,b)=>b.avg-a.avg);
+  $('#race').innerHTML=`<tr><th>Rank</th><th style="text-align:left">Game</th><th>Average per play</th><th class="th">Expected value</th><th>Player net per play</th></tr>`+
+    rows.map((r,k)=>`<tr class="${k===0?'top':''}"><td style="text-align:right">${k+1}</td><td style="text-align:left">${games[r.i].name}</td><td>${money(r.avg)}</td><td class="th">${money(games[r.i].ev)}</td><td>${money(r.avg-c)}</td></tr>`).join('')+
+    `<tr><td colspan="5" style="text-align:left;color:var(--mute);font-size:13px">${N.toLocaleString()} plays of each game, cost to play ${money(c)}.</td></tr>`;
+}
+document.querySelectorAll('[data-race]').forEach(b=>b.addEventListener('click',()=>race(+b.dataset.race)));
+pick(0);
+}
+</script>
+<script src="/zhome.js"></script>
+</body></html>

@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Permutations Explorer</title>
+<meta name="claude:search" content="An interactive classroom demonstration of permutations. Students fill slots with lettered tiles to see why P(n, r) = n!/(n − r)!, list every arrangement grouped in columns by first letter, add conditions such as fixed positions, letters kept together in a fixed or any order, and identical objects, explore a tree diagram, and count arrangements of words with repeated letters. Colourful letter tiles on a full-screen board, like a combinatorics manipulative.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, clear classroom manipulative for MDM4U
+   IDEA: a tray of letter tiles dropped into numbered slots
+   PICTURE: the slots and tiles themselves, large, with "choices left" counts under each slot
+   COLOUR and TYPE: deep indigo band, white board, eight bright tile hues; Lexend throughout
+   LAYOUT: header band + tabs, one big stage that fills the screen, formula strip at the bottom */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#11132a);--panel:light-dark(#f1f2fb,#1b1e3d);--ink:light-dark(#16183a,#eef0ff);--mute:light-dark(#555a80,#a9add6);--band:#2b2e8c;--acc:#ffb81f;--line:light-dark(#c9cbe6,#3a3e70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Lexend,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button,input,select{font:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 16px;font-weight:600}
+button:hover{border-color:var(--band)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--band);color:#fff;border-color:var(--band)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#fff;padding:14px max(3vw,16px) 0}
+h1{margin:0;font-size:clamp(26px,3.4vw,40px);line-height:1.05;font-weight:800}
+h1 span{color:var(--acc)}
+.sub{margin:4px 0 0;opacity:.85;font-size:15px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+nav button{border:0;border-radius:12px 12px 0 0;background:rgba(255,255,255,.14);color:#fff}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px max(3vw,16px);background:var(--panel);border-bottom:1px solid var(--line)}
+.step{display:flex;align-items:center;gap:8px;font-weight:600}
+.step button{width:44px;padding:0;font-size:22px}
+.step output{min-width:1.6em;text-align:center;font-size:24px;font-weight:800}
+.ctrl .hint{color:var(--mute);font-size:14px}
+</style>
+<header>
+  <h1>Permutations <span>Explorer</span></h1>
+  <p class="sub">An arrangement where <b>order matters</b>. How many ways can we fill the slots?</p>
+  <nav role="tablist">
+    <button role="tab" data-tab="build" aria-selected="true">Fill the slots</button>
+    <button role="tab" data-tab="list">List them all</button>
+    <button role="tab" data-tab="tree">Tree diagram</button>
+    <button role="tab" data-tab="word">Repeated letters</button>
+  </nav>
+</header>
+<div class="ctrl" id="ctrl">
+  <div class="step">Objects&nbsp;<i>n</i> <button id="nm" aria-label="fewer objects">−</button><output id="nv">5</output><button id="np" aria-label="more objects">+</button></div>
+  <div class="step">Slots&nbsp;<i>r</i> <button id="rm" aria-label="fewer slots">−</button><output id="rv">3</output><button id="rp" aria-label="more slots">+</button></div>
+  <span class="hint" id="ctrlHint"></span>
+</div>
+
+<style>
+main{flex:1;display:flex;flex-direction:column;padding:clamp(16px,2.5vw,32px) max(3vw,16px);gap:22px}
+.view{display:none;flex:1;flex-direction:column;gap:22px}
+.view.on{display:flex}
+.tile{--c:#e8452c;position:relative;flex:none;width:var(--s,72px);height:var(--s,72px);border-radius:16%;border:0;padding:0;display:grid;place-items:center;font-weight:800;font-size:calc(var(--s,72px)*.5);color:#fff;background:linear-gradient(170deg,color-mix(in srgb,var(--c) 80%,#fff) 0%,var(--c) 45%);box-shadow:inset 0 2px 0 rgba(255,255,255,.45),0 calc(var(--s,72px)*.07) 0 color-mix(in srgb,var(--c) 60%,#000),0 calc(var(--s,72px)*.12) 12px rgba(0,0,0,.18);transition:transform .15s,opacity .2s;text-shadow:0 2px 0 rgba(0,0,0,.2);min-height:0}
+.tile sub{font-size:.45em;margin-left:1px}
+.tile.blk{outline:3px solid var(--acc);outline-offset:1px}
+.groups .card .tile.blk{outline-width:2px}
+button.tile:hover{transform:translateY(-3px)}
+.tile.used{opacity:.18;transform:scale(.9);box-shadow:none;cursor:default}
+.lbl{font-size:14px;color:var(--mute);font-weight:600;margin:0 0 8px}
+.tray{display:flex;flex-wrap:wrap;gap:14px}
+.slots{display:flex;flex-wrap:wrap;gap:clamp(10px,2vw,26px);align-items:flex-start}
+.slot{display:flex;flex-direction:column;align-items:center;gap:10px}
+.hole{width:var(--s);height:var(--s);border-radius:16%;border:3px dashed var(--line);display:grid;place-items:center;color:var(--mute);font-weight:600;flex:none}
+.hole.next{border-color:var(--acc);border-style:solid;background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.ch{font-size:clamp(22px,3vw,34px);font-weight:800;line-height:1}
+.ch small{display:block;font-size:12px;color:var(--mute);font-weight:400;text-align:center;margin-top:2px}
+.times{font-size:clamp(22px,3vw,34px);color:var(--mute);align-self:center;margin-top:calc(var(--s) + 4px)}
+.stage{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;flex:1}
+.board{background:var(--panel);border-radius:22px;padding:clamp(16px,2.5vw,32px);display:flex;flex-direction:column;gap:28px}
+.side{display:flex;flex-direction:column;gap:14px}
+.msg{min-height:1.6em;font-weight:600;font-size:18px}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.found{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;max-height:46vh;overflow:auto}
+.chip{display:inline-flex;gap:2px}
+.meter{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.big{font-size:clamp(30px,4vw,48px);font-weight:800;line-height:1.05}
+.note{color:var(--mute);font-size:14px;margin:0}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main>
+<section class="view on" id="v-build">
+  <div class="stage">
+    <div class="board">
+      <div><p class="lbl">Tap a tile to drop it into the next slot</p><div class="tray" id="tray"></div></div>
+      <div><p class="lbl">Slots (the number underneath = choices available for that slot)</p><div class="slots" id="slots"></div></div>
+      <div class="msg" id="bmsg"></div>
+      <div class="btns"><button id="undo">Undo</button><button id="clear">Clear slots</button><button id="rand">Random arrangement</button><button id="reset">Reset found list</button></div>
+    </div>
+    <div class="side">
+      <p class="lbl" style="margin:0">Different arrangements found</p>
+      <div class="big"><span id="fcount">0</span> <span style="color:var(--mute);font-size:.55em">of <span id="ftotal">60</span></span></div>
+      <div class="meter"><i id="fbar" style="width:0"></i></div>
+      <div class="found" id="found"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.lwrap{display:grid;grid-template-columns:clamp(270px,24vw,340px) minmax(0,1fr);gap:24px;flex:1}
+.lside{display:flex;flex-direction:column;gap:14px}
+.player,.conds{background:var(--panel);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.prow{display:flex;gap:6px;min-height:40px}
+.pnum{display:flex;align-items:baseline;gap:8px}
+.pnum .big{font-size:30px}
+.player .btns button{flex:1}
+.conds h2{margin:0;font-size:17px}
+.crow>span{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips .tile{--s:34px;filter:saturate(.3);opacity:.55;box-shadow:none}
+.chips .tile[aria-pressed=true]{filter:none;opacity:1;outline:3px solid var(--ink);outline-offset:2px}
+.ord{position:absolute;top:-8px;right:-8px;width:18px;height:18px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:11px;display:grid;place-items:center;text-shadow:none}
+.pins{display:flex;flex-wrap:wrap;gap:6px}
+.pins select{min-height:40px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-size:14px;padding:0 4px}
+.pins select.set{border-color:var(--band);font-weight:600}
+.lmain{display:flex;flex-direction:column;gap:10px}
+.lhead{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline}
+.lhead .big{font-size:26px}
+.lhead button{min-height:40px}
+.card.off{opacity:.16}
+.card.off.hi{opacity:.6}
+.builder{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.builder select,.bslot select{min-height:40px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-size:14px;padding:0 6px}
+.bslot{display:flex;align-items:center;gap:6px;font-size:14px}
+.seg{display:flex}
+.seg button{flex:1;min-height:38px;border-radius:0;font-size:14px}
+.seg button:first-child{border-radius:10px 0 0 10px}.seg button:last-child{border-radius:0 10px 10px 0;margin-left:-2px}
+.seg button[aria-pressed=true]{background:var(--band);color:#fff;border-color:var(--band)}
+.builder .note:empty{display:none}
+#badd:disabled{opacity:.45;cursor:default}
+.rules{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.rules li{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 10px;border-radius:10px;background:var(--bg);border-left:4px solid #2fa84f;font-size:14px}
+.rules li.neg{border-left-color:#e8452c}
+.rules li span{flex:1}
+.rules li button{min-height:34px;width:34px;padding:0;font-size:18px;line-height:1}
+.rules li.none{border:0;background:none;color:var(--mute);padding:0}
+[hidden]{display:none!important}
+.empty{padding:40px;text-align:center;background:var(--panel);border-radius:18px;font-weight:600}
+/* grouped list */
+.groups{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--gg,16px)}
+.gp{display:flex;flex-direction:column}
+.gh{height:20px;margin-bottom:4px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mute);white-space:nowrap}
+.gh .tile{--s:18px;font-size:11px;box-shadow:none}
+.gcols{display:flex;gap:var(--gc,8px);align-items:flex-start}
+.gcol{display:flex;flex-direction:column;gap:var(--gr,6px)}
+.card{display:flex;align-items:center;gap:8px;padding:var(--pd,6px);border-radius:calc(var(--pd,6px) + 4px);border:var(--bw,2px) solid transparent;background:var(--panel);width:var(--cw);cursor:pointer}
+.card.sep{margin-top:var(--sg,0px)}
+.card .chip{gap:var(--tg,2px)}
+.card b{font-size:12px;color:var(--mute);font-weight:400;min-width:2.4em;text-align:right}
+.card.hi{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 22%,var(--panel))}
+.groups.colour .card{box-shadow:inset 4px 0 0 var(--c)}
+.groups.nonum .card b{display:none}
+.groups.tiny .card .tile{box-shadow:none;text-shadow:none;outline:none}
+.groups.tiny .card.hi{outline:2px solid var(--acc)}
+.groups.tiny.colour .card{box-shadow:none}
+.groups.dot .card .tile{font-size:0}
+@media(max-width:900px){.lwrap{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:901px){main:has(#v-list.on),#v-list,.lwrap{min-height:0}.lside{overflow:auto;min-height:0;padding:0 4px 4px 0}}
+</style>
+<section class="view" id="v-list">
+  <div class="lwrap">
+    <div class="lside">
+      <div class="player">
+        <div class="prow" id="pbig"></div>
+        <div class="pnum"><span class="big" id="pnum">—</span><span class="note" id="pnote">Press Play to step through them.</span></div>
+        <div class="btns"><button class="pri" id="play">▶ Play</button><button id="stepb">Step</button></div>
+        <label class="note"><input type="checkbox" id="grp" checked> Colour stripe by first letter</label>
+      </div>
+      <div class="conds">
+        <h2>Conditions</h2>
+        <div class="builder">
+          <div class="seg" id="bneg"></div>
+          <select id="btype" aria-label="kind of condition">
+            <option value="slot">Letter in a slot</option>
+            <option value="seq">Letters together, in this order</option>
+            <option value="any">Letters together, any order</option>
+          </select>
+          <div class="bslot" id="bslot"><select id="bl" aria-label="letter"></select> in <select id="bs" aria-label="slot"></select></div>
+          <div class="chips" id="bletters"></div>
+          <p class="note" id="bhint"></p>
+          <button class="pri" id="badd">Add condition</button>
+        </div>
+        <ul class="rules" id="rules"></ul>
+        <div class="crow"><span>Alike (identical objects)</span><div class="chips" id="c-al"></div></div>
+        <button id="cclear">Clear all conditions</button>
+      </div>
+    </div>
+    <div class="lmain">
+      <div class="lhead"><span class="big" id="lcount"></span><button id="hide" hidden>Remove the others</button><span class="note" id="lnote"></span></div>
+      <div class="groups" id="grid"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.treewrap{flex:1;background:var(--panel);border-radius:22px;overflow:auto;position:relative;min-height:420px}
+#tsvg{display:block}
+#tsvg line{stroke:var(--line);stroke-width:2.5}
+#tsvg line.on{stroke:var(--acc);stroke-width:5}
+#tsvg text{font-family:Lexend,sans-serif;font-weight:800;fill:#fff;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#tsvg .lv{fill:var(--mute);font-weight:600;font-size:13px;text-anchor:start}
+#tsvg .leaf{fill:var(--ink);font-weight:600}
+#tsvg g.n{cursor:pointer}
+.tmsg{padding:30px;text-align:center}
+</style>
+<section class="view" id="v-tree">
+  <p class="note" id="tnote"></p>
+  <div class="treewrap" id="twrap"><svg id="tsvg"></svg></div>
+</section>
+
+<style>
+.wordin{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.wordin input{font-size:22px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:8px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:min(320px,100%);min-height:48px}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.presets button{min-height:40px;font-size:14px}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px}
+.cmp>div{background:var(--panel);border-radius:18px;padding:16px 20px}
+</style>
+<section class="view" id="v-word">
+  <div class="wordin"><input id="word" value="BOOK" maxlength="11" aria-label="word to arrange" autocomplete="off" spellcheck="false">
+    <div class="presets" id="presets"></div></div>
+  <div><p class="lbl">Letters (identical letters share a colour)</p><div class="tray" id="wtiles"></div></div>
+  <label class="note"><input type="checkbox" id="subs"> Pretend identical letters are different (O₁, O₂ …)</label>
+  <div class="cmp">
+    <div><p class="lbl">If every letter were different</p><div class="big" id="wall"></div><p class="note" id="wallf"></p></div>
+    <div><p class="lbl">Distinct arrangements</p><div class="big" id="wdist" style="color:var(--band)"></div><p class="note" id="wdistf"></p></div>
+  </div>
+  <p class="note" id="wnote"></p>
+  <div class="groups colour" id="wgrid"></div>
+</section>
+</main>
+
+<style>
+.formula{background:var(--band);color:#fff;padding:16px max(3vw,16px);display:flex;flex-wrap:wrap;gap:6px 28px;align-items:baseline}
+.formula .f{font-size:clamp(18px,2.4vw,28px);font-weight:600}
+.formula .f b{color:var(--acc)}
+.formula .why{opacity:.85;font-size:14px}
+</style>
+<footer class="formula" id="formula"></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const HUES=['#e8452c','#f08a00','#d9a400','#2fa84f','#0f9c9c','#2f6fdc','#7b4fd8','#d83f8c','#6b7280','#8a5a2b','#0b7a5a'];
+const LET='ABCDEFGH';
+const S={n:5,r:3,tab:'build',slots:[],found:new Map(),rules:[],al:[],hide:false};
+const fact=k=>{let p=1;for(let i=2;i<=k;i++)p*=i;return p};
+const nPr=(n,r)=>fact(n)/fact(n-r);
+const fmt=x=>x.toLocaleString('en-CA');
+const prodStr=(n,r)=>r<=0?'1':Array.from({length:r},(_,i)=>n-i).join(' × ');
+const tile=(i,s,extra='')=>`<span class="tile" style="--c:${HUES[i]};--s:${s}px"${extra}>${LET[i]}</span>`;
+const BLK=['#ffb81f','#d83f8c','#0f9c9c','#7b4fd8'];
+const tok=t=>`<span class="tile${t.blk?' blk':''}" style="--c:${t.col}${t.blk?';outline-color:'+BLK[(t.blk-1)%4]:''}">${t.ch}${t.sub?`<sub>${t.sub}</sub>`:''}</span>`;
+const tileSize=()=>Math.max(48,Math.min(92,Math.floor((Math.min(innerWidth,1500)*0.55)/(S.n+1.2))));
+
+/* ---------- controls ---------- */
+function setN(v){S.n=Math.max(1,Math.min(8,v));if(S.r>S.n)S.r=S.n;changed()}
+function setR(v){S.r=Math.max(1,Math.min(S.n,v));changed()}
+$('nm').onclick=()=>setN(S.n-1);$('np').onclick=()=>setN(S.n+1);
+$('rm').onclick=()=>setR(S.r-1);$('rp').onclick=()=>setR(S.r+1);
+function clearConds(){S.rules=[];S.al=[];S.hide=false}
+function changed(){S.slots=[];S.found=new Map();clearConds();stopPlay();listIdx=-1;sel=null;render()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;stopPlay();render()});
+
+/* ---------- grouped, screen-fitting list (column by column) ---------- */
+// groups: [{key:{ch,col}, items:[{t:[tokens], k}]}]; r = tokens per item; b = sub-block size (adds a small gap); hs = allowed column heights
+function renderGroups(el,groups,r,b,hs,pre){
+  const top=el.getBoundingClientRect().top+scrollY;
+  const mainPad=parseFloat(getComputedStyle(document.querySelector('main')).paddingBottom)||20;
+  const W=el.clientWidth||innerWidth-40,H=Math.max(160,innerHeight-top-$('formula').offsetHeight-mainPad-4);
+  const sizes=groups.map(g=>g.items.length),maxG=Math.max(1,...sizes);
+  hs=(hs&&hs.length?hs:Array.from({length:maxG},(_,i)=>maxG-i)).filter(h=>h<=maxG);
+  let pick=null;
+  for(let s=40;s>=2&&!pick;s--){
+    const num=s>=18,bw=s>=12?2:0,pd=s>=12?Math.round(s*.18):1,tg=Math.max(1,Math.round(s*.1));
+    const gr=s>=14?6:s>=8?3:1,gc=s>=14?8:s>=8?4:2,gg=Math.max(12,gc*3),sg=b>1?(s>=10?8:3):0;
+    const cw=r*s+(r-1)*tg+2*pd+2*bw+(num?38:0),rowH=s+(s>=14?Math.round(s*.12):0)+2*pd+2*bw;
+    for(const h of hs){
+      const colH=h*rowH+(h-1)*gr+(b>1&&b<h?(Math.ceil(h/b)-1)*sg:0);
+      let lines=1,x=0,ok=true;
+      for(const n of sizes){const c=Math.ceil(n/h),w=c*cw+(c-1)*gc;if(w>W){ok=false;break}
+        if(x&&x+gg+w>W){lines++;x=w}else x+=(x?gg:0)+w}
+      if(ok&&lines*(24+colH)+(lines-1)*gg<=H){pick={s,num,bw,pd,tg,gr,gc,gg,sg,cw,h};break}
+    }
+  }
+  if(!pick){const s=2;pick={s,num:false,bw:0,pd:1,tg:1,gr:1,gc:2,gg:12,sg:b>1?3:0,cw:r*s+(r-1)+2,h:hs[0]}}
+  const p=pick,st=el.style;
+  for(const k of ['bw','pd','tg','gr','gc','gg','sg','cw'])st.setProperty('--'+k,p[k]+'px');
+  st.setProperty('--s',p.s+'px');
+  el.classList.toggle('nonum',!p.num);el.classList.toggle('tiny',p.s<14);el.classList.toggle('dot',p.s<9);
+  let html='';
+  for(const g of groups){
+    let cols='';
+    for(let c=0;c<g.items.length;c+=p.h){
+      cols+='<div class="gcol">'+g.items.slice(c,c+p.h).map((it,j)=>`<div class="card${b>1&&j&&j%b===0?' sep':''}${it.ok===false?' off':''}" id="${pre}${it.k}" data-k="${it.k}" style="--c:${g.key.col}"><b>${it.k+1}</b><span class="chip">${it.t.map(tok).join('')}</span></div>`).join('')+'</div>';
+    }
+    html+=`<div class="gp"><div class="gh"><span class="tile" style="--c:${g.key.col}">${g.key.ch}</span>${g.items.length}</div><div class="gcols">${cols}</div></div>`;
+  }
+  el.innerHTML=html;
+  for(const t of el.querySelectorAll('.card .tile'))t.style.setProperty('--s',p.s+'px');
+}
+function groupBy(items){
+  const m=new Map();
+  for(const it of items){const t=it.t,ch=t[0].ch;if(!m.has(ch))m.set(ch,{key:{ch,col:t[0].col},items:[]});m.get(ch).items.push(it)}
+  let k=0;const gs=[...m.values()];for(const g of gs)g.items=g.items.map(it=>({t:it.t,ok:it.ok,k:k++}));
+  return gs;
+}
+
+/* ---------- formula strip ---------- */
+function formula(){
+  const n=S.n,r=S.r,f=$('formula');
+  if(S.tab==='word'){
+    const {w,groups}=wordInfo();
+    const den=groups.map(g=>g[1]+'!').join(' × ');
+    f.innerHTML=`<span class="f">Arrangements = <b>n!</b> ÷ (a! × b! × …) = ${w.length}! ÷ (${den||'1'}) = <b>${fmt(distinctCount())}</b></span><span class="why">Divide by the ways the identical letters could swap among themselves, since those swaps look the same.</span>`;
+    return;
+  }
+  const base=`P(${n}, ${r}) = ${n}! ÷ (${n} − ${r})! = ${prodStr(n,r)} = <b>${fmt(nPr(n,r))}</b>`;
+  if(S.tab==='list'&&hasConds()){f.innerHTML=condFormula();return}
+  f.innerHTML=`<span class="f">${base}</span><span class="why">${r===n?'All '+n+' objects are arranged, so P(n, n) = n!.':'Each slot has one fewer choice than the slot before it.'}</span>`;
+}
+
+/* ---------- build tab ---------- */
+function renderBuild(){
+  const s=tileSize(),used=new Set(S.slots);
+  $('tray').innerHTML=Array.from({length:S.n},(_,i)=>`<button class="tile${used.has(i)?' used':''}" data-i="${i}" style="--c:${HUES[i]};--s:${s}px" aria-label="tile ${LET[i]}" ${used.has(i)?'disabled':''}>${LET[i]}</button>`).join('');
+  let h='';
+  for(let k=0;k<S.r;k++){
+    if(k)h+=`<span class="times" style="--s:${s}px">×</span>`;
+    const filled=S.slots[k];
+    h+=`<div class="slot">${filled!==undefined?tile(filled,s):`<div class="hole${k===S.slots.length?' next':''}" style="--s:${s}px">${k+1}</div>`}
+      <div class="ch">${S.n-k}<small>choice${S.n-k===1?'':'s'}</small></div></div>`;
+  }
+  $('slots').innerHTML=h;
+  const total=nPr(S.n,S.r);
+  $('ftotal').textContent=fmt(total);$('fcount').textContent=fmt(S.found.size);
+  $('fbar').style.width=(100*S.found.size/total)+'%';
+  const ms=Math.max(22,Math.min(30,s*.4));
+  $('found').innerHTML=[...S.found.values()].map(a=>`<span class="chip">${a.map(i=>tile(i,ms)).join('')}</span>`).join('');
+  if(S.slots.length===0)$('bmsg').textContent=`Slot 1 can hold any of the ${S.n} tiles.`;
+  else if(S.slots.length<S.r)$('bmsg').textContent=`${S.slots.length} placed. ${S.n-S.slots.length} tiles left for slot ${S.slots.length+1}.`;
+}
+$('tray').onclick=e=>{
+  const b=e.target.closest('button.tile');if(!b||b.disabled)return;
+  if(S.slots.length>=S.r)S.slots=[];
+  S.slots.push(+b.dataset.i);
+  if(S.slots.length===S.r)complete();
+  renderBuild();
+};
+function complete(){
+  const key=S.slots.join(','),isNew=!S.found.has(key);
+  S.found.set(key,S.slots.slice());
+  setTimeout(()=>{$('bmsg').textContent=isNew?(S.found.size===nPr(S.n,S.r)?'🎉 You found every arrangement!':'✓ New arrangement! Tap any tile to start another.'):'Already found that one. Order matters, so try a different order.'},0);
+}
+$('undo').onclick=()=>{S.slots.pop();renderBuild()};
+$('clear').onclick=()=>{S.slots=[];renderBuild()};
+$('reset').onclick=()=>{S.found=new Map();S.slots=[];renderBuild()};
+$('rand').onclick=()=>{const p=[...Array(S.n).keys()];for(let i=p.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}S.slots=p.slice(0,S.r);complete();renderBuild()};
+
+/* ---------- list tab: conditions ---------- */
+const CAP=720;
+const B={type:'slot',neg:false,letters:[],letter:0,slot:0};
+const alike=()=>S.al.length>1?S.al:[];
+const hasRules=()=>S.rules.length>0;
+const hasConds=()=>hasRules()||alike().length>0;
+const disp=i=>{const a=alike();return a.includes(i)?Math.min(...a):i};
+function allPerms(n,r){
+  const out=[],used=Array(n).fill(false),cur=[];
+  (function rec(){if(cur.length===r){out.push(cur.slice());return}
+    for(let i=0;i<n;i++)if(!used[i]){used[i]=true;cur.push(i);rec();cur.pop();used[i]=false}})();
+  return out;
+}
+function together(p,set,ordered){
+  const pos=set.map(i=>p.indexOf(i));if(pos.includes(-1))return false;
+  if(ordered){for(let j=1;j<pos.length;j++)if(pos[j]!==pos[j-1]+1)return false;return true}
+  return Math.max(...pos)-Math.min(...pos)===set.length-1;
+}
+function test(p,rule){
+  const v=rule.type==='slot'?disp(p[rule.slot])===disp(rule.letters[0]):together(p,rule.letters,rule.type==='seq');
+  return rule.neg?!v:v;
+}
+function listItems(){
+  const map=new Map(),blk=new Map();
+  S.rules.filter(r=>!r.neg&&r.type!=='slot').forEach((r,g)=>r.letters.forEach(i=>{if(!blk.has(i))blk.set(i,g+1)}));
+  const mk=(p,b)=>p.map(i=>({ch:LET[disp(i)],col:HUES[disp(i)],blk:b?blk.get(i)||0:0}));
+  for(const p of allPerms(S.n,S.r)){
+    const key=p.map(disp).join(','),pass=S.rules.every(r=>test(p,r));
+    let it=map.get(key);
+    if(!it){it={t:mk(p,false),ok:false};map.set(key,it)}
+    if(pass&&!it.ok){it.ok=true;it.t=mk(p,true)}
+  }
+  return [...map.values()];
+}
+const word=a=>a.map(i=>LET[i]).join('');
+function ruleText(r){
+  if(r.type==='slot')return `${LET[r.letters[0]]} is ${r.neg?'<b>not</b> ':''}in slot ${r.slot+1}`;
+  if(r.type==='seq')return r.neg?`<b>never</b> ${word(r.letters)} side by side in that order`:`${word(r.letters)} together, in that order`;
+  return r.neg?`${r.letters.map(i=>LET[i]).join(', ')} <b>never</b> all together`:`${r.letters.map(i=>LET[i]).join(', ')} together, any order`;
+}
+function renderConds(){
+  $('bneg').innerHTML=`<button data-v="0" aria-pressed="${!B.neg}">Must</button><button data-v="1" aria-pressed="${B.neg}">Must not</button>`;
+  $('btype').value=B.type;
+  const isSlot=B.type==='slot';
+  $('bslot').hidden=!isSlot;$('bletters').hidden=isSlot;
+  const opts=[...Array(S.n).keys()].filter(i=>disp(i)===i);
+  if(!opts.includes(B.letter))B.letter=opts[0];
+  if(B.slot>=S.r)B.slot=0;
+  $('bl').innerHTML=opts.map(i=>`<option value="${i}"${i===B.letter?' selected':''}>${LET[i]}</option>`).join('');
+  $('bs').innerHTML=Array.from({length:S.r},(_,k)=>`<option value="${k}"${k===B.slot?' selected':''}>slot ${k+1}</option>`).join('');
+  $('bletters').innerHTML=Array.from({length:S.n},(_,i)=>{const at=B.letters.indexOf(i);return `<button class="tile" data-i="${i}" aria-pressed="${at>=0}" style="--c:${HUES[i]}">${LET[i]}${B.type==='seq'&&at>=0?`<span class="ord">${at+1}</span>`:''}</button>`}).join('');
+  $('badd').disabled=!isSlot&&B.letters.length<2;
+  $('bhint').textContent=isSlot?'':B.type==='seq'?'Tap two or more letters in order.':'Tap two or more letters.';
+  let g=0;$('rules').innerHTML=S.rules.length?S.rules.map((r,i)=>`<li class="${r.neg?'neg':''}"${!r.neg&&r.type!=='slot'?` style="border-left-color:${BLK[(g++)%4]}"`:''}><span>${ruleText(r)}</span><button data-i="${i}" aria-label="remove condition">×</button></li>`).join(''):'<li class="none">No conditions yet.</li>';
+  $('c-al').innerHTML=Array.from({length:S.n},(_,i)=>`<button class="tile" data-i="${i}" aria-pressed="${S.al.includes(i)}" style="--c:${HUES[i]}">${LET[i]}</button>`).join('');
+}
+function refresh(){listIdx=-1;stopPlay();renderList();formula()}
+$('bneg').onclick=e=>{const b=e.target.closest('button');if(!b)return;B.neg=b.dataset.v==='1';renderConds()};
+$('btype').onchange=e=>{B.type=e.target.value;B.letters=[];renderConds()};
+$('bl').onchange=e=>{B.letter=+e.target.value};
+$('bs').onchange=e=>{B.slot=+e.target.value};
+$('bletters').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,at=B.letters.indexOf(i);if(at>=0)B.letters.splice(at,1);else B.letters.push(i);renderConds()};
+$('badd').onclick=()=>{
+  if(B.type==='slot')S.rules.push({type:'slot',neg:B.neg,letters:[B.letter],slot:B.slot});
+  else{if(B.letters.length<2)return;S.rules.push({type:B.type,neg:B.neg,letters:B.letters.slice()})}
+  B.letters=[];refresh();
+};
+$('rules').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.rules.splice(+b.dataset.i,1);if(!S.rules.length)S.hide=false;refresh()};
+$('c-al').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,at=S.al.indexOf(i);if(at>=0)S.al.splice(at,1);else S.al.push(i);refresh()};
+$('cclear').onclick=()=>{clearConds();refresh()};
+$('hide').onclick=()=>{S.hide=!S.hide;refresh()};
+
+function condFormula(){
+  const n=S.n,r=S.r,cnt=OKN,total=nPr(n,r),rs=S.rules,ka=alike().length;
+  const out=(main,why,val)=>val===cnt?`<span class="f">${main}</span><span class="why">${why}</span>`:null;
+  let res=null;
+  const disjoint=a=>new Set(a.flat()).size===a.flat().length;
+  if(!rs.length&&ka&&r===n)res=out(`${n}! ÷ ${ka}! = ${fmt(fact(n))} ÷ ${fact(ka)} = <b>${fmt(cnt)}</b>`,`The ${ka} alike objects can swap among themselves in ${ka}! ways without making a new arrangement.`,fact(n)/fact(ka));
+  else if(!ka&&rs.length&&rs.every(x=>x.type==='slot'&&!x.neg)&&disjoint(rs.map(x=>x.letters))&&new Set(rs.map(x=>x.slot)).size===rs.length){
+    const f=rs.length;res=out(`${f} fixed, so P(${n-f}, ${r-f}) = ${prodStr(n-f,r-f)} = <b>${fmt(cnt)}</b>`,`The fixed object${f>1?'s use':' uses'} up ${f} slot${f>1?'s':''}; arrange the other ${n-f} objects in the remaining ${r-f}.`,nPr(n-f,r-f));
+  }else if(!ka&&r===n&&rs.length&&rs.every(x=>x.type!=='slot'&&!x.neg)&&disjoint(rs.map(x=>x.letters))){
+    const m=n-rs.reduce((s,x)=>s+x.letters.length-1,0),inner=rs.filter(x=>x.type==='any');
+    const val=fact(m)*inner.reduce((q,x)=>q*fact(x.letters.length),1);
+    res=out(`${m}!${inner.map(x=>' × '+x.letters.length+'!').join('')} = ${[fact(m),...inner.map(x=>fact(x.letters.length))].map(fmt).join(' × ')} = <b>${fmt(cnt)}</b>`,
+      `Glue each block (${rs.map(x=>word(x.letters)).join(', ')}) into one object, leaving ${m} objects to arrange${inner.length?', then arrange the letters inside each any-order block':''}.`,val);
+  }else if(!ka&&rs.length===1&&rs[0].neg){
+    const x=rs[0];let pos=null,ps='';
+    if(x.type==='slot'){pos=nPr(n-1,r-1);ps=`P(${n-1}, ${r-1})`}
+    else if(r===n){const m=n-x.letters.length+1;pos=fact(m)*(x.type==='any'?fact(x.letters.length):1);ps=`${m}!${x.type==='any'?' × '+x.letters.length+'!':''}`}
+    if(pos!==null)res=out(`P(${n}, ${r}) − ${ps} = ${fmt(total)} − ${fmt(pos)} = <b>${fmt(cnt)}</b>`,`Count the opposite (${ruleText({...x,neg:false}).replace(/<[^>]+>/g,'')}) and subtract it from all the arrangements.`,total-pos);
+  }
+  return res||`<span class="f">Arrangements meeting all conditions: <b>${fmt(cnt)}</b></span><span class="why">Counted by listing. Without conditions: P(${n}, ${r}) = ${fmt(total)}.</span>`;
+}
+
+/* ---------- list tab: display ---------- */
+let ALL=[],SHOWN=[],PLAY=[],OKN=0,listIdx=-1,timer=null;
+function renderList(){
+  renderConds();
+  ALL=listItems();OKN=ALL.filter(x=>x.ok).length;
+  const rules=hasRules(),hide=S.hide&&rules,el=$('grid');
+  SHOWN=(hide?ALL.filter(x=>x.ok):ALL).slice(0,CAP);
+  PLAY=SHOWN.map((x,k)=>x.ok?k:-1).filter(k=>k>=0);
+  $('lcount').textContent=rules?`${fmt(OKN)} of ${fmt(ALL.length)} arrangements`:`${fmt(ALL.length)} arrangements`;
+  $('hide').hidden=!rules;$('hide').textContent=S.hide?'Show all again':'Remove the others';
+  el.classList.toggle('colour',$('grp').checked);
+  if(!SHOWN.length){el.innerHTML='<div class="empty">No arrangements meet all of these conditions.</div>';$('lnote').textContent='';showCur();return}
+  const groups=groupBy(SHOWN);
+  let b=0,hs=null;
+  if(!alike().length&&!hide&&S.r>=2&&S.n>=2){const G=nPr(S.n,S.r)/S.n;b=G/(S.n-1);hs=[];for(let h=G;h>=b;h--)if(G%h===0&&h%b===0)hs.push(h)}
+  else if(!alike().length&&!hide)hs=[1];
+  const same=groups.every(g=>g.items.length===groups[0].items.length);
+  let note=groups.length>1?`Grouped by first letter (${same?groups.length+' groups of '+fmt(groups[0].items.length):groups.length+' groups'}). Read down each column.`:'Read down each column.';
+  if(rules&&!hide)note=(OKN?'Faded ones break a condition. ':'None meet all the conditions. ')+note;
+  if((hide?OKN:ALL.length)>CAP)note+=` Showing the first ${CAP}.`;
+  $('lnote').textContent=note;
+  renderGroups(el,groups,S.r,b,hs,'c');
+  showCur();
+}
+function showCur(){
+  const a=SHOWN[listIdx],side=$('pbig'),W=side.clientWidth||280;
+  const s=Math.max(20,Math.min(56,Math.floor((W-(S.r-1)*6)/S.r)));
+  side.innerHTML=a?a.t.map(t=>tok(t).replace('style="','style="--s:'+s+'px;')).join(''):Array.from({length:S.r},()=>`<div class="hole" style="--s:${s}px"></div>`).join('');
+  const pos=PLAY.indexOf(listIdx);
+  $('pnum').textContent=a?(pos>=0?`#${pos+1}`:'✗'):'—';
+  $('pnote').textContent=a?(pos>=0?`of ${fmt(OKN)}`:'breaks a condition'):'Press Play to step through them.';
+  document.querySelectorAll('#grid .card.hi').forEach(c=>c.classList.remove('hi'));
+  const c=$('c'+listIdx);if(c){c.classList.add('hi');c.scrollIntoView({block:'nearest',inline:'nearest'})}
+}
+function stepList(){if(!PLAY.length)return;const pos=PLAY.indexOf(listIdx);listIdx=PLAY[(pos+1)%PLAY.length];showCur()}
+function stopPlay(){clearInterval(timer);timer=null;$('play').textContent='▶ Play'}
+$('play').onclick=()=>{if(timer){stopPlay();return}if(!PLAY.length)return;
+  $('play').textContent='❚❚ Pause';timer=setInterval(()=>{stepList();if(listIdx===PLAY[PLAY.length-1])stopPlay()},Math.max(60,900/Math.sqrt(PLAY.length)))};
+$('stepb').onclick=()=>{stopPlay();stepList()};
+$('grp').onchange=()=>$('grid').classList.toggle('colour',$('grp').checked);
+$('grid').onclick=e=>{const c=e.target.closest('.card');if(!c)return;stopPlay();listIdx=+c.dataset.k;showCur()};
+
+/* ---------- tree tab ---------- */
+let sel=null;
+function renderTree(){
+  const svg=$('tsvg');
+  if(S.n>4||nPr(S.n,S.r)>60){
+    svg.style.display='none';
+    let m=$('tmsg');if(!m){m=document.createElement('div');m.id='tmsg';m.className='tmsg';$('twrap').appendChild(m)}
+    m.style.display='block';
+    m.innerHTML=`<p class="big" style="font-size:28px">This tree would have ${fmt(nPr(S.n,S.r))} branch ends.</p><p class="note">That is too big to read. Try n ≤ 4 for a tree you can see all at once.</p><p><button class="pri" id="t4">Use n = 4, r = 3</button></p>`;
+    $('t4').onclick=()=>{S.n=4;S.r=3;changed()};
+    $('tnote').textContent='';
+    return;
+  }
+  const m=$('tmsg');if(m)m.style.display='none';
+  svg.style.display='block';
+  const leaves=allPerms(S.n,S.r),L=leaves.length,wrap=$('twrap');
+  const W=Math.max(wrap.clientWidth,L*40+120),H=Math.max(wrap.clientHeight,420);
+  const top=40,bot=70+S.r*14,lvH=(H-top-bot)/S.r,R=Math.min(18,Math.max(12,(W-120)/L/2.4));
+  const lx=k=>100+(k+.5)*(W-120)/L;
+  svg.setAttribute('width',W);svg.setAttribute('height',H);
+  let lines='',nodes='',labels='';
+  for(let d=1;d<=S.r;d++)labels+=`<text class="lv" x="10" y="${top+d*lvH}">Slot ${d}: ${S.n-d+1}</text>`;
+  const onPath=new Set();
+  if(sel!==null&&leaves[sel]){const a=leaves[sel];for(let d=1;d<=S.r;d++)onPath.add(a.slice(0,d).join(','))}
+  for(let d=S.r;d>=1;d--){
+    const groups=new Map();
+    leaves.forEach((a,k)=>{const key=a.slice(0,d).join(',');if(!groups.has(key))groups.set(key,[]);groups.get(key).push(k)});
+    for(const [key,ks] of groups){
+      const x=(lx(ks[0])+lx(ks[ks.length-1]))/2,y=top+d*lvH,pk=key.split(',').slice(0,-1).join(',');
+      const pks=leaves.map((a,k)=>k).filter(k=>leaves[k].slice(0,d-1).join(',')===pk);
+      const px=d===1?W/2+40:(lx(pks[0])+lx(pks[pks.length-1]))/2,py=top+(d-1)*lvH;
+      lines+=`<line x1="${px}" y1="${py}" x2="${x}" y2="${y}" class="${onPath.has(key)?'on':''}"/>`;
+      const li=+key.split(',').pop();
+      nodes+=`<g class="n" data-k="${ks[0]}"><circle cx="${x}" cy="${y}" r="${R}" fill="${HUES[li]}"/><text x="${x}" y="${y}" font-size="${R}">${LET[li]}</text></g>`;
+      if(d===S.r)nodes+=`<text class="leaf" font-size="13" transform="translate(${x},${y+R+8}) rotate(90)" style="text-anchor:start">${key.split(',').map(i=>LET[+i]).join('')}</text>`;
+    }
+  }
+  nodes+=`<circle cx="${W/2+40}" cy="${top}" r="7" fill="var(--ink)"/>`;
+  svg.innerHTML=labels+lines+nodes;
+  $('tnote').textContent=`${Array.from({length:S.r},(_,i)=>S.n-i).join(' × ')} = ${fmt(L)} branch ends. Each level of the tree is one slot. Tap a branch end to trace its path.`;
+}
+$('tsvg').onclick=e=>{const g=e.target.closest('g.n');if(!g)return;sel=+g.dataset.k;renderTree()};
+
+/* ---------- repeated letters tab ---------- */
+const PRESETS=['BOOK','APPLE','TORONTO','BANANA','OTTAWA','STATS','MISSISSIPPI'];
+$('presets').innerHTML=PRESETS.map(p=>`<button data-w="${p}">${p}</button>`).join('');
+$('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('word').value=b.dataset.w;renderWord();formula()};
+$('word').oninput=()=>{renderWord();formula()};
+$('subs').onchange=renderWord;
+function wordInfo(){
+  const w=($('word').value.toUpperCase().replace(/[^A-Z]/g,'')||'A').slice(0,11);
+  const order=[],cnt={};
+  for(const ch of w){if(!(ch in cnt)){cnt[ch]=0;order.push(ch)}cnt[ch]++}
+  return {w,groups:order.map(c=>[c,cnt[c]]),col:Object.fromEntries(order.map((c,i)=>[c,HUES[i%HUES.length]]))};
+}
+function distinctCount(){const {w,groups}=wordInfo();return groups.reduce((q,g)=>q/fact(g[1]),fact(w.length))}
+function renderWord(){
+  const {w,groups,col}=wordInfo(),subs=$('subs').checked;
+  const seen={},idx=[...w].map(ch=>(seen[ch]=(seen[ch]||0)+1));
+  const multi=Object.fromEntries(groups.map(g=>[g[0],g[1]>1]));
+  $('wtiles').innerHTML=[...w].map((ch,i)=>tok({ch,col:col[ch],sub:subs&&multi[ch]?idx[i]:''}).replace('style="','style="--s:60px;')).join('');
+  const all=fact(w.length),dist=distinctCount(),rep=groups.filter(g=>g[1]>1);
+  $('wall').textContent=fmt(all);$('wallf').textContent=`${w.length} letters → ${w.length}! = ${fmt(all)}`;
+  $('wdist').textContent=fmt(dist);
+  $('wdistf').textContent=rep.length?`${w.length}! ÷ (${rep.map(g=>`${g[1]}! for the ${g[1]} ${g[0]}'s`).join(', ')}) = ${fmt(dist)}`:'No repeated letters, so nothing to divide by.';
+  let note=rep.length?`Each distinct word appears ${fmt(all/dist)} times in the "all different" count, once for every way to shuffle the identical letters.`:'';
+  const out=[],items=[...w].map((ch,i)=>({ch,col:col[ch],sub:subs&&multi[ch]?idx[i]:''}));
+  if(subs){
+    const used=Array(items.length).fill(false),cur=[];
+    (function rec(){if(out.length>=CAP)return;if(cur.length===items.length){out.push(cur.slice());return}
+      for(let i=0;i<items.length;i++)if(!used[i]){used[i]=true;cur.push(items[i]);rec();cur.pop();used[i]=false}})();
+  }else{
+    const c=Object.fromEntries(groups),keys=groups.map(g=>g[0]).sort(),cur=[];
+    (function rec(){if(out.length>=CAP)return;if(cur.length===w.length){out.push(cur.map(ch=>({ch,col:col[ch]})));return}
+      for(const k of keys)if(c[k]>0){c[k]--;cur.push(k);rec();cur.pop();c[k]++}})();
+  }
+  const total=subs?all:dist;
+  if(out.length<total)note+=` Showing the first ${fmt(out.length)} of ${fmt(total)}.`;
+  $('wnote').textContent=note+' Grouped by first letter; read down each column.';
+  renderGroups($('wgrid'),groupBy(out.map(t=>({t,ok:true}))),w.length,0,null,'w');
+}
+
+/* ---------- render ---------- */
+function render(){
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===S.tab));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+S.tab));
+  $('ctrl').style.display=S.tab==='word'?'none':'flex';
+  $('nv').textContent=S.n;$('rv').textContent=S.r;
+  $('ctrlHint').textContent=S.r===S.n?`Arrange all ${S.n} objects.`:`Choose ${S.r} of the ${S.n} objects and arrange them in order.`;
+  formula();
+  if(S.tab==='build')renderBuild();
+  if(S.tab==='list')renderList();
+  if(S.tab==='tree')renderTree();
+  if(S.tab==='word')renderWord();
+  formula();
+}
+let rt,lastWH='';const ro=new ResizeObserver(()=>{const wh=innerWidth+'x'+innerHeight;if(wh===lastWH)return;lastWH=wh;clearTimeout(rt);rt=setTimeout(()=>{if(S.tab==='tree')renderTree();if(S.tab==='build')renderBuild();if(S.tab==='list')renderList();if(S.tab==='word')renderWord()},120)});
+ro.observe(document.body);
+render();
+}
+</script>
+<script src="/zhome.js"></script>
+</body>
+</html>

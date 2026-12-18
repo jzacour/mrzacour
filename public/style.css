@@ -8,7 +8,7 @@
   --orange: #f26b1d; --orange-dk: #b4470a; --orange-lt: #ffeadb;
   --green: #12a150;  --green-dk: #0b6f37;  --green-lt: #ddf6e7;
   --purple: #8b3fd9; --purple-dk: #6526a8; --purple-lt: #f0e4ff;
-  --pink: #e23a8a;
+  --pink: #e23a8a;   --pink-dk: #ad1f63;   --pink-lt: #fde3ef;
   --yellow: #ffc83d;
 
   --rainbow: linear-gradient(90deg, var(--blue), var(--purple), var(--pink), var(--orange), var(--yellow), var(--green));
@@ -85,6 +85,7 @@ a { color: var(--blue-dk); }
 .orange { --c: var(--orange); --dk: var(--orange-dk); --lt: var(--orange-lt); }
 .green  { --c: var(--green);  --dk: var(--green-dk);  --lt: var(--green-lt); }
 .purple { --c: var(--purple); --dk: var(--purple-dk); --lt: var(--purple-lt); }
+.pink   { --c: var(--pink);   --dk: var(--pink-dk);   --lt: var(--pink-lt); }
 
 .empty {
   padding: 1.5rem; border-radius: 18px; background: #fff; color: var(--soft);

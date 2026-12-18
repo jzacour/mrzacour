@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Tangram</title>
+<meta name="claude:search" content="A tangram puzzle game where you drag, rotate and flip seven colourful geometric pieces to fill a dark silhouette. Eight puzzles from a big triangle to a sailboat, house and the classic square, with snapping, hints, outline mode, a timer and solved ticks. Classic Chinese dissection puzzle for the browser.">
+<style>@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}</style>
+<style>
+  :root{
+    --bg:#f4efe6; --ink:#1f2433; --muted:#6b6f7c; --panel:#fffaf2; --line:#e3dacb;
+    --accent:#e85d4a; --shadow:rgba(31,36,51,.12);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;overflow:hidden;
+    -webkit-user-select:none;user-select:none;touch-action:none}
+  #app{display:flex;flex-direction:column;height:100%}
+  header{display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--panel);
+    border-bottom:1px solid var(--line);flex-wrap:wrap}
+  h1{margin:0;font-size:20px;letter-spacing:.06em;font-weight:800}
+  h1 span{color:var(--accent)}
+  .info{display:flex;align-items:baseline;gap:10px;margin-right:auto}
+  #pname{font-weight:700;font-size:16px}
+  #timer{font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px}
+  .tools{display:flex;gap:6px;flex-wrap:wrap}
+  button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--ink);
+    padding:7px 12px;border-radius:10px;cursor:pointer;box-shadow:0 1px 0 var(--shadow);transition:transform .08s,background .15s}
+  button:hover{background:#fdf6ea}
+  button:active{transform:translateY(1px)}
+  button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  button:disabled{opacity:.4;cursor:default}
+  #levels{display:flex;gap:8px;padding:8px 16px;overflow-x:auto;background:var(--panel);border-bottom:1px solid var(--line)}
+  .lv{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 8px;border-radius:10px;
+    border:2px solid transparent;cursor:pointer;background:#fff;position:relative}
+  .lv.cur{border-color:var(--ink)}
+  .lv canvas{width:54px;height:54px}
+  .lv small{font-size:11px;color:var(--muted);font-weight:600}
+  .lv .tick{position:absolute;top:2px;right:4px;color:#2f9e6b;font-weight:900;font-size:13px}
+  #stage{flex:1;position:relative;min-height:0}
+  canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:default}
+  #help{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--muted);pointer-events:none;line-height:1.5}
+  #win{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none}
+  #win .card{pointer-events:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px 28px;
+    text-align:center;box-shadow:0 18px 50px var(--shadow);animation:pop .35s ease-out}
+  #win h2{margin:0 0 4px;font-size:26px}
+  #win p{margin:0 0 14px;color:var(--muted)}
+  #win .row{display:flex;gap:8px;justify-content:center}
+  @keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+  @media (max-width:640px){
+    h1{font-size:17px} button{padding:6px 9px;font-size:13px} #help{display:none}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>TAN<span>GRAM</span></h1>
+    <div class="info"><span id="pname"></span><span id="timer">0:00</span></div>
+    <div class="tools">
+      <button id="bCCW" title="Rotate left (Q)">⟲</button>
+      <button id="bCW" title="Rotate right (E)">⟳</button>
+      <button id="bFlip" title="Flip (F)">⇋ Flip</button>
+      <button id="bHint" title="Hint (H)">💡 Hint</button>
+      <button id="bOutl" title="Show piece outlines in the silhouette">Outlines</button>
+      <button id="bReset" title="Reset pieces">↺ Reset</button>
+    </div>
+  </header>
+  <div id="levels"></div>
+  <div id="stage">
+    <canvas id="c"></canvas>
+    <div id="help">Drag pieces into the shadow · Tap a piece to rotate 45° · Right-click or F to flip · Scroll wheel rotates</div>
+    <div id="win"><div class="card">
+      <h2>Solved! 🎉</h2><p id="wtime"></p>
+      <div class="row"><button id="wAgain">Play again</button><button id="wNext" class="on">Next puzzle →</button></div>
+    </div></div>
+  </div>
+</div>
+
+<script>
+// ---------- Data ----------
+const PUZZLES = [{"name":"Big Triangle","pieces":{"L1":[[4,0],[0,0],[2,-2]],"L2":[[4,0],[2,-2],[4,-4]],"M":[[4,-2],[4,0],[6,0]],"S1":[[8,0],[6,0],[7,-1]],"S2":[[6,-2],[5,-1],[5,-3]],"Sq":[[6,-2],[7,-1],[6,0],[5,-1]],"P":[[4,-4],[5,-3],[5,-1],[4,-2]]}},
+{"name":"Parallelogram","pieces":{"L1":[[4,0],[0,0],[2,-2]],"L2":[[4,0],[2,-2],[4,-4]],"M":[[6,-4],[4,-4],[4,-2]],"S1":[[4,0],[4,-2],[5,-1]],"S2":[[6,-2],[5,-3],[7,-3]],"Sq":[[6,-2],[5,-1],[4,-2],[5,-3]],"P":[[8,-4],[7,-3],[5,-3],[6,-4]]}},
+{"name":"Arrow","pieces":{"L1":[[0,0],[4,0],[2,-2]],"L2":[[4,0],[4,-4],[6,-2]],"M":[[2,-4],[4,-4],[4,-2]],"S1":[[4,0],[4,-2],[3,-1]],"S2":[[2,-2],[3,-3],[1,-3]],"Sq":[[2,-2],[3,-1],[4,-2],[3,-3]],"P":[[0,-4],[1,-3],[3,-3],[2,-4]]}},
+{"name":"Rocket","pieces":{"L1":[[0,-4],[4,-4],[2,-6]],"L2":[[0,0],[2,-2],[0,-4]],"M":[[2,-4],[4,-4],[4,-2]],"S1":[[4,0],[4,-2],[3,-1]],"S2":[[2,-2],[3,-3],[1,-3]],"Sq":[[2,-2],[3,-1],[4,-2],[3,-3]],"P":[[0,-4],[1,-3],[3,-3],[2,-4]]}},
+{"name":"House","pieces":{"L2":[[0,0],[4,0],[2,-2]],"M":[[0,0],[2,-2],[0,-2]],"S1":[[4,0],[4,-2],[3,-1]],"S2":[[2,-2],[4,-2],[3,-1]],"L1":[[0,-2],[4,-2],[2,-4]],"P":[[3,-3],[4,-2],[4,-4],[3,-5]],"Sq":[[3,-5],[4,-4],[5,-5],[4,-6]]}},
+{"name":"Sailboat","pieces":{"M":[[1.4142,1.4142],[0,2.8284],[-1.4142,1.4142]],"S1":[[-2.8284,0],[-1.4142,1.4142],[-1.4142,0]],"S2":[[0,0],[0,1.4142],[1.4142,0]],"Sq":[[0,0],[-1.4142,0],[-1.4142,1.4142],[0,1.4142]],"P":[[2.8284,0],[1.4142,0],[0,1.4142],[1.4142,1.4142]],"L1":[[-2,0],[2,0],[0,-2]],"L2":[[-2,0],[0,-2],[-2,-4]]}},
+{"name":"Rectangle","pieces":{"M":[[2,-4],[0,-4],[0,-2]],"S1":[[0,0],[0,-2],[1,-1]],"S2":[[2,-2],[1,-3],[3,-3]],"Sq":[[2,-2],[1,-1],[0,-2],[1,-3]],"P":[[4,-4],[3,-3],[1,-3],[2,-4]],"L1":[[0,0],[0,-4],[-2,-2]],"L2":[[0,-4],[4,-4],[2,-6]]}},
+{"name":"Square","pieces":{"L1":[[0,0],[4,0],[2,-2]],"L2":[[0,0],[2,-2],[0,-4]],"M":[[2,-4],[4,-4],[4,-2]],"S1":[[4,0],[4,-2],[3,-1]],"S2":[[2,-2],[3,-3],[1,-3]],"Sq":[[2,-2],[3,-1],[4,-2],[3,-3]],"P":[[0,-4],[1,-3],[3,-3],[2,-4]]}}];
+
+// The 7 pieces (classic square layout), colours and type groups
+const BASE = {
+  L1:{v:[[0,0],[4,0],[2,2]],         c:"#e85d4a", t:"L"},
+  L2:{v:[[0,0],[2,2],[0,4]],         c:"#f2a33a", t:"L"},
+  M: {v:[[2,4],[4,4],[4,2]],         c:"#f3c934", t:"M"},
+  S1:{v:[[4,0],[4,2],[3,1]],         c:"#3fae84", t:"S"},
+  S2:{v:[[2,2],[3,3],[1,3]],         c:"#3d9be0", t:"S"},
+  Sq:{v:[[2,2],[3,1],[4,2],[3,3]],   c:"#8d6be8", t:"Q"},
+  P: {v:[[0,4],[1,3],[3,3],[2,4]],   c:"#e86aa8", t:"P"},
+};
+const IDS = Object.keys(BASE);
+for (const id of IDS){ // local coords around centroid
+  const v=BASE[id].v, cx=v.reduce((s,p)=>s+p[0],0)/v.length, cy=v.reduce((s,p)=>s+p[1],0)/v.length;
+  BASE[id].local=v.map(p=>[p[0]-cx,p[1]-cy]);
+}
+
+// ---------- State ----------
+const cvs=document.getElementById('c'), ctx=cvs.getContext('2d');
+let W=0,H=0,DPR=1,scale=40,ox=0,oy=0, portrait=false;
+let level=0, pieces=[], target=null, selected=null, drag=null;
+let showOutlines=false, hint=null, solved=false, startTime=0, endTime=0, confetti=[];
+let solvedSet=new Set();
+try{ solvedSet=new Set(JSON.parse(localStorage.getItem('tangram_solved')||'[]')); }catch(e){}
+try{ const l=parseInt(localStorage.getItem('tangram_level')); if(l>=0&&l<PUZZLES.length) level=l; }catch(e){}
+
+// ---------- Geometry ----------
+function worldVerts(p){
+  const a=p.rot*Math.PI/4, c=Math.cos(a), s=Math.sin(a);
+  return BASE[p.id].local.map(([x,y])=>{ if(p.flip) x=-x; return [p.x+x*c-y*s, p.y+x*s+y*c]; });
+}
+function pip(pt,poly){
+  let ins=false;
+  for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+    const [xi,yi]=poly[i],[xj,yj]=poly[j];
+    if(((yi>pt[1])!==(yj>pt[1])) && pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi) ins=!ins;
+  }
+  return ins;
+}
+function bbox(polys){
+  let a=1e9,b=1e9,c=-1e9,d=-1e9;
+  for(const P of polys) for(const [x,y] of P){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y);}
+  return [a,b,c,d];
+}
+
+// ---------- Layout ----------
+function layoutCenters(){
+  return portrait ? {target:[0,-5.2], tray:[0,5.6], view:[13.5,23]} : {target:[-5.6,0], tray:[6.4,0], view:[25,13.5]};
+}
+function resize(){
+  const r=cvs.getBoundingClientRect(); DPR=window.devicePixelRatio||1;
+  W=r.width; H=r.height; cvs.width=W*DPR; cvs.height=H*DPR;
+  const wasPortrait=portrait; portrait = H > W*1.1;
+  const L=layoutCenters();
+  scale=Math.min(W/L.view[0], H/L.view[1]); ox=W/2; oy=H/2;
+  if(target && wasPortrait!==portrait) loadLevel(level,true);
+  draw();
+}
+const toScreen=([x,y])=>[ox+x*scale, oy+y*scale];
+const toWorld=(sx,sy)=>[(sx-ox)/scale,(sy-oy)/scale];
+
+// ---------- Level setup ----------
+function trayPositions(){
+  const [tx,ty]=layoutCenters().tray;
+  const spots = portrait
+    ? {L1:[-4,-2],L2:[0.3,-2.3],M:[4.3,-2],Sq:[-4.4,2.4],P:[-0.8,2.3],S1:[2.8,2.4],S2:[5,2.2]}
+    : {L1:[-2.4,-4],L2:[2.6,-3.6],M:[-2.6,0.6],Sq:[0.6,0.4],P:[3.4,1.2],S1:[-2.2,4.2],S2:[1.6,4.2]};
+  const out={}; for(const id of IDS) out[id]=[tx+spots[id][0], ty+spots[id][1]]; return out;
+}
+function loadLevel(i, keepTimer){
+  level=i; try{localStorage.setItem('tangram_level',i);}catch(e){}
+  const pz=PUZZLES[i];
+  const polys=Object.values(pz.pieces), [a,b,c,d]=bbox(polys);
+  const [cx,cy]=layoutCenters().target, dx=cx-(a+c)/2, dy=cy-(b+d)/2;
+  target={name:pz.name, pieces:Object.entries(pz.pieces).map(([id,v])=>({id,t:BASE[id].t,v:v.map(([x,y])=>[x+dx,y+dy])}))};
+  target.bb=bbox(target.pieces.map(p=>p.v));
+  // precompute target samples
+  const st=0.1; target.samples=[];
+  for(let x=target.bb[0]+st/2;x<target.bb[2];x+=st) for(let y=target.bb[1]+st/2;y<target.bb[3];y+=st){
+    const pt=[x,y]; if(target.pieces.some(p=>pip(pt,p.v))) target.samples.push(pt);
+  }
+  const tp=trayPositions(), rots={L1:0,L2:2,M:5,Sq:1,P:3,S1:6,S2:1};
+  pieces=IDS.map(id=>({id, x:tp[id][0], y:tp[id][1], rot:rots[id], flip:id==='P'}));
+  selected=null; hint=null; confetti=[];
+  if(!keepTimer){ solved=false; startTime=performance.now(); endTime=0; document.getElementById('win').style.display='none'; }
+  document.getElementById('pname').textContent=`${i+1}. ${pz.name}`;
+  buildLevels(); draw();
+}
+
+// ---------- Snapping & checking ----------
+function snap(p){
+  const mine=worldVerts(p); const cands=[];
+  for(const tp of target.pieces) cands.push(...tp.v);
+  for(const q of pieces) if(q!==p) cands.push(...worldVerts(q));
+  let best=null, bd=0.42;
+  for(const v of mine) for(const c of cands){
+    const d=Math.hypot(v[0]-c[0],v[1]-c[1]); if(d<bd){bd=d;best=[c[0]-v[0],c[1]-v[1]];}
+  }
+  if(best){p.x+=best[0];p.y+=best[1];}
+}
+function matches(p, tp){
+  if(BASE[p.id].t!==tp.t) return false;
+  const v=worldVerts(p);
+  return tp.v.every(a=>v.some(b=>Math.hypot(a[0]-b[0],a[1]-b[1])<0.06));
+}
+function checkWin(){
+  if(solved) return;
+  const polys=pieces.map(worldVerts);
+  let miss=0; for(const s of target.samples) if(!polys.some(P=>pip(s,P))) miss++;
+  let extra=0; const st=0.1;
+  for(const P of polys){ const [a,b,c,d]=bbox([P]);
+    for(let x=a+st/2;x<c;x+=st) for(let y=b+st/2;y<d;y+=st){ const pt=[x,y];
+      if(pip(pt,P) && !target.pieces.some(tp=>pip(pt,tp.v))) extra++; } }
+  if(miss+extra < target.samples.length*0.02) win();
+}
+function win(){
+  solved=true; endTime=performance.now(); selected=null; hint=null;
+  solvedSet.add(PUZZLES[level].name);
+  try{localStorage.setItem('tangram_solved',JSON.stringify([...solvedSet]));}catch(e){}
+  document.getElementById('wtime').textContent=`${PUZZLES[level].name} in ${fmt(endTime-startTime)}`;
+  document.getElementById('wNext').style.display = level<PUZZLES.length-1 ? '' : 'none';
+  setTimeout(()=>{document.getElementById('win').style.display='flex';},450);
+  const [cx,cy]=toScreen(layoutCenters().target);
+  for(let i=0;i<140;i++){ const a=Math.random()*Math.PI*2, s=3+Math.random()*7;
+    confetti.push({x:cx,y:cy,vx:Math.cos(a)*s,vy:Math.sin(a)*s-4,r:Math.random()*6,c:Object.values(BASE)[i%7].c,life:90+Math.random()*60,rot:Math.random()*6}); }
+  buildLevels(); animate();
+}
+function giveHint(){
+  if(solved) return;
+  const used=new Set();
+  for(const p of pieces){ const k=target.pieces.findIndex((tp,i)=>!used.has(i)&&matches(p,tp)); if(k>=0) used.add(k); }
+  const k=target.pieces.findIndex((tp,i)=>!used.has(i));
+  if(k<0) return;
+  const tp=target.pieces[k];
+  const cands=pieces.filter(p=>BASE[p.id].t===tp.t && !target.pieces.some((t2,i)=>used.has(i)&&matches(p,t2)));
+  hint={v:tp.v, c:(cands[0]?BASE[cands[0].id].c:'#fff'), until:performance.now()+2600, pid:cands[0]&&cands[0].id};
+  animate();
+}
+
+// ---------- Drawing ----------
+function path(poly){ ctx.beginPath(); poly.forEach((p,i)=>{const [x,y]=toScreen(p); i?ctx.lineTo(x,y):ctx.moveTo(x,y);}); ctx.closePath(); }
+function draw(){
+  ctx.setTransform(DPR,0,0,DPR,0,0); ctx.clearRect(0,0,W,H);
+  if(!target) return;
+  // tray backdrop
+  const L=layoutCenters(); const [tx,ty]=toScreen(L.tray);
+  const tw=(portrait?12.6:10.8)*scale, th=(portrait?8.6:12.2)*scale;
+  ctx.fillStyle='rgba(255,250,242,.7)'; ctx.strokeStyle='#e3dacb'; ctx.lineWidth=1.5;
+  roundRect(tx-tw/2,ty-th/2,tw,th,18); ctx.fill(); ctx.stroke();
+  // silhouette
+  ctx.fillStyle = solved ? '#2f9e6b' : '#2b3346'; ctx.strokeStyle=ctx.fillStyle; ctx.lineWidth=1.2; ctx.lineJoin='round';
+  for(const tp of target.pieces){ path(tp.v); ctx.fill(); ctx.stroke(); }
+  if(showOutlines && !solved){ ctx.strokeStyle='rgba(255,255,255,.28)'; ctx.lineWidth=1.2; ctx.setLineDash([5,4]);
+    for(const tp of target.pieces){ path(tp.v); ctx.stroke(); } ctx.setLineDash([]); }
+  // pieces
+  for(const p of pieces){
+    const v=worldVerts(p); const isDrag=drag&&drag.p===p;
+    ctx.save();
+    if(isDrag){ ctx.shadowColor='rgba(0,0,0,.28)'; ctx.shadowBlur=16; ctx.shadowOffsetY=6; }
+    path(v); ctx.fillStyle=BASE[p.id].c; ctx.fill(); ctx.restore();
+    path(v); ctx.lineWidth = p===selected?3:1.6; ctx.strokeStyle = p===selected ? '#1f2433' : 'rgba(255,255,255,.85)'; ctx.stroke();
+  }
+  // hint
+  if(hint){
+    const t=hint.until-performance.now();
+    if(t<=0) hint=null; else {
+      const a=0.55+0.45*Math.sin(performance.now()/140);
+      ctx.save(); ctx.globalAlpha=a; path(hint.v); ctx.fillStyle=hint.c; ctx.globalAlpha=a*0.35; ctx.fill();
+      ctx.globalAlpha=a; ctx.lineWidth=3; ctx.setLineDash([7,5]); ctx.strokeStyle=hint.c; ctx.stroke(); ctx.restore();
+      if(hint.pid){ const p=pieces.find(q=>q.id===hint.pid); path(worldVerts(p)); ctx.save(); ctx.globalAlpha=a; ctx.lineWidth=4; ctx.strokeStyle='#1f2433'; ctx.setLineDash([7,5]); ctx.stroke(); ctx.restore(); }
+    }
+  }
+  // confetti
+  for(const c of confetti){ ctx.save(); ctx.translate(c.x,c.y); ctx.rotate(c.rot); ctx.fillStyle=c.c; ctx.globalAlpha=Math.min(1,c.life/40);
+    ctx.fillRect(-4,-2.5,8,5); ctx.restore(); }
+}
+function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+let animating=false;
+function animate(){
+  if(animating) return; animating=true;
+  const step=()=>{
+    for(const c of confetti){ c.x+=c.vx; c.y+=c.vy; c.vy+=0.18; c.vx*=0.99; c.rot+=0.1; c.life--; }
+    confetti=confetti.filter(c=>c.life>0);
+    draw();
+    if(confetti.length||hint) requestAnimationFrame(step); else animating=false;
+  };
+  requestAnimationFrame(step);
+}
+
+// ---------- Level strip ----------
+function buildLevels(){
+  const box=document.getElementById('levels'); box.innerHTML='';
+  PUZZLES.forEach((pz,i)=>{
+    const d=document.createElement('div'); d.className='lv'+(i===level?' cur':'');
+    const c=document.createElement('canvas'); c.width=108; c.height=108;
+    const g=c.getContext('2d'); const polys=Object.values(pz.pieces), [a,b,cc,dd]=bbox(polys);
+    const s=90/Math.max(cc-a,dd-b), mx=54-(a+cc)/2*s, my=54-(b+dd)/2*s;
+    g.fillStyle=solvedSet.has(pz.name)?'#2f9e6b':'#2b3346'; g.strokeStyle=g.fillStyle; g.lineWidth=1.5;
+    for(const v of polys){ g.beginPath(); v.forEach(([x,y],k)=>k?g.lineTo(mx+x*s,my+y*s):g.moveTo(mx+x*s,my+y*s)); g.closePath(); g.fill(); g.stroke(); }
+    d.appendChild(c); const sm=document.createElement('small'); sm.textContent=pz.name; d.appendChild(sm);
+    if(solvedSet.has(pz.name)){ const t=document.createElement('span'); t.className='tick'; t.textContent='✓'; d.appendChild(t); }
+    d.onclick=()=>loadLevel(i);
+    box.appendChild(d);
+  });
+  const cur=box.children[level]; if(cur) cur.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+
+// ---------- Input ----------
+function pieceAt(w){ for(let i=pieces.length-1;i>=0;i--) if(pip(w,worldVerts(pieces[i]))) return pieces[i]; return null; }
+function toTop(p){ pieces.splice(pieces.indexOf(p),1); pieces.push(p); }
+function rotate(p,dir){ if(!p||solved) return; p.rot=(p.rot+dir+8)%8; snap(p); draw(); checkWin(); }
+function flip(p){ if(!p||solved) return; p.flip=!p.flip; snap(p); draw(); checkWin(); }
+
+cvs.addEventListener('pointerdown',e=>{
+  if(solved) return;
+  const r=cvs.getBoundingClientRect(), w=toWorld(e.clientX-r.left,e.clientY-r.top);
+  if(e.button===2) return;
+  const p=pieceAt(w);
+  selected=p;
+  if(p){ toTop(p); drag={p,dx:p.x-w[0],dy:p.y-w[1],sx:w[0],sy:w[1],t:performance.now(),moved:false}; cvs.setPointerCapture(e.pointerId); cvs.style.cursor='grabbing'; }
+  draw();
+});
+cvs.addEventListener('pointermove',e=>{
+  const r=cvs.getBoundingClientRect(), w=toWorld(e.clientX-r.left,e.clientY-r.top);
+  if(!drag){ cvs.style.cursor = (!solved && pieceAt(w)) ? 'grab' : 'default'; return; }
+  if(Math.hypot(w[0]-drag.sx,w[1]-drag.sy)>0.12) drag.moved=true;
+  drag.p.x=w[0]+drag.dx; drag.p.y=w[1]+drag.dy; draw();
+});
+function endDrag(){
+  if(!drag) return; const p=drag.p;
+  if(!drag.moved && performance.now()-drag.t<400){ p.rot=(p.rot+1)%8; }
+  // keep inside view
+  const L=layoutCenters(), hw=L.view[0]/2, hh=L.view[1]/2;
+  const vw=W/scale/2, vh=H/scale/2; p.x=Math.max(-vw+0.5,Math.min(vw-0.5,p.x)); p.y=Math.max(-vh+0.5,Math.min(vh-0.5,p.y));
+  snap(p); drag=null; cvs.style.cursor='grab'; draw(); checkWin();
+}
+cvs.addEventListener('pointerup',endDrag);
+cvs.addEventListener('pointercancel',endDrag);
+cvs.addEventListener('contextmenu',e=>{ e.preventDefault();
+  const r=cvs.getBoundingClientRect(), p=pieceAt(toWorld(e.clientX-r.left,e.clientY-r.top));
+  if(p){ selected=p; toTop(p); flip(p); } });
+let wheelLock=0;
+cvs.addEventListener('wheel',e=>{ e.preventDefault(); const now=performance.now(); if(now-wheelLock<120) return; wheelLock=now;
+  const r=cvs.getBoundingClientRect(), p=pieceAt(toWorld(e.clientX-r.left,e.clientY-r.top))||selected;
+  if(p){ selected=p; rotate(p, e.deltaY>0?1:-1); } },{passive:false});
+window.addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if(k==='e'||k==='r'||e.key==='ArrowRight') rotate(selected,1);
+  else if(k==='q'||e.key==='ArrowLeft') rotate(selected,-1);
+  else if(k==='f') flip(selected);
+  else if(k==='h') giveHint();
+});
+
+// ---------- Buttons ----------
+const $=id=>document.getElementById(id);
+$('bCW').onclick=()=>rotate(selected,1);
+$('bCCW').onclick=()=>rotate(selected,-1);
+$('bFlip').onclick=()=>flip(selected);
+$('bHint').onclick=giveHint;
+$('bOutl').onclick=()=>{ showOutlines=!showOutlines; $('bOutl').classList.toggle('on',showOutlines); draw(); };
+$('bReset').onclick=()=>loadLevel(level);
+$('wAgain').onclick=()=>loadLevel(level);
+$('wNext').onclick=()=>loadLevel(Math.min(level+1,PUZZLES.length-1));
+
+function fmt(ms){ const s=Math.floor(ms/1000); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
+setInterval(()=>{ $('timer').textContent = fmt((solved?endTime:performance.now())-startTime); },250);
+
+window.addEventListener('resize',resize);
+resize(); loadLevel(level);
+</script>
+<script src="/zhome.js"></script>
+</body>
+</html>
