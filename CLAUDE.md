@@ -24,7 +24,7 @@ Wrangler sometimes doesn't serve a newly added file until the dev server restart
 
 ```
 public/
-  index.html         Front page: hero, Tools / Activities / Worksheets cards, About me
+  index.html         Front page: hero, five cards (Classroom tools, Worksheet makers, Activity makers, Activities, Utilities), About me
   style.css          Shared theme (colours, header, banner, cards, footer)
   z.svg              The logo (also the favicon)
   zhome.js           Adds the logo home button, rainbow stripe and licence line to standalone tool pages
@@ -40,7 +40,7 @@ The front page is the only index of resources. Each tool, activity or worksheet 
 
 ## Two kinds of pages
 
-1. **Site pages** (front page, test area pages): use `/style.css`, the shared header (logo + coloured "mrzacour.com" wordmark + nav), a `.banner` heading on inner pages, `.card` components with colour classes `blue` / `orange` / `green` / `purple`, and the `.site-footer`. Copy the header and footer markup from `public/test-sites/index.html`.
+1. **Site pages** (front page, test area pages): use `/style.css`, the shared header (logo + coloured "mrzacour.com" wordmark + nav), a `.banner` heading on inner pages, `.card` components with colour classes `blue` / `orange` / `green` / `purple` / `pink`, and the `.site-footer`. Copy the header and footer markup from `public/test-sites/index.html`.
 2. **Standalone tools** (everything in `tools/`, `activities/`, `worksheets/`): self-contained single HTML files with their own design. Don't restyle them. Each one gets this line just before `</body>`:
    ```html
    <script src="/zhome.js"></script>
@@ -73,7 +73,7 @@ Note: "Cartesian Battleship" on the site is the artifact named "Integer Battlesh
 
 ## Theme
 
-Colours are in `:root` in `style.css`: blue `#2563eb`, orange `#f26b1d`, green `#12a150`, purple `#8b3fd9`, pink `#e23a8a`, yellow `#ffc83d`. The hero/banner gradient runs blue → purple → pink → orange over a faint white grid. Page background is cream `#fffaf2` with a dot pattern. Section colours on the front page: Tools blue, Activities orange, Worksheets green, About me purple.
+Colours are in `:root` in `style.css`: blue `#2563eb`, orange `#f26b1d`, green `#12a150`, purple `#8b3fd9`, pink `#e23a8a`, yellow `#ffc83d`. The hero/banner gradient runs blue → purple → pink → orange over a faint white grid. Page background is cream `#fffaf2` with a dot pattern. Section colours on the front page: Classroom tools blue, Worksheet makers green, Activity makers pink, Activities orange, Utilities purple, About me purple. The card order and the order inside each card follow James's "Teacher Tools order" sheet, shared with jzacour.github.io (see D:\claude\teacher-tools\CLAUDE.md).
 
 ## Logo (`public/z.svg`)
 
@@ -94,3 +94,4 @@ The site is licensed **CC BY-NC 4.0** (see `LICENSE.md`). Every site page's foot
 - Canadian spelling in visible text (colour, practise as a verb).
 - Keep "About me" text as James wrote it unless he asks for changes.
 - Commit messages: short and plain-English.
+- `zhome.js` pins the licence line small on side-by-side pages (body is a flex row or grid, like MathSheets) so it does not squeeze them.
