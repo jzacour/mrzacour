@@ -87,6 +87,35 @@ a { color: var(--blue-dk); }
 .purple { --c: var(--purple); --dk: var(--purple-dk); --lt: var(--purple-lt); }
 .pink   { --c: var(--pink);   --dk: var(--pink-dk);   --lt: var(--pink-lt); }
 
+/* "See all" link under a front-page box, and the full-list pages in /more/ */
+.card .more { display: inline-block; margin-top: .8rem; font-weight: 700; color: var(--dk); text-decoration: none; }
+.card .more:hover { text-decoration: underline; text-underline-offset: 3px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: .8rem; }
+.list-box { padding: 1.3rem; border-radius: 18px; background: var(--lt); border: 2px solid var(--c); box-shadow: 0 6px 0 var(--c); }
+.back-home { display: inline-block; margin-top: 1.5rem; font-weight: 700; }
+.list-box + .list-box { margin-top: 1.6rem; }
+.list-box h2 { margin: 0 0 .8rem; font-size: 1.25rem; color: var(--dk); }
+/* clickable box headers */
+a.top { text-decoration: none; transition: filter .12s; }
+a.top:hover { filter: brightness(1.08); }
+a.top:hover h2 { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+/* front page: five compact boxes in one row on wide screens */
+.cats { gap: 1rem; }
+.section:has(> .cats) { padding-top: 1.5rem; }
+@media (min-width: 70rem) {
+  .cats { grid-template-columns: repeat(5, 1fr); width: min(80rem, calc(100vw - 4rem)); position: relative; left: 50%; translate: -50% 0; }
+}
+.cats .top { padding: .75rem .9rem; gap: .6rem; }
+.cats .icon { width: 2.1rem; height: 2.1rem; font-size: 1.05rem; border-radius: 9px; }
+.cats h2 { font-size: 1.08rem; line-height: 1.15; }
+.cats .body { padding: .8rem .9rem 1rem; }
+.cats p { font-size: .85rem; margin-bottom: .7rem; }
+.cats .links { gap: .5rem; }
+.cats .links a { padding: .5rem .7rem; border-radius: 10px; }
+.cats .links b { font-size: .92rem; }
+.cats .links span { font-size: .78rem; }
+.cats .more { margin-top: .65rem; font-size: .88rem; }
+
 .empty {
   padding: 1.5rem; border-radius: 18px; background: #fff; color: var(--soft);
   border: 2px dashed var(--purple);
